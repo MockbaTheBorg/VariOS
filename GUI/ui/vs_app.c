@@ -2263,6 +2263,7 @@ int vs_app_run(int argc, char **argv)
             if (nfrom < 8) from[nfrom++] = argv[++i];
             else i++;
         }
+        else if (!strcmp(argv[i], "--version")) { g_print("VariOS GUI %s\n", VS_VERSION); return 0; }
         else if (!strcmp(argv[i], "--midi-list")) return vs_alsa_list() ? 0 : 1;
         else if (!strcmp(argv[i], "--looks") && i + 1 < argc) {
             if (nlooks < 4) a.looks[nlooks++] = argv[++i];
@@ -2274,7 +2275,7 @@ int vs_app_run(int argc, char **argv)
             a.velocity = CLAMP(v, 1, 127);
         }
         else {
-            g_printerr("usage: %s [--port TEXT] [--velocity N] [--midi-from C:P]... [--midi-list] [--screenshot FILE.png]"
+            g_printerr("usage: %s [--version] [--port TEXT] [--velocity N] [--midi-from C:P]... [--midi-list] [--screenshot FILE.png]"
                        " [--tab N] [--looks DIR]... [--look FILE]\n", argv[0]);
             return 1;
         }

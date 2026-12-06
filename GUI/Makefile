@@ -3,8 +3,9 @@
 #   make run    build and start it
 #   make clean
 SDK     := sdk
+VERSION := $(shell cat VERSION)
 CC      := cc
-CFLAGS  := -std=gnu11 -O2 -Wall -Wextra -Ilib -Iui -I$(SDK) $(shell pkg-config --cflags gtk4 alsa json-glib-1.0 libusb-1.0)
+CFLAGS  := -std=gnu11 -O2 -Wall -Wextra -Ilib -Iui -I$(SDK) '-DVS_VERSION="$(VERSION)"' $(shell pkg-config --cflags gtk4 alsa json-glib-1.0 libusb-1.0)
 LIBS    := $(shell pkg-config --libs gtk4 alsa json-glib-1.0 libusb-1.0) -lm
 LIB     := lib/vs_client.c lib/vs_patchfile.c lib/vs_alsa.c lib/vs_files.c lib/vs_sync.c lib/vs_seq.c lib/vs_usb.c lib/vs_vpw.c
 UI      := ui/vs_app.c ui/vs_knob.c ui/vs_keys.c ui/vs_front.c ui/vs_look.c ui/vs_filesview.c ui/vs_seqview.c ui/vs_waveview.c ui/vs_vector.c ui/vs_screen.c
@@ -28,7 +29,7 @@ build/vpenc/%.o: lib/vpenc/%.c $(wildcard lib/vpenc/*.h)
 build/vpenc.a: $(VPENC_OBJ)
 	rm -f $@; ar rcs $@ $^
 
-build/varios: varios.c $(LIB) $(UI) $(HEADERS) build/vpenc.a
+build/varios: varios.c $(LIB) $(UI) $(HEADERS) build/vpenc.a VERSION
 	@mkdir -p build
 	$(CC) $(CFLAGS) -o $@ $< $(LIB) $(UI) build/vpenc.a $(LIBS)
 
