@@ -1,0 +1,59 @@
+; @kind mfx
+; @type 43
+; @name Ring Modulator
+; Ours. Ring modulator: stereo input x a sine oscillator made in the chip, dry / wet mix.
+; Ported from bare/espfx/ringmod.esp by fxlib/tools/port_espfx.py: slot interface (fxlib/README.md), IRAM +0x70,
+; registers 3-5 -> 0-2, output gains /8 (dryl dryr wetl wetr). This file is the master now.
+
+.core 1
+.org 0x1C2
+    macb= I[0xF6], 1.0                  ; 1C2
+    mac= I[0x81], 1.0                   ; 1C3
+.param freq
+    mac #400000, 0.0390625              ; 1C4
+    sp6 -0.3515625                      ; 1C5
+    stb 0x8A, 0                         ; 1C6
+    macb= I[0xF7], 1.0                  ; 1C7
+    raw= 0x80, 1.0                      ; 1C8
+    nop                                 ; 1C9
+    stb 0x8C, 0                         ; 1CA
+    foldn= 0x84, 2.0                    ; 1CB
+    mac #400000, -2.0                   ; 1CC
+    nop                                 ; 1CD
+    nop                                 ; 1CE
+    st 0x84, 0                          ; 1CF
+    setk 0                              ; 1D0
+    mul30 0x84, 0x00                    ; 1D1
+    sp6 0                               ; 1D2
+    nop                                 ; 1D3
+    nop                                 ; 1D4
+    setk 0                              ; 1D5
+    mul30 0x84, 0x00                    ; 1D6
+    sp6 0                               ; 1D7
+    nop                                 ; 1D8
+    nop                                 ; 1D9
+    st 0x86, 0                          ; 1DA
+    mac I[0x84], 1.5                    ; 1DB
+    mac I[0x86], -0.5                   ; 1DC
+    nop                                 ; 1DD
+    nop                                 ; 1DE
+    setk 1                              ; 1DF
+    st 0x88, 0                          ; 1E0
+    mul30 0x8A, 0x20                    ; 1E1
+    sp6 0.25                            ; 1E2
+    mul30 0x8C, 0x22                    ; 1E3
+    sp6b 0.25                           ; 1E4
+    st 0x8E, 0                          ; 1E5
+    nop                                 ; 1E6
+    stb 0x90, 0                         ; 1E7
+.param wetl
+    mac I[0x8E], 1.0                    ; 1E8
+.param dryl
+    mac I[0x8A], 0/6                    ; 1E9
+.param wetr
+    macb I[0x90], 1.0                   ; 1EA
+.param dryr
+    macb I[0x8C], 0/6                   ; 1EB
+    st 0xF8, 0                          ; 1EC
+    nop                                 ; 1ED
+    stb 0xFA, 0                         ; 1EE

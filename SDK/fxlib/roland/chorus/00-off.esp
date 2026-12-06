@@ -1,0 +1,90 @@
+; @kind chorus
+; @type 0
+; @name Off
+; @image words of the base program, factory settings as Roland's routines leave them
+; Roland VariOS-8 1.20 (private). Made by fxlib/tools/import_roland.py; this file is the master now.
+; The chorus types are coefficient sets of the chorus in the base program.
+
+.core 0
+.org 0x0EF
+    mac #400000, -0.0078125             ; 0EF
+
+.core 0
+.org 0x0FA
+    mac= I[0xA6], 0.9296875             ; 0FA
+    sp6 0.1953125                       ; 0FB
+    st+ 0xA4, 0.03125                   ; 0FC
+    sp6 0.3984375                       ; 0FD
+    mac I[0xA5], 0.03125                ; 0FE
+    sp6 0.3984375                       ; 0FF
+    mac= I[0xA6], -0.953125             ; 100
+    sp6 0.90625                         ; 101
+    st+ 0xA5, 0.9453125                 ; 102
+    sp6 0.0859375                       ; 103
+    mac I[0xA7], 0.890625               ; 104
+    sp6 0.1796875                       ; 105
+
+.core 1
+.org 0x020
+    mac #400, 0/5                       ; 020
+.field 0x10
+    sp6 2.375                           ; 021
+
+.core 1
+.org 0x026
+    mac #400000, 0                      ; 026
+
+.core 1
+.org 0x030
+    mac= I[0x0F], 0                     ; 030
+    st+ 0x05, 1.0                       ; 031
+
+.core 1
+.org 0x034
+    st+ 0x05, 0.0078125                 ; 034
+    sp6 0.34375                         ; 035
+    mac #400000, 0/3                    ; 036
+    sp6 0.125/3                         ; 037
+
+.core 1
+.org 0x03C
+.field 0x18
+    mac= I[0x10], 0                     ; 03C
+    st+ 0x05, 1.0                       ; 03D
+
+.core 1
+.org 0x040
+    st+ 0x05, 0.0078125                 ; 040
+    sp6 0.34375                         ; 041
+.field 0x18
+    mac #400000, 0/3                    ; 042
+.field 0x02
+    sp6 0.125/3                         ; 043
+
+.core 1
+.org 0x04A
+    macb I[0xEE], -0.78125              ; 04A
+    sp6b 0.15625                        ; 04B
+
+.core 1
+.org 0x04E
+.field 0x18
+    stb 0x09, 0.03125                   ; 04E
+.field 0x02
+    sp6b 0.3984375                      ; 04F
+    macb I[0x0A], 0.03125               ; 050
+    sp6b 0.3984375                      ; 051
+
+.core 1
+.org 0x053
+    macb I[0x0B], 0.9296875             ; 053
+    sp6b 0.1953125                      ; 054
+    macb= I[0x0B], -0.953125            ; 055
+    sp6b 0.90625                        ; 056
+
+.core 1
+.org 0x05A
+    macb I[0x0A], 0.9453125             ; 05A
+    sp6b 0.0859375                      ; 05B
+    macb I[0x0C], 0.890625              ; 05C
+    sp6b 0.1796875                      ; 05D

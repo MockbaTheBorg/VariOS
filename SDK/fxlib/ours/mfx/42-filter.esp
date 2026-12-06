@@ -1,0 +1,81 @@
+; @kind mfx
+; @type 42
+; @name Filter
+; Ours. Stereo state-variable filter (Chamberlin): low-pass, band-pass, high-pass, notch and their mixes.
+; Ported from bare/espfx/svf.esp by fxlib/tools/port_espfx.py: slot interface (fxlib/README.md), IRAM +0x70,
+; registers 3-5 -> 0-2, output gains /8 (bpl bpr dryl dryr hpl hpr lpl lpr). This file is the master now.
+
+.core 1
+.org 0x1C2
+    macb= I[0xF6], 1.0                  ; 1C2
+    nop                                 ; 1C3
+    nop                                 ; 1C4
+    stb 0x86, 0                         ; 1C5
+    mac= I[0x81], 1.0                   ; 1C6
+.param fl1
+    mac I[0x83], 0.140625               ; 1C7
+    sp6 0.2265625                       ; 1C8
+    macb= I[0xF6], 1.0                  ; 1C9
+.param qla
+    macb I[0x83], -0.25                 ; 1CA
+    sp6b 0                              ; 1CB
+.param qlb
+    macb I[0x83], -0.25                 ; 1CC
+    sp6b 0                              ; 1CD
+    st 0x80, 0                          ; 1CE
+    macb I[0x80], -1.0                  ; 1CF
+    mac= I[0x83], 1.0                   ; 1D0
+    nop                                 ; 1D1
+    nop                                 ; 1D2
+    stb 0x84, 0                         ; 1D3
+.param fl2
+    mac I[0x84], 0.140625               ; 1D4
+    sp6 0.2265625                       ; 1D5
+.param lpl
+    macb I[0x80], 1.0                   ; 1D6
+.param hpl
+    macb I[0x84], 0/6                   ; 1D7
+    st 0x82, 0                          ; 1D8
+.param bpl
+    macb I[0x82], 0/6                   ; 1D9
+.param dryl
+    macb I[0x86], 0/6                   ; 1DA
+    nop                                 ; 1DB
+    nop                                 ; 1DC
+    stb 0xF8, 0                         ; 1DD
+    macb= I[0xF7], 1.0                  ; 1DE
+    nop                                 ; 1DF
+    nop                                 ; 1E0
+    stb 0x96, 0                         ; 1E1
+    mac= I[0x91], 1.0                   ; 1E2
+.param fr1
+    mac I[0x93], 0.140625               ; 1E3
+    sp6 0.2265625                       ; 1E4
+    macb= I[0xF7], 1.0                  ; 1E5
+.param qra
+    macb I[0x93], -0.25                 ; 1E6
+    sp6b 0                              ; 1E7
+.param qrb
+    macb I[0x93], -0.25                 ; 1E8
+    sp6b 0                              ; 1E9
+    st 0x90, 0                          ; 1EA
+    macb I[0x90], -1.0                  ; 1EB
+    mac= I[0x93], 1.0                   ; 1EC
+    nop                                 ; 1ED
+    nop                                 ; 1EE
+    stb 0x94, 0                         ; 1EF
+.param fr2
+    mac I[0x94], 0.140625               ; 1F0
+    sp6 0.2265625                       ; 1F1
+.param lpr
+    macb I[0x90], 1.0                   ; 1F2
+.param hpr
+    macb I[0x94], 0/6                   ; 1F3
+    st 0x92, 0                          ; 1F4
+.param bpr
+    macb I[0x92], 0/6                   ; 1F5
+.param dryr
+    macb I[0x96], 0/6                   ; 1F6
+    nop                                 ; 1F7
+    nop                                 ; 1F8
+    stb 0xFA, 0                         ; 1F9

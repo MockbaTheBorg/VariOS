@@ -1,0 +1,85 @@
+; @kind mfx
+; @type 44
+; @name Wavefolder
+; Ours. Wavefolder: the input, driven, folds back at full scale as many times as the drive takes it (a triangle
+; Ported from bare/espfx/fold.esp by fxlib/tools/port_espfx.py: slot interface (fxlib/README.md), IRAM +0x70,
+; registers 3-5 -> 0-2, output gains /8 (dryl dryr levell levelr). This file is the master now.
+
+.core 1
+.org 0x1C2
+    macb= I[0xF6], 1.0                  ; 1C2
+    nop                                 ; 1C3
+    nop                                 ; 1C4
+    stb 0x88, 0                         ; 1C5
+.param d1l
+    mac= I[0x88], 4.0                   ; 1C6
+.param d2l
+    mac I[0x88], 4.0                    ; 1C7
+    mac #400000, -1.0                   ; 1C8
+.param biasl
+    mac #400000, 0                      ; 1C9
+    nop                                 ; 1CA
+    nop                                 ; 1CB
+    raw= 0x80, 1.0                      ; 1CC
+    nop                                 ; 1CD
+    nop                                 ; 1CE
+    foldn= 0x82, -2.0                   ; 1CF
+    mac #400000, 2.0                    ; 1D0
+    nop                                 ; 1D1
+    nop                                 ; 1D2
+    st 0x84, 0                          ; 1D3
+    mac= I[0x87], 1.0                   ; 1D4
+.param tal
+    mac I[0x87], -0.6015625             ; 1D5
+    sp6 0.203125                        ; 1D6
+.param tbl
+    mac I[0x84], 0.6015625              ; 1D7
+    sp6 -0.203125                       ; 1D8
+    nop                                 ; 1D9
+    nop                                 ; 1DA
+    st 0x86, 0                          ; 1DB
+.param levell
+    macb= I[0x86], 0.0078125            ; 1DC
+.param dryl
+    macb I[0x88], 0/6                   ; 1DD
+    nop                                 ; 1DE
+    nop                                 ; 1DF
+    stb 0xF8, 0                         ; 1E0
+    macb= I[0xF7], 1.0                  ; 1E1
+    nop                                 ; 1E2
+    nop                                 ; 1E3
+    stb 0x98, 0                         ; 1E4
+.param d1r
+    mac= I[0x98], 4.0                   ; 1E5
+.param d2r
+    mac I[0x98], 4.0                    ; 1E6
+    mac #400000, -1.0                   ; 1E7
+.param biasr
+    mac #400000, 0                      ; 1E8
+    nop                                 ; 1E9
+    nop                                 ; 1EA
+    raw= 0x90, 1.0                      ; 1EB
+    nop                                 ; 1EC
+    nop                                 ; 1ED
+    foldn= 0x92, -2.0                   ; 1EE
+    mac #400000, 2.0                    ; 1EF
+    nop                                 ; 1F0
+    nop                                 ; 1F1
+    st 0x94, 0                          ; 1F2
+    mac= I[0x97], 1.0                   ; 1F3
+.param tar
+    mac I[0x97], -0.6015625             ; 1F4
+    sp6 0.203125                        ; 1F5
+.param tbr
+    mac I[0x94], 0.6015625              ; 1F6
+    sp6 -0.203125                       ; 1F7
+    nop                                 ; 1F8
+    nop                                 ; 1F9
+    st 0x96, 0                          ; 1FA
+.param levelr
+    macb= I[0x96], 0.0078125            ; 1FB
+.param dryr
+    macb I[0x98], 0/6                   ; 1FC
+    nop                                 ; 1FD
+    nop                                 ; 1FE
+    stb 0xFA, 0                         ; 1FF

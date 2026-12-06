@@ -1,0 +1,316 @@
+; @kind mfx
+; @type 1
+; @name Parametric EQ
+; @image 0x8C1FE4B8 at ESP 0x5C2, factory settings as Roland's routines leave them
+; Roland VariOS-8 1.20 (private). Made by fxlib/tools/import_roland.py; this file is the master now.
+
+.core 1
+.org 0x1C2
+    mac= I[0xF6], 1.0                   ; 1C2
+    mac= I[0x66], 0                     ; 1C3
+    sp6 0                               ; 1C4
+    st+ 0x65, 1.0                       ; 1C5
+    sp6 0/6                             ; 1C6
+    mac I[0x67], 0                      ; 1C7
+    sp6 0                               ; 1C8
+    macb= I[0x6E], 0.109375             ; 1C9
+    sp6b 0.578125                       ; 1CA
+    macb I[0x70], 1.0                   ; 1CB
+    st 0x66, 1.0                        ; 1CC
+    nop                                 ; 1CD
+    stba 0x6F, -0.9296875               ; 1CE
+    sp6 0.6328125                       ; 1CF
+    st+ 0x6B, 0.4609375                 ; 1D0
+    sp6 0.0859375                       ; 1D1
+    mac I[0x6C], 0.4609375              ; 1D2
+    sp6 0.0859375                       ; 1D3
+    mac I[0x6E], -1.328125              ; 1D4
+    sp6 0.984375/6                      ; 1D5
+    nop                                 ; 1D6
+    mac= I[0x6E], 1.0                   ; 1D7
+    st+ 0xEA, 0.109375                  ; 1D8
+    sp6 0.578125                        ; 1D9
+    macb= I[0x74], 0.28125              ; 1DA
+    sp6b 0.34375                        ; 1DB
+    macb I[0x76], 1.0                   ; 1DC
+    st 0x6D, 0                          ; 1DD
+    sp6 0                               ; 1DE
+    mac I[0x6B], 1.0                    ; 1DF
+    stba 0x75, -0.8359375               ; 1E0
+    sp6 0.53125                         ; 1E1
+    st+ 0x71, 0.40625                   ; 1E2
+    sp6 0.6953125                       ; 1E3
+    mac I[0x72], 0.40625                ; 1E4
+    sp6 0.6953125                       ; 1E5
+    mac I[0x74], -1.1875                ; 1E6
+    sp6 0.40625/6                       ; 1E7
+    nop                                 ; 1E8
+    mac= I[0x74], 1.0                   ; 1E9
+    st+ 0xEA, 0.28125                   ; 1EA
+    sp6 0.34375                         ; 1EB
+    nop                                 ; 1EC
+    mac= I[0x71], 1.0                   ; 1ED
+    st+ 0x73, 0                         ; 1EE
+    sp6 0                               ; 1EF
+    mac= I[0x78], 0                     ; 1F0
+    sp6 0                               ; 1F1
+    st+ 0x77, 1.0                       ; 1F2
+    sp6 0/6                             ; 1F3
+    mac I[0x79], 0                      ; 1F4
+    sp6 0                               ; 1F5
+    nop                                 ; 1F6
+    nop                                 ; 1F7
+    st 0x78, 1.0                        ; 1F8
+    sp6 0/6                             ; 1F9
+    nop                                 ; 1FA
+    nop                                 ; 1FB
+    st+ 0xF8, 0                         ; 1FC
+    mac= I[0xF7], 1.0                   ; 1FD
+    mac= I[0x89], 0                     ; 1FE
+    sp6 0                               ; 1FF
+    st+ 0x88, 1.0                       ; 200
+    sp6 0/6                             ; 201
+    mac I[0x8A], 0                      ; 202
+    sp6 0                               ; 203
+    macb= I[0x91], 0.109375             ; 204
+    sp6b 0.578125                       ; 205
+    macb I[0x93], 1.0                   ; 206
+    st 0x89, 1.0                        ; 207
+    nop                                 ; 208
+    stba 0x92, -0.9296875               ; 209
+    sp6 0.6328125                       ; 20A
+    st+ 0x8E, 0.4609375                 ; 20B
+    sp6 0.0859375                       ; 20C
+    mac I[0x8F], 0.4609375              ; 20D
+    sp6 0.0859375                       ; 20E
+    mac I[0x91], -1.328125              ; 20F
+    sp6 0.984375/6                      ; 210
+    nop                                 ; 211
+    mac= I[0x91], 1.0                   ; 212
+    st+ 0xEA, 0.109375                  ; 213
+    sp6 0.578125                        ; 214
+    macb= I[0x97], 0.28125              ; 215
+    sp6b 0.34375                        ; 216
+    macb I[0x99], 1.0                   ; 217
+    st 0x90, 0                          ; 218
+    sp6 0                               ; 219
+    mac I[0x8E], 1.0                    ; 21A
+    stba 0x98, -0.8359375               ; 21B
+    sp6 0.53125                         ; 21C
+    st+ 0x94, 0.40625                   ; 21D
+    sp6 0.6953125                       ; 21E
+    mac I[0x95], 0.40625                ; 21F
+    sp6 0.6953125                       ; 220
+    mac I[0x97], -1.1875                ; 221
+    sp6 0.40625/6                       ; 222
+    nop                                 ; 223
+    mac= I[0x97], 1.0                   ; 224
+    st+ 0xEA, 0.28125                   ; 225
+    sp6 0.34375                         ; 226
+    nop                                 ; 227
+    mac= I[0x94], 1.0                   ; 228
+    st+ 0x96, 0                         ; 229
+    sp6 0                               ; 22A
+    mac= I[0x9B], 0                     ; 22B
+    sp6 0                               ; 22C
+    st+ 0x9A, 1.0                       ; 22D
+    sp6 0/6                             ; 22E
+    mac I[0x9C], 0                      ; 22F
+    sp6 0                               ; 230
+    nop                                 ; 231
+    nop                                 ; 232
+    st 0x9B, 1.0                        ; 233
+    sp6 0/6                             ; 234
+    nop                                 ; 235
+    nop                                 ; 236
+    st+ 0xFA, 0                         ; 237
+eram wr, 0x0EFFF
+    macb= #400000, 0                    ; 238
+    nop                                 ; 239
+    nop                                 ; 23A
+    wlatchb                             ; 23B
+    nop                                 ; 23C
+    nop                                 ; 23D
+    nop                                 ; 23E
+    nop                                 ; 23F
+    nop                                 ; 240
+    nop                                 ; 241
+    nop                                 ; 242
+    nop                                 ; 243
+    nop                                 ; 244
+    nop                                 ; 245
+    nop                                 ; 246
+    nop                                 ; 247
+    nop                                 ; 248
+    nop                                 ; 249
+    nop                                 ; 24A
+    nop                                 ; 24B
+    nop                                 ; 24C
+    nop                                 ; 24D
+    nop                                 ; 24E
+    nop                                 ; 24F
+    nop                                 ; 250
+    nop                                 ; 251
+    nop                                 ; 252
+    nop                                 ; 253
+    nop                                 ; 254
+    nop                                 ; 255
+    nop                                 ; 256
+    nop                                 ; 257
+    nop                                 ; 258
+    nop                                 ; 259
+    nop                                 ; 25A
+    nop                                 ; 25B
+    nop                                 ; 25C
+    nop                                 ; 25D
+    nop                                 ; 25E
+    nop                                 ; 25F
+    nop                                 ; 260
+    nop                                 ; 261
+    nop                                 ; 262
+    nop                                 ; 263
+    nop                                 ; 264
+    nop                                 ; 265
+    nop                                 ; 266
+    nop                                 ; 267
+    nop                                 ; 268
+    nop                                 ; 269
+    nop                                 ; 26A
+    nop                                 ; 26B
+    nop                                 ; 26C
+    nop                                 ; 26D
+    nop                                 ; 26E
+    nop                                 ; 26F
+    nop                                 ; 270
+    nop                                 ; 271
+    nop                                 ; 272
+    nop                                 ; 273
+    nop                                 ; 274
+    nop                                 ; 275
+    nop                                 ; 276
+    nop                                 ; 277
+    nop                                 ; 278
+    nop                                 ; 279
+    nop                                 ; 27A
+    nop                                 ; 27B
+    nop                                 ; 27C
+    nop                                 ; 27D
+    nop                                 ; 27E
+    nop                                 ; 27F
+    nop                                 ; 280
+    nop                                 ; 281
+    nop                                 ; 282
+    nop                                 ; 283
+    nop                                 ; 284
+    nop                                 ; 285
+    nop                                 ; 286
+    nop                                 ; 287
+    nop                                 ; 288
+    nop                                 ; 289
+    nop                                 ; 28A
+    nop                                 ; 28B
+    nop                                 ; 28C
+    nop                                 ; 28D
+    nop                                 ; 28E
+    nop                                 ; 28F
+    nop                                 ; 290
+    nop                                 ; 291
+    nop                                 ; 292
+    nop                                 ; 293
+    nop                                 ; 294
+    nop                                 ; 295
+    nop                                 ; 296
+    nop                                 ; 297
+    nop                                 ; 298
+    nop                                 ; 299
+    nop                                 ; 29A
+    nop                                 ; 29B
+    nop                                 ; 29C
+    nop                                 ; 29D
+    nop                                 ; 29E
+    nop                                 ; 29F
+    nop                                 ; 2A0
+    nop                                 ; 2A1
+    nop                                 ; 2A2
+    nop                                 ; 2A3
+    nop                                 ; 2A4
+    nop                                 ; 2A5
+    nop                                 ; 2A6
+    nop                                 ; 2A7
+    nop                                 ; 2A8
+    nop                                 ; 2A9
+    nop                                 ; 2AA
+    nop                                 ; 2AB
+    nop                                 ; 2AC
+    nop                                 ; 2AD
+    nop                                 ; 2AE
+    nop                                 ; 2AF
+    nop                                 ; 2B0
+    nop                                 ; 2B1
+    nop                                 ; 2B2
+    nop                                 ; 2B3
+    nop                                 ; 2B4
+    nop                                 ; 2B5
+    nop                                 ; 2B6
+    nop                                 ; 2B7
+    nop                                 ; 2B8
+    nop                                 ; 2B9
+    nop                                 ; 2BA
+    nop                                 ; 2BB
+    nop                                 ; 2BC
+    nop                                 ; 2BD
+    nop                                 ; 2BE
+    nop                                 ; 2BF
+    nop                                 ; 2C0
+    nop                                 ; 2C1
+    nop                                 ; 2C2
+    nop                                 ; 2C3
+    nop                                 ; 2C4
+    nop                                 ; 2C5
+    nop                                 ; 2C6
+    nop                                 ; 2C7
+    nop                                 ; 2C8
+    nop                                 ; 2C9
+    nop                                 ; 2CA
+    nop                                 ; 2CB
+    nop                                 ; 2CC
+    nop                                 ; 2CD
+    nop                                 ; 2CE
+    nop                                 ; 2CF
+    nop                                 ; 2D0
+    nop                                 ; 2D1
+    nop                                 ; 2D2
+    nop                                 ; 2D3
+    nop                                 ; 2D4
+    nop                                 ; 2D5
+    nop                                 ; 2D6
+    nop                                 ; 2D7
+    nop                                 ; 2D8
+    nop                                 ; 2D9
+    nop                                 ; 2DA
+    nop                                 ; 2DB
+    nop                                 ; 2DC
+    nop                                 ; 2DD
+    nop                                 ; 2DE
+    nop                                 ; 2DF
+    nop                                 ; 2E0
+    nop                                 ; 2E1
+    nop                                 ; 2E2
+    nop                                 ; 2E3
+    nop                                 ; 2E4
+    nop                                 ; 2E5
+    nop                                 ; 2E6
+    nop                                 ; 2E7
+    nop                                 ; 2E8
+    nop                                 ; 2E9
+    nop                                 ; 2EA
+    nop                                 ; 2EB
+    nop                                 ; 2EC
+    nop                                 ; 2ED
+    nop                                 ; 2EE
+    nop                                 ; 2EF
+    nop                                 ; 2F0
+    nop                                 ; 2F1
+    nop                                 ; 2F2
+    nop                                 ; 2F3
+    nop                                 ; 2F4

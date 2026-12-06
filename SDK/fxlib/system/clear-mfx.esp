@@ -1,0 +1,343 @@
+; @kind system
+; @name clear-mfx
+; Zeros delay RAM offsets 0x00000-0x0EFFF in 1280 samples (48 blocks 0x500 apart). Made by tools/gen_clear.py.
+; @samples 1280
+
+.core 1
+.org 0x1C2
+eram wr, 0x00000
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x00500
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x00A00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x00F00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x01400
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x01900
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x01E00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x02300
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x02800
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x02D00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x03200
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x03700
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x03C00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x04100
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x04600
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x04B00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x05000
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x05500
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x05A00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x05F00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x06400
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x06900
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x06E00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x07300
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x07800
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x07D00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x08200
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x08700
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x08C00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x09100
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x09600
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x09B00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0A000
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0A500
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0AA00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0AF00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0B400
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0B900
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0BE00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0C300
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0C800
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0CD00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0D200
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0D700
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0DC00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0E100
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0E600
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
+eram wr, 0x0EB00
+    mac= #400000, 0
+    nop
+    nop
+    wlatch                     ; latch = A of the mac=, three words back
+    nop
+    nop
