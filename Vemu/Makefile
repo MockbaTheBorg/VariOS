@@ -4,7 +4,7 @@
 #   make run    switch the unit on: it boots from the card image (see README.md)
 #   make clean
 # Not yet here: the synths (make synths, run SYNTH=...), tests, pgo.
-SDK      ?= ../GUI/sdk
+SDK      ?= ../SDK/api
 VERSION  := $(shell cat VERSION)
 CXX      ?= g++
 PROFILE  ?=
