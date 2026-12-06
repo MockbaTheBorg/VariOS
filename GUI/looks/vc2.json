@@ -1,0 +1,300 @@
+{
+  "format": 1,
+  "synth": "VC-2",
+  "driver": "roland",
+  "match": {
+    "roland": "VC-2"
+  },
+  "probe": {
+    "request": "F0 41 10 00 00 0D 11 01 00 00 00 00 00 00 03 7C F7",
+    "reply": "F0 41 10 00 00 0D 12 01 00 00 00"
+  },
+  "accent": "#c58af9",
+  "tabs": [ "Patch", "Oscillators", "Carrier", "Modulator", "Vocoder", "Effects" ],
+  "options": {
+    "no_sound_files": true,
+    "no_defaults": true,
+    "lcd_type": {
+      "page": "ALGORITHM",
+      "label": "Algorithm",
+      "names": [ "Model Choir", "Model Vocal", "ModelAnalog", "VocoderChor", "VocoderSolo", "VocoderVntg", "Poly PShift", "Kbd Choir", "Kbd Vocal", "Kbd Analog", "Processor 1", "Processor 2" ]
+    }
+  },
+  "sections": [
+    {
+      "tab": 0,
+      "column": 0,
+      "title": "PATCH",
+      "pages": [ "ALGORITHM", "TUNE" ]
+    },
+    {
+      "tab": 0,
+      "column": 1,
+      "title": "PLAYING",
+      "pages": [ "VOICE", "PORTAMENTO" ]
+    },
+    {
+      "tab": 0,
+      "column": 2,
+      "title": "VIBRATO",
+      "pages": [ "VIBRATO" ]
+    },
+    {
+      "tab": 1,
+      "column": 0,
+      "title": "OSC 1",
+      "pages": [ "OSC1", "OSC1 MOD", "OSC1 SUB", "OSC1 FORMANT" ]
+    },
+    {
+      "tab": 1,
+      "column": 1,
+      "title": "OSC 2",
+      "pages": [ "OSC2", "OSC2 PITCH", "OSC2 MOD", "OSC2 SUB", "OSC2 FORMANT" ]
+    },
+    {
+      "tab": 2,
+      "column": 0,
+      "title": "GROWL",
+      "pages": [ "GROWL", "GROWL MOD" ]
+    },
+    {
+      "tab": 2,
+      "column": 1,
+      "title": "EQ",
+      "pages": [ "EQ1", "EQ2" ]
+    },
+    {
+      "tab": 2,
+      "column": 2,
+      "title": "AMP",
+      "pages": [ "TVA", "TVA ENV", "TVA PAN", "TVA MOD" ]
+    },
+    {
+      "tab": 3,
+      "column": 0,
+      "title": "MODULATOR",
+      "pages": [ "MOD OSC", "MOD CONTROL" ]
+    },
+    {
+      "tab": 4,
+      "column": 0,
+      "title": "VOCODER",
+      "pages": [ "VOCODER", "VOC ENVELOPE" ]
+    },
+    {
+      "tab": 4,
+      "column": 1,
+      "title": "VOICE",
+      "pages": [ "UNVOICED", "VOC FORMANT" ]
+    },
+    {
+      "tab": 5,
+      "column": 0,
+      "title": "MULTI-EFFECT",
+      "pages": [ "MFX" ]
+    },
+    {
+      "tab": 5,
+      "column": 1,
+      "title": "CHORUS",
+      "pages": [ "CHORUS" ]
+    },
+    {
+      "tab": 5,
+      "column": 1,
+      "title": "REVERB",
+      "pages": [ "REVERB" ]
+    }
+  ],
+  "roland": {
+    "model": "00 00 0D",
+    "device": 16,
+    "channel": 1,
+    "address_bytes": 4,
+    "edit": {
+      "address": "10 00 00 00",
+      "size": "00 00 05 0E",
+      "ranges": [
+        { "offset": "00 00", "size": "02 4B" },
+        { "offset": "03 00", "size": "43" },
+        { "offset": "04 00", "size": "0F" },
+        { "offset": "05 00", "size": "0E" }
+      ]
+    },
+    "name": {
+      "address": "10 00 00 01",
+      "length": 12
+    },
+    "current": {
+      "address": "01 00 00 00"
+    },
+    "bank": {
+      "address": "20 00 00 00",
+      "stride": "00 01 00 00",
+      "slots": 64,
+      "name_offset": "00 00 00 01",
+      "select_msb": 87,
+      "writable": 7,
+      "banks": [
+        { "name": "User 1-64", "lsb": 1, "program": 0, "address": "20 00 00 00", "label": "U", "first": 1 },
+        { "name": "User 65-128", "lsb": 1, "program": 64, "address": "20 40 00 00", "label": "U", "first": 65 },
+        { "name": "User 129-192", "lsb": 2, "program": 0, "address": "21 00 00 00", "label": "U", "first": 129 },
+        { "name": "User 193-256", "lsb": 2, "program": 64, "address": "21 40 00 00", "label": "U", "first": 193 },
+        { "name": "User 257-320", "lsb": 3, "program": 0, "address": "22 00 00 00", "label": "U", "first": 257 },
+        { "name": "User 321-384", "lsb": 3, "program": 64, "address": "22 40 00 00", "label": "U", "first": 321 },
+        { "name": "User 385-448", "lsb": 4, "program": 0, "address": "23 00 00 00", "label": "U", "first": 385 },
+        {
+          "name": "Preset",
+          "lsb": 0,
+          "program": 0,
+          "unreadable": true,
+          "label": "P",
+          "first": 1,
+          "names": [ "LargeChoir 1", "FairyWhisper", "VC-330", "DumbapSingrM", "Mixed Choirs", "Solid Spread", "Talkin'Box 1", "Shifter Mod", "MaleAirChoir", "Retro Cho", "Barbershop", "GtrAmp Vox", "MACHO MAN", "Half Awake", "LargeChoir 2", "HUMAN LEAD M", "PolyPShift", "FemaleChoirs", "Talkin'Box 2", "RB OXY VOICE", "Many Men", "Brass Choir", "Choir Hum", "RAW VOCODER", "OlManRiver M", "FemSmallCho", "monkeybiznes", "Vintage VP", "Male Chorus", "La Femme   M", "Me & Da Boys", "Nasty Old VP", "Choir Laa", "FemmeFatal M", "Little Sweet", "Small Cho", "Nice Guy   M", "Metal Edge", "Deep Breath", "Gospel Choir", "Flashback330", "Trioinfernl@", "Dear Robot", "All Chorus", "Vocal Group", "OnaGoodShipM", "SPEAKIN`LD M", "eyenoyouno", "MyComputer M", "Choir Nah", "Requiem", "Du Divorce", "Radio Stream", "Vox Voilin", "Barbaranne", "Solid Talk", "cheap monks", "LightVocoder", "Morning Mass", "DOOWOPS", "Freeze Frame", "PhaseVocPerc", "for Ext-In 1", "for Ext-In 2" ]
+        }
+      ],
+      "store_note": "Stored in the unit's work area: save the project on the unit (DISK Save Project) to keep it."
+    },
+    "blocks": [
+      {
+        "address": "10 00 00 00",
+        "params": [
+          { "offset": "00 00", "page": "ALGORITHM", "label": "Algorithm", "max": 11, "list": "algorithm", "control": "list" },
+          { "offset": "00 11", "page": "ALGORITHM", "label": "Beam", "max": 4, "list": "beam" },
+          { "offset": "00 12", "page": "ALGORITHM", "label": "Pad mode", "max": 1, "list": "pad_mode" },
+          { "offset": "00 13", "page": "ALGORITHM", "label": "Pad hold", "max": 1, "list": "off_on" },
+          { "offset": "00 14", "page": "TUNE", "label": "Coarse", "max": 112, "min": 16, "shift": -64 },
+          { "offset": "00 15", "page": "TUNE", "label": "Fine", "max": 114, "min": 14, "shift": -64 },
+          { "offset": "00 16", "page": "TUNE", "label": "Scale tune", "max": 1, "list": "off_on" },
+          { "offset": "00 2F", "page": "MFX", "label": "Switch", "max": 1, "list": "off_on" },
+          { "offset": "00 32", "page": "MFX", "label": "Type", "max": 41, "list": "mfx", "control": "list" },
+          { "offset": "00 33", "page": "MFX", "label": "Level", "max": 127 },
+          { "offset": "00 34", "page": "MFX", "label": "Chorus send", "max": 127 },
+          { "offset": "00 35", "page": "MFX", "label": "Reverb send", "max": 127 },
+          { "offset": "00 30", "page": "CHORUS", "label": "Switch", "max": 1, "list": "off_on" },
+          { "offset": "01 36", "page": "CHORUS", "label": "Type", "max": 8, "list": "chorus", "control": "list" },
+          { "offset": "01 37", "page": "CHORUS", "label": "Level", "max": 127 },
+          { "offset": "01 38", "page": "CHORUS", "label": "Reverb send", "max": 127 },
+          { "offset": "00 31", "page": "REVERB", "label": "Switch", "max": 1, "list": "off_on" },
+          { "offset": "01 69", "page": "REVERB", "label": "Type", "max": 14, "list": "reverb", "control": "list" },
+          { "offset": "01 6A", "page": "REVERB", "label": "Level", "max": 127 },
+          { "offset": "03 00", "page": "PORTAMENTO", "label": "Switch", "max": 1, "list": "off_on" },
+          { "offset": "03 01", "page": "PORTAMENTO", "label": "Mode", "max": 1, "list": "porta_mode" },
+          { "offset": "03 02", "page": "PORTAMENTO", "label": "Type", "max": 1, "list": "porta_type" },
+          { "offset": "03 03", "page": "PORTAMENTO", "label": "Time", "max": 127 },
+          { "offset": "03 04", "page": "VOICE", "label": "Mono/poly", "max": 1, "list": "mono_poly" },
+          { "offset": "03 05", "page": "VOICE", "label": "Legato", "max": 1, "list": "off_on" },
+          { "offset": "03 06", "page": "VOICE", "label": "Bend range", "max": 48 },
+          { "offset": "03 07", "page": "VOICE", "label": "Glide time", "max": 127 },
+          { "offset": "03 08", "page": "VIBRATO", "label": "Type", "max": 3, "list": "vib_type" },
+          { "offset": "03 09", "page": "VIBRATO", "label": "Rate", "max": 127 },
+          { "offset": "03 0A", "page": "VIBRATO", "label": "Control", "max": 109, "list": "ctrl", "control": "list" },
+          { "offset": "03 0C", "page": "OSC1", "label": "Wave offset", "max": 15 },
+          { "offset": "03 0D", "page": "OSC1", "label": "Level", "max": 127 },
+          { "offset": "03 0E", "page": "OSC1", "label": "Pan", "max": 127, "list": "pan" },
+          { "offset": "03 0F", "page": "OSC1", "label": "Octave", "max": 68, "min": 60, "shift": -64 },
+          { "offset": "03 14", "page": "OSC1", "label": "Detune", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 10", "page": "OSC1 MOD", "label": "Glide depth", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 11", "page": "OSC1 MOD", "label": "PW", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 18", "page": "OSC1 MOD", "label": "Vib depth", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 19", "page": "OSC1 MOD", "label": "Vib mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 12", "page": "OSC1 SUB", "label": "Sub OSC", "max": 3, "list": "sub" },
+          { "offset": "03 13", "page": "OSC1 SUB", "label": "Sub level", "max": 127 },
+          { "offset": "03 15", "page": "OSC1 FORMANT", "label": "Style", "max": 10, "list": "style" },
+          { "offset": "03 16", "page": "OSC1 FORMANT", "label": "Formant", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 17", "page": "OSC1 FORMANT", "label": "Formant KF", "max": 84, "min": 44, "list": "kf" },
+          { "offset": "03 1A", "page": "OSC2", "label": "Switch", "max": 1, "list": "off_on" },
+          { "offset": "03 1C", "page": "OSC2", "label": "Wave offset", "max": 15 },
+          { "offset": "03 1D", "page": "OSC2", "label": "Level", "max": 127 },
+          { "offset": "03 1E", "page": "OSC2", "label": "Pan", "max": 127, "list": "pan" },
+          { "offset": "03 26", "page": "OSC2", "label": "Detune", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 1F", "page": "OSC2 PITCH", "label": "Coarse", "max": 112, "min": 16, "shift": -64 },
+          { "offset": "03 20", "page": "OSC2 PITCH", "label": "Fine", "max": 114, "min": 14, "shift": -64 },
+          { "offset": "03 21", "page": "OSC2 PITCH", "label": "Pitch KF", "max": 84, "min": 44, "list": "kf" },
+          { "offset": "03 22", "page": "OSC2 MOD", "label": "Glide depth", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 23", "page": "OSC2 MOD", "label": "PW", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 2A", "page": "OSC2 MOD", "label": "Vib depth", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 2B", "page": "OSC2 MOD", "label": "Vib mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 24", "page": "OSC2 SUB", "label": "Sub OSC", "max": 3, "list": "sub" },
+          { "offset": "03 25", "page": "OSC2 SUB", "label": "Sub level", "max": 127 },
+          { "offset": "03 27", "page": "OSC2 FORMANT", "label": "Style", "max": 10, "list": "style" },
+          { "offset": "03 28", "page": "OSC2 FORMANT", "label": "Formant", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 29", "page": "OSC2 FORMANT", "label": "Formant KF", "max": 84, "min": 44, "list": "kf" },
+          { "offset": "03 2C", "page": "GROWL", "label": "Switch", "max": 1, "list": "off_on" },
+          { "offset": "03 2D", "page": "GROWL", "label": "Intensity", "max": 127 },
+          { "offset": "03 2E", "page": "GROWL", "label": "Speed", "max": 127 },
+          { "offset": "03 2F", "page": "GROWL MOD", "label": "Control", "max": 109, "list": "ctrl", "control": "list" },
+          { "offset": "03 30", "page": "GROWL MOD", "label": "Int. mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 31", "page": "GROWL MOD", "label": "Speed mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 32", "page": "EQ1", "label": "Freq", "max": 26, "list": "eq_freq" },
+          { "offset": "03 33", "page": "EQ1", "label": "Q", "max": 5, "list": "eq_q" },
+          { "offset": "03 34", "page": "EQ1", "label": "Gain", "max": 30, "shift": -15 },
+          { "offset": "03 35", "page": "EQ2", "label": "Freq", "max": 26, "list": "eq_freq" },
+          { "offset": "03 36", "page": "EQ2", "label": "Q", "max": 5, "list": "eq_q" },
+          { "offset": "03 37", "page": "EQ2", "label": "Gain", "max": 30, "shift": -15 },
+          { "offset": "03 38", "page": "TVA", "label": "Level", "max": 127 },
+          { "offset": "03 39", "page": "TVA", "label": "Level KF", "max": 84, "min": 44, "list": "kf" },
+          { "offset": "03 3A", "page": "TVA", "label": "Level velo", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 3B", "page": "TVA ENV", "label": "Attack", "max": 127 },
+          { "offset": "03 3C", "page": "TVA ENV", "label": "Attack velo", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 3D", "page": "TVA ENV", "label": "Release", "max": 127 },
+          { "offset": "03 3E", "page": "TVA PAN", "label": "Pan", "max": 127, "list": "pan" },
+          { "offset": "03 3F", "page": "TVA PAN", "label": "Pan KF", "max": 84, "min": 44, "list": "kf" },
+          { "offset": "03 40", "page": "TVA MOD", "label": "Control", "max": 109, "list": "ctrl", "control": "list" },
+          { "offset": "03 41", "page": "TVA MOD", "label": "Level mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "03 42", "page": "TVA MOD", "label": "Pan mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "04 00", "page": "MOD OSC", "label": "Key mode", "max": 1, "list": "key_mode" },
+          { "offset": "04 02", "page": "MOD OSC", "label": "Pitch", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "04 03", "page": "MOD OSC", "label": "Time", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "04 04", "page": "MOD OSC", "label": "Formant", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "04 05", "page": "MOD OSC", "label": "Tempo sync", "max": 1, "list": "off_on" },
+          { "offset": "04 06", "page": "MOD OSC", "label": "Level", "max": 127 },
+          { "offset": "04 07", "page": "MOD CONTROL", "label": "Pitch ctrl", "max": 109, "list": "ctrl", "control": "list" },
+          { "offset": "04 08", "page": "MOD CONTROL", "label": "Pitch mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "04 09", "page": "MOD CONTROL", "label": "Time ctrl", "max": 109, "list": "ctrl", "control": "list" },
+          { "offset": "04 0A", "page": "MOD CONTROL", "label": "Time mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "04 0B", "page": "MOD CONTROL", "label": "Formant ctrl", "max": 109, "list": "ctrl", "control": "list" },
+          { "offset": "04 0C", "page": "MOD CONTROL", "label": "Formant mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "04 0D", "page": "MOD CONTROL", "label": "Level ctrl", "max": 109, "list": "ctrl", "control": "list" },
+          { "offset": "04 0E", "page": "MOD CONTROL", "label": "Level mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "05 00", "page": "VOCODER", "label": "Natural lvl", "max": 127 },
+          { "offset": "05 01", "page": "VOCODER", "label": "Natural rev", "max": 127 },
+          { "offset": "05 02", "page": "VOCODER", "label": "Vocoder lvl", "max": 127 },
+          { "offset": "05 03", "page": "VOCODER", "label": "Control", "max": 109, "list": "ctrl", "control": "list" },
+          { "offset": "05 04", "page": "VOCODER", "label": "Natural mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "05 05", "page": "VOCODER", "label": "Vocoder mod", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "05 06", "page": "VOC ENVELOPE", "label": "Attack", "max": 100 },
+          { "offset": "05 07", "page": "VOC ENVELOPE", "label": "Release", "max": 100 },
+          { "offset": "05 08", "page": "VOC ENVELOPE", "label": "Auto note", "max": 1, "list": "off_on" },
+          { "offset": "05 09", "page": "VOC ENVELOPE", "label": "Hold time", "max": 127 },
+          { "offset": "05 0A", "page": "UNVOICED", "label": "Detect", "max": 50, "min": 1 },
+          { "offset": "05 0B", "page": "UNVOICED", "label": "Level", "max": 127 },
+          { "offset": "05 0C", "page": "VOC FORMANT", "label": "Type", "max": 15, "list": "formant", "control": "list" },
+          { "offset": "05 0D", "page": "VOC FORMANT", "label": "Tone", "max": 127 }
+        ]
+      }
+    ],
+    "lists": {
+      "algorithm": [ "Modeling Choir", "Modeling Vocal", "Modeling Analog", "Vocoder Choir", "Vocoder Solo", "Vocoder Vintage", "Poly PShift", "Keyboard Choir", "Keyboard Vocal", "Keyboard Analog", "Processor 1", "Processor 2" ],
+      "off_on": [ "Off", "On" ],
+      "beam": [ "Off", "Time trip", "Time", "Pitch", "Assignable" ],
+      "pad_mode": [ "X-Y", "Time-trip" ],
+      "porta_mode": [ "Normal", "Legato" ],
+      "porta_type": [ "Rate", "Time" ],
+      "mono_poly": [ "Mono", "Poly" ],
+      "vib_type": [ "Normal", "Female 1", "Female 2", "Male" ],
+      "ctrl": [ "OFF", "CC01", "CC02", "CC03", "CC04", "CC05", "CC06", "CC07", "CC08", "CC09", "CC10", "CC11", "CC12", "CC13", "CC14", "CC15", "CC16", "CC17", "CC18", "CC19", "CC20", "CC21", "CC22", "CC23", "CC24", "CC25", "CC26", "CC27", "CC28", "CC29", "CC30", "CC31", "CC33", "CC34", "CC35", "CC36", "CC37", "CC38", "CC39", "CC40", "CC41", "CC42", "CC43", "CC44", "CC45", "CC46", "CC47", "CC48", "CC49", "CC50", "CC51", "CC52", "CC53", "CC54", "CC55", "CC56", "CC57", "CC58", "CC59", "CC60", "CC61", "CC62", "CC63", "CC64", "CC65", "CC66", "CC67", "CC68", "CC69", "CC70", "CC71", "CC72", "CC73", "CC74", "CC75", "CC76", "CC77", "CC78", "CC79", "CC80", "CC81", "CC82", "CC83", "CC84", "CC85", "CC86", "CC87", "CC88", "CC89", "CC90", "CC91", "CC92", "CC93", "CC94", "CC95", "BEND", "AFT", "+PAD-X", "+PAD-Y", "PAD-X", "PAD-Y", "TRIP-L", "TRIP-R", "BEAM-L", "BEAM-R", "KNOB1", "KNOB2", "VELO", "KEYF", "BREATH" ],
+      "pan": [ "L64", "L63", "L62", "L61", "L60", "L59", "L58", "L57", "L56", "L55", "L54", "L53", "L52", "L51", "L50", "L49", "L48", "L47", "L46", "L45", "L44", "L43", "L42", "L41", "L40", "L39", "L38", "L37", "L36", "L35", "L34", "L33", "L32", "L31", "L30", "L29", "L28", "L27", "L26", "L25", "L24", "L23", "L22", "L21", "L20", "L19", "L18", "L17", "L16", "L15", "L14", "L13", "L12", "L11", "L10", "L9", "L8", "L7", "L6", "L5", "L4", "L3", "L2", "L1", "0", "1R", "2R", "3R", "4R", "5R", "6R", "7R", "8R", "9R", "10R", "11R", "12R", "13R", "14R", "15R", "16R", "17R", "18R", "19R", "20R", "21R", "22R", "23R", "24R", "25R", "26R", "27R", "28R", "29R", "30R", "31R", "32R", "33R", "34R", "35R", "36R", "37R", "38R", "39R", "40R", "41R", "42R", "43R", "44R", "45R", "46R", "47R", "48R", "49R", "50R", "51R", "52R", "53R", "54R", "55R", "56R", "57R", "58R", "59R", "60R", "61R", "62R", "63R" ],
+      "kf": [ "-200", "-190", "-180", "-170", "-160", "-150", "-140", "-130", "-120", "-110", "-100", "-90", "-80", "-70", "-60", "-50", "-40", "-30", "-20", "-10", "0", "+10", "+20", "+30", "+40", "+50", "+60", "+70", "+80", "+90", "+100", "+110", "+120", "+130", "+140", "+150", "+160", "+170", "+180", "+190", "+200" ],
+      "sub": [ "Off", "-2 Oct", "-1 Oct", "0 Oct" ],
+      "style": [ "Flat", "Opera", "Celestial", "Amen", "Classic", "Girls", "Children", "Wide", "Blues", "Manhattan", "Improv" ],
+      "eq_freq": [ "50 Hz", "63 Hz", "80 Hz", "100 Hz", "125 Hz", "160 Hz", "200 Hz", "250 Hz", "315 Hz", "400 Hz", "500 Hz", "630 Hz", "800 Hz", "1.0 kHz", "1.25 kHz", "1.6 kHz", "2.0 kHz", "2.5 kHz", "3.15 kHz", "4.0 kHz", "5.0 kHz", "6.3 kHz", "8.0 kHz", "10 kHz", "12.5 kHz", "16 kHz", "20 kHz" ],
+      "eq_q": [ "0.5", "0.7", "1.0", "2.0", "4.0", "8.0" ],
+      "key_mode": [ "Normal", "Always on" ],
+      "formant": [ "Flat", "Hard", "Medium", "Soft", "Speak", "Fat", "Clear", "Husky", "Child", "Male 1", "Male 2", "St Male 1", "St Male 2", "St Male 3", "St Fem 1", "St Fem 2" ],
+      "mfx": [ "Off", "Parametric EQ", "Graphic EQ", "Resonant Filter", "Isolator+Filter", "Distortion/OD", "Amp Simulator", "Auto Wah", "Humanizer", "Dynamic Proc.", "Tape Echo Sim.", "Stereo Delay", "Multi Tap Delay", "Reverse Delay", "Vocal Echo", "Band Pass Delay", "Analog Dly>Cho", "Digital Chorus", "Space Chorus", "Hexa Chorus", "Analog Flanger", "BOSS Flanger", "Step Flanger", "Analog Phaser", "Digital Phaser", "Rotary", "Tremolo/AutoPan", "St Pitch Shifter", "OD/DS>Cho/Flg", "OD/DS>Delay", "Cho/Flg>Delay", "Enh>Cho/Flg", "Enh>Delay", "Vocal Multi", "Guitar Multi", "Bass Multi", "E.Piano Multi", "Keyboard Multi", "Phonograph", "Radio Tuning", "Bit Rate Conv.", "Pseudo Stereo" ],
+      "chorus": [ "Off", "Chorus 1", "Chorus 2", "Chorus 3", "Chorus 4", "Feedback Chorus", "Flanger", "Short Delay", "Fbk Short Delay" ],
+      "reverb": [ "Off", "St Plate", "St OperaHouse", "St StudioSpring", "St Echoes", "St Room", "St Cathedral", "St Church", "Room 1", "Room 2", "Room 3", "Hall 1", "Hall 2", "Hall 3", "Garage" ]
+    }
+  }
+}

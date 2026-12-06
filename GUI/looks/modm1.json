@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "synth": "MOD-M1",
+  "driver": "vsr",
+  "match": { "vsr": "MOD-M1" },
+  "accent": "#4f8fd6",
+  "include": ["mfx.json"],
+  "tabs": ["Panel", "Effects"],
+  "options": { "once": true, "no_sound_files": true, "card_only": true },
+  "sections": [
+    { "tab": 0, "column": 0, "title": "PERFORM", "pages": ["PERFORM"] },
+    { "tab": 0, "column": 1, "title": "TUNING", "pages": ["TUNING"] },
+    { "tab": 1, "column": "below", "title": "REVERB", "pages": ["REVERB"] },
+    { "tab": 1, "column": "below", "title": "CHORUS", "pages": ["CHORUS"] },
+    { "tab": 1, "column": "below", "title": "MULTI-FX", "pages": ["MFX"] }
+  ],
+  "labels": {
+    "74": "Cutoff", "73": "Attack", "72": "Release",
+    "14": "Volume", "15": "Transpose", "16": "Fine tune"
+  }
+}

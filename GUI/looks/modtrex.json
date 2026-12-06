@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "synth": "MOD-TREX",
+  "driver": "vsr",
+  "match": { "vsr": "MOD-TREX" },
+  "accent": "#d68a3c",
+  "include": ["mfx.json"],
+  "tabs": ["Panel", "Effects"],
+  "options": { "once": true, "no_sound_files": true, "card_only": true },
+  "sections": [
+    { "tab": 0, "column": 0, "title": "FILTER", "pages": ["FILTER"] },
+    { "tab": 0, "column": 0, "title": "ENVELOPE", "pages": ["ENVELOPE"] },
+    { "tab": 0, "column": 1, "title": "ARPEGGIATOR", "pages": ["ARP"] },
+    { "tab": 0, "column": 1, "title": "TUNING", "pages": ["TUNING"] },
+    { "tab": 1, "column": "below", "title": "REVERB", "pages": ["REVERB"] },
+    { "tab": 1, "column": "below", "title": "CHORUS", "pages": ["CHORUS"] },
+    { "tab": 1, "column": "below", "title": "MULTI-FX", "pages": ["MFX"] }
+  ],
+  "labels": {
+    "74": "Cutoff", "71": "Resonance", "79": "EG intensity",
+    "73": "Attack", "75": "Decay", "72": "Release",
+    "22": "Arpeggiator", "23": "Tempo", "24": "Gate",
+    "14": "Volume", "15": "Transpose", "25": "Fine tune"
+  }
+}

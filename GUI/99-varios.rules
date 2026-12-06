@@ -1,0 +1,6 @@
+# The VariOS's own USB device while PROXY 3 or USBAUDIO runs (1209:0001): user access for the file transport (vsput, GUI).
+# Install: sudo cp 99-varios.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", MODE="0666", TAG+="uaccess"
+# The unit's USB disk in VariOS mode (OS 1.07, Roland 0582:0032, also Vemu's): read access for the logged-in user, so the GUI
+# can make Linux notice the unit's media change at once before it copies a sample (lib/vs_vpw.c media_check).
+SUBSYSTEM=="block", ATTRS{idVendor}=="0582", ATTRS{idProduct}=="0032", TAG+="uaccess"

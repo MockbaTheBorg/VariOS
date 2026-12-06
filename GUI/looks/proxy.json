@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "synth": "PROXY",
+  "driver": "files",
+  "match": { "files": "PROXY" },
+  "probe": { "request": "F0 7D 46 01 00 F7", "reply": "F0 7D 46 41 00 00" },
+  "accent": "#e0a040"
+}

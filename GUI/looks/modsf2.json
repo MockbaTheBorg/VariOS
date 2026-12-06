@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "synth": "MOD-SF2",
+  "driver": "vsr",
+  "match": { "vsr": "MOD-SF2" },
+  "accent": "#f0a23c",
+  "include": ["mfx.json"],
+  "tabs": ["Panel", "Matrix", "Effects"],
+  "options": {"patch_bank": 126, "once": true},
+  "sections": [
+    { "tab": 0, "column": 0, "title": "FILTER", "pages": ["FILTER"] },
+    { "tab": 0, "column": 0, "title": "ENVELOPE", "pages": ["ENVELOPE"] },
+    { "tab": 0, "column": 1, "title": "LEVEL", "pages": ["LEVEL"] },
+    { "tab": 0, "column": 1, "title": "VIBRATO", "pages": ["VIBRATO"] },
+    { "tab": 1, "column": 0, "title": "LFO", "pages": ["LFO"] },
+    { "tab": 1, "column": 0, "title": "ENVELOPES", "pages": ["ENV A", "ENV B", "ENV C"] },
+    { "tab": 1, "column": 1, "title": "MATRIX", "pages": ["SLOT 1", "SLOT 2", "SLOT 3"] },
+    { "tab": 1, "column": 2, "title": "MATRIX", "pages": ["SLOT 4", "SLOT 5", "SLOT 6"] },
+    { "tab": 2, "column": "below", "title": "REVERB", "pages": ["REVERB"] },
+    { "tab": 2, "column": "below", "title": "CHORUS", "pages": ["CHORUS"] },
+    { "tab": 2, "column": "below", "title": "MULTI-FX", "pages": ["MFX"] }
+  ],
+  "labels": {
+    "74": "Cutoff", "71": "Resonance", "18": "Vel > cutoff", "73": "Attack",
+    "75": "Decay", "72": "Release", "7": "Volume", "14": "Transpose",
+    "15": "Fine tune", "76": "Vib. rate", "77": "Vib. depth", "20": "Mod wheel",
+    "0": "Bend range",
+    "16": "Bend range", "146": "LFO rate", "147": "LFO wave",
+    "105": "Attack", "106": "Decay", "107": "Sustain", "108": "Attack", "109": "Decay",
+    "110": "Sustain", "111": "Attack", "112": "Decay", "113": "Sustain",
+    "128": "Source", "129": "Destination", "130": "Amount", "131": "Source",
+    "132": "Destination", "133": "Amount", "134": "Source", "135": "Destination",
+    "136": "Amount", "137": "Source", "138": "Destination", "139": "Amount",
+    "140": "Source", "141": "Destination", "142": "Amount", "143": "Source",
+    "144": "Destination", "145": "Amount"
+  }
+}

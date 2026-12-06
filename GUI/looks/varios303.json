@@ -1,0 +1,165 @@
+{
+  "format": 1,
+  "synth": "VariOS-303",
+  "driver": "roland",
+  "match": {
+    "roland": "VariOS-303"
+  },
+  "probe": {
+    "request": "F0 41 10 00 6D 11 10 00 10 00 00 00 00 18 48 F7",
+    "reply": "F0 41 10 00 6D 12 10 00 10 00"
+  },
+  "accent": "#f2f2f2",
+  "tabs": [ "Patch", "Effects" ],
+  "options": {
+    "no_sound_files": true,
+    "no_defaults": true,
+    "lcd_number_name": true
+  },
+  "sections": [
+    {
+      "tab": 0,
+      "column": 0,
+      "title": "TB-303",
+      "pages": [ "TONE", "FILTER" ]
+    },
+    {
+      "tab": 0,
+      "column": 1,
+      "title": "PATTERN",
+      "pages": [ "PATTERN" ]
+    },
+    {
+      "tab": 0,
+      "column": 1,
+      "title": "PLAY",
+      "pages": [ "PLAY" ]
+    },
+    {
+      "tab": 1,
+      "column": 0,
+      "title": "COMPRESSOR",
+      "pages": [ "COMPRESSOR" ]
+    },
+    {
+      "tab": 1,
+      "column": 0,
+      "title": "DISTORTION",
+      "pages": [ "DISTORTION" ]
+    },
+    {
+      "tab": 1,
+      "column": 0,
+      "title": "EQ",
+      "pages": [ "EQ" ]
+    },
+    {
+      "tab": 1,
+      "column": 1,
+      "title": "CHORUS",
+      "pages": [ "CHORUS" ]
+    },
+    {
+      "tab": 1,
+      "column": 1,
+      "title": "DELAY",
+      "pages": [ "DELAY" ]
+    }
+  ],
+  "roland": {
+    "model": "00 6D",
+    "device": 16,
+    "channel": 1,
+    "address_bytes": 4,
+    "edit": {
+      "address": "10 00 10 00",
+      "size": "00 00 02 08",
+      "read_ranges": true,
+      "ranges": [
+        { "offset": "00 00", "size": "18" },
+        { "offset": "01 00", "size": "30" },
+        { "offset": "02 00", "size": "08" }
+      ]
+    },
+    "name": {
+      "address": "10 00 10 00",
+      "length": 12
+    },
+    "current": {
+      "address": "01 00 00 00"
+    },
+    "bank": {
+      "address": "20 00 10 00",
+      "stride": "00 01 00 00",
+      "slots": 128,
+      "name_offset": "00 00 00 00",
+      "select_msb": 87,
+      "writable": 1,
+      "banks": [
+        { "name": "User", "lsb": 0, "program": 0, "first": 1 }
+      ],
+      "store_note": "Sent to the unit's patch memory (sound and effects; its patterns stay): use Write on the unit to keep it."
+    },
+    "blocks": [
+      {
+        "address": "10 00 10 00",
+        "params": [
+          { "offset": "02 00", "page": "TONE", "label": "Wave", "max": 1, "list": "wave" },
+          { "offset": "02 01", "page": "TONE", "label": "Tuning", "max": 127, "min": 1, "shift": -64 },
+          { "offset": "02 07", "page": "TONE", "label": "Volume", "max": 127 },
+          { "offset": "02 02", "page": "FILTER", "label": "Cutoff", "max": 127 },
+          { "offset": "02 03", "page": "FILTER", "label": "Resonance", "max": 127 },
+          { "offset": "02 04", "page": "FILTER", "label": "Env mod", "max": 127 },
+          { "offset": "02 05", "page": "FILTER", "label": "Decay", "max": 127 },
+          { "offset": "02 06", "page": "FILTER", "label": "Accent", "max": 127 },
+          { "offset": "00 0F", "page": "PLAY", "label": "Bend up", "max": 48 },
+          { "offset": "00 10", "page": "PLAY", "label": "Bend down", "max": 48 },
+          { "offset": "00 12", "page": "PATTERN", "label": "Status", "max": 2, "list": "pattern" },
+          { "offset": "00 13", "page": "PATTERN", "label": "Pattern", "max": 5, "list": "patterns" },
+          { "offset": "00 14", "page": "PATTERN", "label": "Shift", "max": 1, "list": "off_on" },
+          { "offset": "00 0D", "page": "PATTERN", "label": "Tempo", "max": 250, "min": 20, "nibbles": 2 },
+          { "offset": "01 10", "page": "COMPRESSOR", "label": "Switch", "max": 1, "list": "off_on" },
+          { "offset": "01 11", "page": "COMPRESSOR", "label": "Ratio", "max": 3 },
+          { "offset": "01 12", "page": "COMPRESSOR", "label": "Threshold", "max": 60 },
+          { "offset": "01 13", "page": "COMPRESSOR", "label": "Attack", "max": 127 },
+          { "offset": "01 14", "page": "COMPRESSOR", "label": "Release", "max": 127 },
+          { "offset": "01 15", "page": "COMPRESSOR", "label": "Gain", "max": 72 },
+          { "offset": "01 16", "page": "DISTORTION", "label": "Switch", "max": 1, "list": "off_on" },
+          { "offset": "01 17", "page": "DISTORTION", "label": "Mode", "max": 1, "list": "dist" },
+          { "offset": "01 18", "page": "DISTORTION", "label": "Drive", "max": 127 },
+          { "offset": "01 19", "page": "EQ", "label": "Low freq", "max": 19 },
+          { "offset": "01 1A", "page": "EQ", "label": "Low gain", "max": 30, "shift": -15 },
+          { "offset": "01 1B", "page": "EQ", "label": "Mid freq", "max": 26 },
+          { "offset": "01 1C", "page": "EQ", "label": "Mid gain", "max": 30, "shift": -15 },
+          { "offset": "01 1D", "page": "EQ", "label": "High freq", "max": 8 },
+          { "offset": "01 1E", "page": "EQ", "label": "High gain", "max": 30, "shift": -15 },
+          { "offset": "01 1F", "page": "CHORUS", "label": "Mode", "max": 1, "list": "chorus" },
+          { "offset": "01 20", "page": "CHORUS", "label": "Rate", "max": 111 },
+          { "offset": "01 21", "page": "CHORUS", "label": "Depth", "max": 127 },
+          { "offset": "01 22", "page": "CHORUS", "label": "Feedback", "max": 98 },
+          { "offset": "01 23", "page": "CHORUS", "label": "Level", "max": 127 },
+          { "offset": "00 11", "page": "DELAY", "label": "Switch", "max": 1, "list": "off_on" },
+          { "offset": "01 00", "page": "DELAY", "label": "Send", "max": 127 },
+          { "offset": "01 2A", "page": "DELAY", "label": "Time", "max": 105 },
+          { "offset": "01 2B", "page": "DELAY", "label": "Balance", "max": 100 },
+          { "offset": "01 2C", "page": "DELAY", "label": "Feedback", "max": 98 }
+        ]
+      }
+    ],
+    "patterns": {
+      "address": "10 00 13 00",
+      "stride": "00 00 01 00",
+      "count": 6,
+      "steps": 16,
+      "tempo": "10 00 10 0D"
+    },
+    "lists": {
+      "off_on": [ "Off", "On" ],
+      "wave": [ "Saw", "Square" ],
+      "pattern": [ "Off", "On", "Run" ],
+      "dist": [ "OD", "DS" ],
+      "chorus": [ "Chorus", "Flanger" ],
+      "patterns": [ "1", "2", "3", "4", "5", "6" ]
+    }
+  }
+}

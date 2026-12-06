@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "synth": "USBAUDIO",
+  "driver": "vsr",
+  "match": { "vsr": "USBAUDIO" },
+  "accent": "#7aa7c7",
+  "include": ["mfx.json"],
+  "tabs": ["Panel", "Effects"],
+  "options": { "once": true, "no_sound_files": true, "card_only": true },
+  "sections": [
+    { "tab": 0, "column": 0, "title": "EQUALISER", "pages": ["EQ"] },
+    { "tab": 0, "column": 1, "title": "STREAM", "pages": ["STREAM"] },
+    { "tab": 0, "column": 2, "title": "USB", "pages": ["USB"] },
+    { "tab": 1, "column": "below", "title": "REVERB", "pages": ["REVERB"] },
+    { "tab": 1, "column": "below", "title": "CHORUS", "pages": ["CHORUS"] },
+    { "tab": 1, "column": "below", "title": "MULTI-FX", "pages": ["MFX"] }
+  ],
+  "labels": {
+    "7": "Stream level", "80": "Bypass effects"
+  }
+}

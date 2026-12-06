@@ -1,0 +1,91 @@
+{
+  "format": 1,
+  "synth": "MOD-WS",
+  "driver": "vsr",
+  "match": {
+    "vsr": "MOD-WS"
+  },
+  "accent": "#c46ad8",
+  "include": [
+    "mfx.json"
+  ],
+  "tabs": [
+    "Panel",
+    "Effects"
+  ],
+  "options": {
+    "once": true,
+    "no_sound_files": true,
+    "card_only": true,
+    "vector": {
+      "x": 16,
+      "y": 17,
+      "corners": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    }
+  },
+  "sections": [
+    {
+      "tab": 0,
+      "column": 0,
+      "title": "VECTOR",
+      "pages": [
+        "VECTOR"
+      ]
+    },
+    {
+      "tab": 0,
+      "column": 1,
+      "title": "PERFORM",
+      "pages": [
+        "PERFORM"
+      ]
+    },
+    {
+      "tab": 0,
+      "column": 1,
+      "title": "TUNING",
+      "pages": [
+        "TUNING"
+      ]
+    },
+    {
+      "tab": 1,
+      "column": "below",
+      "title": "REVERB",
+      "pages": [
+        "REVERB"
+      ]
+    },
+    {
+      "tab": 1,
+      "column": "below",
+      "title": "CHORUS",
+      "pages": [
+        "CHORUS"
+      ]
+    },
+    {
+      "tab": 1,
+      "column": "below",
+      "title": "MULTI-FX",
+      "pages": [
+        "MFX"
+      ]
+    }
+  ],
+  "labels": {
+    "16": "Joystick A-C",
+    "17": "Joystick D-B",
+    "74": "Cutoff",
+    "73": "Attack",
+    "72": "Release",
+    "14": "Volume",
+    "15": "Transpose",
+    "20": "Fine tune"
+  }
+}

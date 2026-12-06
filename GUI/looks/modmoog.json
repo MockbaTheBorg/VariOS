@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "synth": "MOD-MOOG",
+  "driver": "vsr",
+  "match": { "vsr": "MOD-MOOG" },
+  "accent": "#d9b36c",
+  "include": ["mfx.json"],
+  "tabs": ["Panel", "Matrix", "Effects"],
+  "sections": [
+    { "tab": 0, "column": 0, "title": "CONTROLLERS", "pages": ["MASTER", "LFO"] },
+    { "tab": 0, "column": 0, "title": "VOICE", "pages": ["VOICE"] },
+    { "tab": 0, "column": 0, "title": "MODULATION", "pages": ["MOD"] },
+    { "tab": 0, "column": 1, "title": "OSCILLATORS", "pages": ["OSC 1", "OSC 2", "OSC 3"] },
+    { "tab": 0, "column": 2, "title": "MIXER", "pages": ["MIXER"] },
+    { "tab": 0, "column": 2, "title": "FILTER", "pages": ["FILTER", "EXTRA"] },
+    { "tab": 0, "column": 3, "title": "CONTOURS", "pages": ["FILTER ENV", "LOUD ENV"] },
+    { "tab": 1, "column": 0, "title": "ENVELOPES", "pages": ["ENV A", "ENV B", "ENV C"] },
+    { "tab": 1, "column": 1, "title": "MATRIX", "pages": ["SLOT 1", "SLOT 2", "SLOT 3"] },
+    { "tab": 1, "column": 2, "title": "MATRIX", "pages": ["SLOT 4", "SLOT 5", "SLOT 6"] },
+    { "tab": 2, "column": "below", "title": "REVERB", "pages": ["REVERB"] },
+    { "tab": 2, "column": "below", "title": "CHORUS", "pages": ["CHORUS"] },
+    { "tab": 2, "column": "below", "title": "MULTI-FX", "pages": ["MFX"] }
+  ],
+  "labels": {
+    "74": "Cutoff", "71": "Emphasis", "20": "Contour", "23": "Osc 1 level",
+    "30": "Osc 2 level", "31": "Osc 3 level", "42": "Noise level", "43": "Noise",
+    "44": "Osc 3 kbd", "19": "Spread", "45": "Mode", "46": "Kbd track",
+    "47": "Filter mod", "58": "Feedback", "59": "Pulse width", "48": "Attack",
+    "49": "Decay", "50": "Sustain", "73": "Attack", "75": "Decay",
+    "70": "Sustain", "51": "Filter dec.", "52": "Loud dec.", "17": "Vel > loud",
+    "53": "Mix", "1": "Depth", "54": "Osc mod", "55": "Left",
+    "56": "Right", "79": "LFO wave", "76": "LFO rate", "5": "Glide",
+    "18": "Vel > cutoff", "15": "Tune", "7": "Volume", "60": "Voice boards", "114": "Mode",
+    "115": "Unison", "116": "Detune", "105": "Attack", "106": "Decay",
+    "107": "Sustain", "108": "Attack", "109": "Decay", "110": "Sustain",
+    "111": "Attack", "112": "Decay", "113": "Sustain", "128": "Source",
+    "129": "Destination", "130": "Amount", "131": "Source", "132": "Destination",
+    "133": "Amount", "134": "Source", "135": "Destination", "136": "Amount",
+    "137": "Source", "138": "Destination", "139": "Amount", "140": "Source",
+    "141": "Destination", "142": "Amount", "143": "Source", "144": "Destination",
+    "145": "Amount"
+  }
+}

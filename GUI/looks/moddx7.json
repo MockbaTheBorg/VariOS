@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "synth": "MOD-DX7",
+  "driver": "vsr",
+  "match": { "vsr": "MOD-DX7" },
+  "accent": "#37c8ab",
+  "include": ["mfx.json"],
+  "tabs": ["Operator", "LFO / Pitch", "Play", "Effects"],
+  "options": {"patch_bank": 126, "once": true, "no_sound_files": true},
+  "sections": [
+    { "tab": 0, "column": 0, "title": "ALGORITHM", "pages": ["ALGORITHM"] },
+    { "tab": 0, "column": 0, "title": "OPERATOR", "pages": ["OPERATOR"] },
+    { "tab": 0, "column": 3, "title": "PARTS", "pages": ["PARTS", "PART A", "PART B"] },
+    { "tab": 1, "column": 0, "title": "LFO", "pages": ["LFO"] },
+    { "tab": 1, "column": 1, "title": "PITCH EG", "pages": ["PITCH EG"] },
+    { "tab": 2, "column": 0, "title": "KEYBOARD", "pages": ["PLAY"] },
+    { "tab": 2, "column": 1, "title": "CONTROLLERS", "pages": ["WHEEL", "AFTERTOUCH", "BREATH", "FOOT"] },
+    { "tab": 2, "column": 2, "title": "GLOBAL", "pages": ["GLOBAL"] },
+    { "tab": 3, "column": "below", "title": "REVERB", "pages": ["REVERB"] },
+    { "tab": 3, "column": "below", "title": "CHORUS", "pages": ["CHORUS"] },
+    { "tab": 3, "column": "below", "title": "MULTI-FX", "pages": ["MFX"] }
+  ],
+  "labels": {
+    "21": "Algorithm", "22": "Feedback", "14": "Transpose", "76": "LFO speed",
+    "78": "LFO delay", "79": "LFO wave", "77": "Pitch depth", "23": "Amp depth",
+    "24": "Pitch sens.", "25": "LFO key sync", "26": "Osc key sync", "54": "Rate 1",
+    "55": "Rate 2", "56": "Rate 3", "57": "Rate 4", "58": "Level 1",
+    "59": "Level 2", "60": "Level 3", "61": "Level 4", "27": "Operator",
+    "28": "Operator on", "29": "Output level", "30": "Freq. mode", "31": "Coarse",
+    "42": "Fine", "43": "Detune", "44": "Velocity", "45": "Amp mod.",
+    "46": "Rate 1", "47": "Rate 2", "48": "Rate 3", "49": "Rate 4",
+    "50": "Level 1", "51": "Level 2", "52": "Level 3", "53": "Level 4",
+    "62": "Break point", "63": "Left depth", "66": "Right depth", "67": "Left curve",
+    "68": "Right curve", "69": "Rate scaling", "114": "Poly / mono", "16": "Bend range",
+    "80": "Bend step", "65": "Portamento", "5": "Porta time", "81": "Glissando",
+    "82": "Wheel range", "83": "Wheel to", "84": "Aftert. range", "85": "Aftert. to",
+    "86": "Breath range", "87": "Breath to", "88": "Foot range", "89": "Foot to",
+    "20": "Volume", "90": "Engine", "15": "Master tune", "160": "Play mode", "161": "Edit part",
+    "162": "Split point", "163": "B channel", "164": "A level", "165": "A pan",
+    "166": "A octave", "167": "B level", "168": "B pan", "169": "B octave",
+    "170": "B detune"
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "format": 1,
+  "synth": "MOD-VS",
+  "driver": "vsr",
+  "match": {
+    "vsr": "MOD-VS"
+  },
+  "accent": "#5a9be0",
+  "include": [
+    "mfx.json"
+  ],
+  "tabs": [
+    "Panel",
+    "Effects"
+  ],
+  "options": {
+    "once": true,
+    "no_sound_files": true,
+    "card_only": true,
+    "screen": true,
+    "vector": {
+      "x": 16,
+      "y": 17,
+      "square": true
+    }
+  },
+  "sections": [
+    {
+      "tab": 0,
+      "column": 0,
+      "title": "TIME TRIP PAD",
+      "pages": [
+        "TT PAD"
+      ]
+    },
+    {
+      "tab": 0,
+      "column": 0,
+      "title": "ARPEGGIO",
+      "pages": [
+        "ARP"
+      ]
+    },
+    {
+      "tab": 0,
+      "column": 1,
+      "title": "C1 / C2",
+      "pages": [
+        "KNOBS"
+      ]
+    },
+    {
+      "tab": 0,
+      "column": 1,
+      "title": "TONE",
+      "pages": [
+        "TONE",
+        "ENVELOPE"
+      ]
+    },
+    {
+      "tab": 0,
+      "column": 1,
+      "title": "TUNING",
+      "pages": [
+        "TUNING"
+      ]
+    },
+    {
+      "tab": 1,
+      "column": "below",
+      "title": "REVERB",
+      "pages": [
+        "REVERB"
+      ]
+    },
+    {
+      "tab": 1,
+      "column": "below",
+      "title": "CHORUS",
+      "pages": [
+        "CHORUS"
+      ]
+    },
+    {
+      "tab": 1,
+      "column": "below",
+      "title": "MULTI-FX",
+      "pages": [
+        "MFX"
+      ]
+    }
+  ],
+  "labels": {
+    "16": "Pad X",
+    "17": "Pad Y",
+    "18": "C1 knob",
+    "19": "C2 knob",
+    "74": "Cutoff",
+    "71": "Resonance",
+    "73": "Attack",
+    "72": "Release",
+    "14": "Volume",
+    "15": "Transpose",
+    "20": "Fine tune",
+    "21": "Arpeggio"
+  }
+}

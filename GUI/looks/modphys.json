@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "synth": "MOD-PHYS",
+  "driver": "vsr",
+  "match": { "vsr": "MOD-PHYS" },
+  "accent": "#a8c95a",
+  "include": ["mfx.json"],
+  "tabs": ["Model", "Organ", "Play", "Matrix", "Effects"],
+  "options": { "once": true },
+  "sections": [
+    { "tab": 0, "column": 0, "title": "EXCITER", "pages": ["EXCITER"] },
+    { "tab": 0, "column": 1, "title": "ENVELOPE", "pages": ["ENVELOPE"] },
+    { "tab": 0, "column": 2, "title": "STRING", "pages": ["STRING"] },
+    { "tab": 0, "column": 2, "title": "STRUCK BODIES", "pages": ["MODAL"] },
+    { "tab": 0, "column": 3, "title": "BODY", "pages": ["BODY"] },
+    { "tab": 1, "column": 0, "title": "STOPS", "pages": ["ORGAN"] },
+    { "tab": 1, "column": 2, "title": "WIND", "pages": ["WIND"] },
+    { "tab": 2, "column": 0, "title": "VOICES", "pages": ["VOICES"] },
+    { "tab": 2, "column": 1, "title": "VIBRATO", "pages": ["VIBRATO"] },
+    { "tab": 2, "column": 2, "title": "LEVEL", "pages": ["LEVEL"] },
+    { "tab": 2, "column": 3, "title": "TUNING", "pages": ["TUNING"] },
+    { "tab": 3, "column": 0, "title": "LFO", "pages": ["LFO"] },
+    { "tab": 3, "column": 0, "title": "ENVELOPES", "pages": ["ENV A", "ENV B", "ENV C"] },
+    { "tab": 3, "column": 1, "title": "MATRIX", "pages": ["SLOT 1", "SLOT 2", "SLOT 3"] },
+    { "tab": 3, "column": 2, "title": "MATRIX", "pages": ["SLOT 4", "SLOT 5", "SLOT 6"] },
+    { "tab": 4, "column": "below", "title": "REVERB", "pages": ["REVERB"] },
+    { "tab": 4, "column": "below", "title": "CHORUS", "pages": ["CHORUS"] },
+    { "tab": 4, "column": "below", "title": "MULTI-FX", "pages": ["MFX"] }
+  ],
+  "labels": {
+    "20": "Exciter", "21": "Position", "22": "Hardness", "23": "Force", "24": "Noise", "17": "Velocity",
+    "73": "Attack", "75": "Decay", "72": "Release",
+    "74": "Brightness", "25": "Stiffness", "26": "Detune",
+    "27": "Shape", "28": "Modes",
+    "29": "Body", "30": "Body mix", "31": "Body size",
+    "42": "Voices", "114": "Poly / mono", "5": "Glide",
+    "76": "Vib. rate", "77": "Vib. depth", "78": "Vib. delay",
+    "7": "Volume", "19": "Key spread", "14": "Transpose", "15": "Fine tune", "16": "Bend range", "146": "LFO rate", "147": "LFO wave",
+    "105": "Attack", "106": "Decay", "107": "Sustain", "108": "Attack", "109": "Decay",
+    "110": "Sustain", "111": "Attack", "112": "Decay", "113": "Sustain",
+    "128": "Source", "129": "Destination", "130": "Amount", "131": "Source",
+    "132": "Destination", "133": "Amount", "134": "Source", "135": "Destination",
+    "136": "Amount", "137": "Source", "138": "Destination", "139": "Amount",
+    "140": "Source", "141": "Destination", "142": "Amount", "143": "Source",
+    "144": "Destination", "145": "Amount",
+    "43": "Pipe", "44": "16'", "45": "8'", "46": "4'", "47": "2-2/3'", "48": "2'", "49": "Mixture",
+    "50": "Wind sag"
+  },
+  "choices": {
+    "20": ["Pluck", "Hammer", "Bow", "Reed", "Flute", "Mallet", "Organ"],
+    "27": ["Bar", "Marimba", "Vibes", "Bell", "Glass", "Drum", "Plate"],
+    "29": ["Off", "Guitar", "Violin", "Wood", "Metal"],
+    "114": ["Poly", "Mono"],
+    "43": ["Principal", "Flute", "Stopped", "String", "Reed"],
+    "12": ["Keep", "Off", "Room 1", "Room 2", "Room 3", "Hall 1", "Hall 2", "Hall 3", "Garage", "Plate",
+           "Non-linear", "Delay"],
+    "92": ["Keep", "Off", "Chorus 1", "Chorus 2", "Chorus 3", "Chorus 4", "Feedback chorus", "Flanger", "Delay",
+           "Feedback delay"]
+  },
+  "live_labels": [
+    {
+      "follows": 20,
+      "ccs": [21, 22, 23, 24, 73, 75],
+      "default": ["Position", "Hardness", "Force", "Noise", "Attack", "Decay"],
+      "by_value": [
+        ["Pick point", "Pick hardness", "-", "Pick noise", "-", "Ring time"],
+        ["Strike point", "Hammer hardness", "-", "Felt noise", "-", "Ring time"],
+        ["Bow point", "-", "Bow pressure", "Bow roughness", "Attack", "String loss"],
+        ["-", "Reed stiffness", "Breath", "Breath noise", "Attack", "-"],
+        ["Jet length", "-", "Breath", "Breath noise", "Attack", "-"],
+        ["Strike point", "Mallet hardness", "-", "-", "-", "Ring time"],
+        ["-", "Chiff", "Wind pressure", "Wind noise", "Speech time", "-"]
+      ]
+    },
+    {
+      "follows": 20,
+      "ccs": [72, 25, 26, 27, 28, 77],
+      "default": ["Release", "Stiffness", "Detune", "Shape", "Modes", "Vib. depth"],
+      "by_value": [
+        ["Release ring", "Stiffness", "2nd string", "-", "-", "Vib. depth"],
+        ["Release ring", "Stiffness", "2nd string", "-", "-", "Vib. depth"],
+        ["Bow lift", "-", "-", "-", "-", "Vib. depth"],
+        ["Breath off", "-", "-", "-", "-", "Vib. depth"],
+        ["Breath off", "-", "-", "-", "-", "Vib. depth"],
+        ["Release ring", "-", "-", "Shape", "Modes", "Vib. depth"],
+        ["Release", "-", "Celeste", "-", "Partials", "Tremulant"]
+      ]
+    }
+  ]
+}
