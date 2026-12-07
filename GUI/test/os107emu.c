@@ -1,0 +1,181 @@
+/* OS 1.07 emulator for tests (os107emu.h) */
+#include <stdio.h>
+#include <string.h>
+#include "os107emu.h"
+
+static const uint8_t system_dump[OS_SYSTEM] = {
+    0x01, 0x01, 0x03, 0x00, 0x3C, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
+    0x01, 0x0F, 0x00, 0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x05, 0x03, 0x00, 0x00,
+    0x01, 0x00, 0x00,
+};
+static const uint8_t common_dump[OS_COMMON] = {
+    0x01, 0x06, 0x0F, 0x0C, 0x01, 0x0F, 0x10, 0x01, 0x0F, 0x04, 0x0F, 0x0F, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x7F, 0x00, 0x00, 0x02, 0x10, 0x00, 0x00, 0x10, 0x00, 0x05, 0x40, 0x31, 0x00, 0x00,
+    0x7F, 0x00, 0x00, 0x06, 0x0F, 0x0D, 0x01, 0x0F, 0x02, 0x0F, 0x0C, 0x0A, 0x05, 0x14, 0x46, 0x10,
+    0x0A, 0x28, 0x06, 0x21, 0x02, 0x1E, 0x11, 0x00, 0x00, 0x00, 0x00, 0x7F, 0x02, 0x0E, 0x0E, 0x00,
+    0x00, 0x00, 0x05, 0x01, 0x03, 0x0C, 0x32, 0x00, 0x0D, 0x03, 0x0E, 0x03, 0x0F, 0x03, 0x10, 0x07,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x4E, 0x45, 0x57, 0x20, 0x50, 0x45, 0x52, 0x46,
+    0x4F, 0x52, 0x4D, 0x41, 0x4E, 0x43, 0x45, 0x20,
+};
+static const uint8_t part_dump[OS_PART] = {
+    0x00, 0x00, 0x01, 0x00, 0x64, 0x40, 0x0C, 0x32, 0x03, 0x01, 0x00, 0x7F, 0x00, 0x7F, 0x00, 0x00,
+    0x01, 0x01, 0x01, 0x01, 0x40, 0x40, 0x7F, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7F,
+    0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7F, 0x40, 0x40, 0x40, 0x7F, 0x40, 0x40, 0x40,
+    0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40,
+    0x40, 0x40, 0x40, 0x7F, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40,
+    0x01, 0x01, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x02, 0x02, 0x7F, 0x00, 0x00,
+    0x00, 0x04, 0x4E, 0x4F, 0x20, 0x57, 0x41, 0x56, 0x45, 0x20, 0x44, 0x41, 0x54, 0x41, 0x2D, 0x2D,
+    0x2D,
+};
+static const uint8_t sample_dump[OS_SAMPLE] = {
+    0x00, 0x00, 0x00, 0x5C, 0x02, 0x00, 0x00, 0x00, 0x00, 0x01, 0x0C, 0x40, 0x00, 0x01, 0x05, 0x00,
+    0x01, 0x05, 0x40, 0x01, 0x07, 0x00, 0x40, 0x40, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x4E, 0x4F, 0x20, 0x57,
+    0x41, 0x56, 0x45, 0x20, 0x44, 0x41, 0x54, 0x41, 0x2D, 0x2D, 0x2D,
+};
+static const uint8_t wave_dump[OS_WAVE] = {
+    0x00, 0x49, 0x1F, 0x00, 0x01, 0x04, 0x3C, 0x32, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x03, 0x00,
+};
+
+int os107_part_sample(const struct os107 *u, int part) { return (u->part[part][0] & 127) << 7 | (u->part[part][1] & 127); }
+
+void os107_init(struct os107 *u)
+{
+    memset(u, 0, sizeof *u);
+    memcpy(u->system, system_dump, sizeof system_dump);
+    memcpy(u->common, common_dump, sizeof common_dump);
+    for (int n = 0; n < OS_PARTS; n++) {
+        memcpy(u->part[n], part_dump, sizeof part_dump);
+        u->part[n][1] = (uint8_t)n;                         /* sample n + 1 on channel n + 1, as the unit has them */
+        u->part[n][3] = (uint8_t)n;
+    }
+    for (int s = 0; s < 128; s++) {
+        char name[16];
+        memcpy(u->sample[s], sample_dump, sizeof sample_dump);
+        snprintf(name, sizeof name, "Phrase %03d   ", s + 1);
+        memcpy(u->sample[s] + 0x2C, name, 12);
+        u->sample[s][0x00] = (uint8_t)(s % 19);             /* wave gain: a different value in each */
+        memcpy(u->wave[s], wave_dump, sizeof wave_dump);
+    }
+}
+
+/* where an address is: the bytes and how many are left in its block, or 0; ro = first read-only byte (names) */
+static uint8_t *locate(struct os107 *u, const uint8_t *a, int *left, int *ro)
+{
+    uint8_t *b = 0;
+    int size = 0;
+    *ro = 0x7FFF;
+    if (a[0] == 0x00 && !a[1] && !a[2]) { b = u->system; size = OS_SYSTEM; }
+    else if (a[0] == 0x10 && !a[1] && !a[2]) { b = u->common; size = OS_COMMON; *ro = 0x68; }
+    else if (a[0] == 0x11 && !a[1] && !(a[2] & 15) && a[2] >> 4 < OS_PARTS) { b = u->part[a[2] >> 4]; size = OS_PART; *ro = 0x62; }
+    else if (a[0] == 0x20 && !a[2]) { b = u->sample[a[1]]; size = OS_SAMPLE; *ro = 0x2C; }
+    else if (a[0] == 0x30 && !a[2]) { b = u->wave[a[1]]; size = OS_WAVE; *ro = 0x08; }
+    if (!b || a[3] >= size) return 0;
+    *left = size - a[3];
+    *ro -= a[3];
+    return b + a[3];
+}
+
+static void send_60(void (*out)(void *, const uint8_t *, int), void *user, const uint8_t *body, int n)
+{
+    uint8_t r[32] = { 0xF0, 0x41, 0x10, 0x00, 0x1D, 0x12 };
+    int k = 6, sum = 0;
+    for (int i = 0; i < n; i++) { r[k++] = body[i]; sum += body[i]; }
+    r[k++] = (uint8_t)(-sum & 127);
+    r[k++] = 0xF7;
+    out(user, r, k);
+}
+
+static unsigned le16(const uint8_t *p) { return (unsigned)p[0] | (unsigned)p[1] << 8; }
+
+/* the unit's reader: 0 = loaded */
+static int load_file(struct os107 *u, int slot, const char *name)
+{
+    if (!u->drive || u->storage_open || slot > 127 || strchr(name, '/')) return 4;
+    char path[512];
+    snprintf(path, sizeof path, "%s/%s", u->drive, name);
+    FILE *f = fopen(path, "rb");
+    if (!f) return 4;
+    uint8_t h[44];
+    size_t got = fread(h, 1, sizeof h, f);
+    fclose(f);
+    if (got < 44 || memcmp(h, "RIFF", 4) || memcmp(h + 8, "WAVEfmt ", 8) || le16(h + 20) != 1 || le16(h + 22) > 2 ||
+        (h[24] | h[25] << 8 | h[26] << 16) > 48000 || le16(h + 34) > 16) return 5;
+    char n12[13];
+    memset(n12, ' ', 12);
+    for (int i = 0; i < 12 && name[i] && name[i] != '.'; i++) n12[i] = name[i];
+    memcpy(u->sample[slot] + 0x2C, n12, 12);
+    u->loads++;
+    return 0;
+}
+
+static void block_60(struct os107 *u, const uint8_t *m, int n, void (*out)(void *, const uint8_t *, int), void *user)
+{
+    int c = m[8], s = m[9];
+    if (m[5] == 0x11) {                                 /* RQ1: the progress of a load */
+        if (c == 0x02 && s == 0x01) {
+            uint8_t b[] = { 0x60, 0x00, 0x02, 0x01, 0, 0, 0, 0, (uint8_t)u->progress };
+            send_60(out, user, b, sizeof b);
+        }
+        return;
+    }
+    int rr = 0;
+    if (c == 0x01 && s == 0x00 && n >= 14) u->storage_open = !m[11];
+    else if (c == 0x02 && s == 0x00 && n >= 14) {
+        char name[256];
+        int k = 0;
+        for (int i = 12; i < n - 2 && k < 255; i++) name[k++] = (char)m[i];
+        name[k] = 0;
+        rr = load_file(u, m[10] << 7 | m[11], name);
+        u->progress = rr ? 0 : 100;
+    } else return;
+    uint8_t b[] = { 0x60, 0x00, (uint8_t)c, 0x00, (uint8_t)rr };
+    send_60(out, user, b, sizeof b);
+}
+
+void os107_midi(struct os107 *u, const uint8_t *m, int n, void (*out)(void *user, const uint8_t *m, int n), void *user)
+{
+    if (u->silent || n < 1) return;
+    if ((m[0] & 0xF0) == 0xC0 && n >= 2) {
+        int ch = m[0] & 15;
+        if (ch == u->system[0x11]) return;                  /* not on the control channel */
+        for (int p = 0; p < OS_PARTS; p++)
+            if (u->part[p][3] == ch) { u->part[p][0] = 0; u->part[p][1] = m[1] & 127; }
+        return;
+    }
+    if (n == 6 && m[0] == 0xF0 && m[1] == 0x7E && m[3] == 0x06 && m[4] == 0x01) {         /* identity */
+        static const uint8_t r[] = { 0xF0, 0x7E, 0x10, 0x06, 0x02, 0x41, 0x1D, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x07, 0xF7 };
+        out(user, r, sizeof r);
+        return;
+    }
+    if (n < 12 || m[0] != 0xF0 || m[1] != 0x41 || m[2] != 0x10 || m[3] != 0x00 || m[4] != 0x1D || m[n - 1] != 0xF7) return;
+    int sum = 0;
+    for (int i = 6; i < n - 1; i++) sum += m[i];
+    if (sum & 127) return;
+    if (m[6] == 0x60 && m[7] == 0x00) { block_60(u, m, n, out, user); return; }
+    int left, ro;
+    uint8_t *at = locate(u, m + 6, &left, &ro);
+    if (!at) return;
+    if (m[5] == 0x12) {                             /* DT1 */
+        int len = n - 12;
+        for (int i = 0; i < len && i < left; i++) if (i < ro) { at[i] = m[10 + i]; u->writes++; }
+        return;
+    }
+    if (m[5] != 0x11 || n != 16) return;            /* RQ1 */
+    u->requests++;
+    int size = m[10] << 21 | m[11] << 14 | m[12] << 7 | m[13];
+    if (size > left) size = left;
+    uint8_t r[16 + 128];
+    int k = 0;
+    r[k++] = 0xF0; r[k++] = 0x41; r[k++] = 0x10; r[k++] = 0x00; r[k++] = 0x1D; r[k++] = 0x12;
+    for (int i = 6; i < 10; i++) r[k++] = m[i];
+    memcpy(r + k, at, (size_t)size);
+    k += size;
+    sum = 0;
+    for (int i = 6; i < k; i++) sum += r[i];
+    r[k++] = (uint8_t)(-sum & 127);
+    r[k++] = 0xF7;
+    out(user, r, k);
+}

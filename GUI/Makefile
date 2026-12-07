@@ -1,6 +1,7 @@
 # PC program for the VariOS instruments (GTK 4). Needs: gtk4, alsa, json-glib, libusb-1.0 development packages.
 #   make        build/varios
 #   make run    build and start it
+#   make test   the tests (test/test.mk)
 #   make clean
 SDK     := ../SDK/api
 VERSION := $(shell cat VERSION)
@@ -42,3 +43,5 @@ clean:
 	rm -rf build
 
 .PHONY: all run clean
+
+include test/test.mk
