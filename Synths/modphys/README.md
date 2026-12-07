@@ -120,7 +120,7 @@ make check      # build; panel and loader code must not use the FPU or libc
 make test       # PC: pitch, tails, voice limits, random settings, damaged files, panel (needs numpy)
 make install    # card, Mod-Phys.APP
 make sim        # simulated unit for the PC program: cd build/sim.d && ../sim (no sound)
-VA_ROOT=../../MyCard build/render 0 out.wav 2000 [key=value] < events     # events: block status data1 data2
+VA_ROOT=../../ModCard build/render 0 out.wav 2000 [key=value] < events     # events: block status data1 data2
 ```
 
 | File | Role |

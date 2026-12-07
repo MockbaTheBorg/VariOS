@@ -1,4 +1,4 @@
-# Roland's programs, patched to run from our PC card next to our synths; each is put in ../MyCard/.
+# Roland's programs, patched to run from our PC card next to our synths; each is put in ../ModCard/.
 PROGRAMS := VC-1 VC-2 VariOS-8 VariOS-303 OS-1.07
 
 .DEFAULT_GOAL := all

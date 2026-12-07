@@ -1,6 +1,7 @@
 /* See vs_seqview.h */
 #include <string.h>
 #include <glib/gstdio.h>
+#include "vs_local.h"
 #include "vs_seqview.h"
 #include "vs_seq.h"
 
@@ -46,7 +47,7 @@ static uint64_t now_us(void) { return (uint64_t)g_get_monotonic_time(); }
 /* ---------- saving ---------- */
 
 /* the tempo and keyboard in sequencer.ini; each synth's patterns, by patch, in patterns/<synth>.ini */
-static char *settings_path(void) { return g_build_filename(g_get_user_config_dir(), "varios-gui", "sequencer.ini", NULL); }
+static char *settings_path(void) { return vsl_home("sequencer.ini"); }
 
 static char *patterns_path(const struct view *v)
 {
@@ -54,7 +55,9 @@ static char *patterns_path(const struct view *v)
     g_strlcpy(name, v->synth[0] ? v->synth : "synth", sizeof name);
     for (char *c = name; *c; c++) if (*c == '/' || *c == '\\' || *c == ' ') *c = '_';
     char *file = g_strconcat(name, ".ini", NULL);
-    char *path = g_build_filename(g_get_user_config_dir(), "varios-gui", "patterns", file, NULL);
+    char *patterns = vsl_home("patterns");
+    char *path = g_build_filename(patterns, file, NULL);
+    g_free(patterns);
     g_free(file);
     return path;
 }

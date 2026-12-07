@@ -1,11 +1,11 @@
 # Card launcher: the one VPI file on the card, which lists the <name>.app programs and starts the chosen one.
-#   make          build and put it in ../MyCard/ as "VPI-01 for VariOS.BIN" (and launcher.cfg, if the card folder has none)
+#   make          build and put it in ../ModCard/ as "VPI-01 for VariOS.BIN" (and launcher.cfg, if the card folder has none)
 #   make bins     build only
 #   make test     PC test (the loader routines and the card are mocked)
 #   make clean
 # Needs: gcc-sh4-linux-gnu (sh4-linux-gnu-gcc), python3.
 CROSS  ?= sh4-linux-gnu-
-CARD   ?= ../MyCard
+CARD   ?= ../ModCard
 NAME   := VPI-01 for VariOS.BIN
 CFLAGS := -m4-nofpu -ml -Os -ffreestanding -fno-pic -fno-pie -fno-builtin -fno-tree-loop-distribute-patterns \
           -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -Wextra

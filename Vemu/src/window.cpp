@@ -239,9 +239,9 @@ void applySettings(GtkButton *, gpointer user)
     Window *w = static_cast<Window *>(user);
     Settings &t = w->session->settings;
     const std::string folder = gtk_editable_get_text(GTK_EDITABLE(w->card));
-    if (!folder.empty() && !g_file_test(folder.c_str(), G_FILE_TEST_IS_DIR)) {
-        gtk_label_set_text(GTK_LABEL(w->status), "No such card folder: nothing changed");
-        w->error = "No such card folder: nothing changed";
+    if (!folder.empty() && !g_file_test(folder.c_str(), G_FILE_TEST_EXISTS)) {
+        gtk_label_set_text(GTK_LABEL(w->status), "No such card image: nothing changed");
+        w->error = "No such card image: nothing changed";
         return;
     }
     t.card = folder == w->session->defaultCard ? "" : folder;
@@ -266,10 +266,10 @@ void applySettings(GtkButton *, gpointer user)
     if (w->error.empty()) gtk_stack_set_visible_child_name(GTK_STACK(w->pages), "panel");
 }
 
-void folderChosen(GObject *dialog, GAsyncResult *result, gpointer user)
+void imageChosen(GObject *dialog, GAsyncResult *result, gpointer user)
 {
     Window *w = static_cast<Window *>(user);
-    GFile *folder = gtk_file_dialog_select_folder_finish(GTK_FILE_DIALOG(dialog), result, nullptr);
+    GFile *folder = gtk_file_dialog_open_finish(GTK_FILE_DIALOG(dialog), result, nullptr);
     if (!folder) return;
     char *path = g_file_get_path(folder);
     if (path && w->card) gtk_editable_set_text(GTK_EDITABLE(w->card), path);
@@ -277,13 +277,13 @@ void folderChosen(GObject *dialog, GAsyncResult *result, gpointer user)
     g_object_unref(folder);
 }
 
-void chooseFolder(GtkButton *, gpointer user)
+void chooseImage(GtkButton *, gpointer user)
 {
     Window *w = static_cast<Window *>(user);
     GtkFileDialog *dialog = gtk_file_dialog_new();
     GFile *at = g_file_new_for_path(gtk_editable_get_text(GTK_EDITABLE(w->card)));
-    gtk_file_dialog_set_initial_folder(dialog, at);
-    gtk_file_dialog_select_folder(dialog, GTK_WINDOW(w->window), nullptr, folderChosen, w);
+    gtk_file_dialog_set_initial_file(dialog, at);
+    gtk_file_dialog_open(dialog, GTK_WINDOW(w->window), nullptr, imageChosen, w);
     g_object_unref(at);
     g_object_unref(dialog);
 }
@@ -316,14 +316,14 @@ GtkWidget *settingsPage(Window *w)
     w->card = gtk_entry_new();
     gtk_editable_set_text(GTK_EDITABLE(w->card), t.card.empty() ? w->session->defaultCard.c_str() : t.card.c_str());
     gtk_widget_set_hexpand(w->card, TRUE);
-    GtkWidget *browse = gtk_button_new_with_label("Folder…");
-    g_signal_connect(browse, "clicked", G_CALLBACK(chooseFolder), w);
+    GtkWidget *browse = gtk_button_new_with_label("Image…");
+    g_signal_connect(browse, "clicked", G_CALLBACK(chooseImage), w);
     gtk_box_append(GTK_BOX(cardRow), w->card);
     gtk_box_append(GTK_BOX(cardRow), browse);
     gtk_widget_set_hexpand(cardRow, TRUE);
-    add(0, 0, "PC card", cardRow, "The folder that is the card. The unit's saves are written into it.");
+    add(0, 0, "PC card", cardRow, "The card image (or a folder) that is the card. The unit's saves are written into it.");
     w->protect = toggle(t.protectCard);
-    add(0, 1, "Keep card unchanged", w->protect, "Changes go to Vemu/state instead of the card folder");
+    add(0, 1, "Keep card unchanged", w->protect, "Changes to the card are not kept");
     w->cardSpeed = toggle(t.unitCardSpeed);
     add(0, 2, "Unit's card speed", w->cardSpeed, "Read the card at about 1 MB/s, as the unit does");
 

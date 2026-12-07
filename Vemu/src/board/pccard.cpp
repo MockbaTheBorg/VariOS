@@ -1,5 +1,6 @@
 #include "pccard.h"
 
+#include <sys/file.h>
 #include <algorithm>
 #include <cstring>
 
@@ -37,7 +38,13 @@ PcCard::~PcCard() { if (file_) std::fclose(file_); }
 bool PcCard::open(const std::string &path, std::string &error)
 {
     file_ = std::fopen(path.c_str(), "r+b");
-    if (!file_) { error = "cannot open the card image " + path; return false; }
+    if (!file_) { error = "cannot open the card image " + path + " (make one: Tools/newcard)"; return false; }
+    if (flock(fileno(file_), LOCK_EX | LOCK_NB)) {      // the card tools and the PC program lock it too
+        error = path + " is in use by another program";
+        std::fclose(file_);
+        file_ = nullptr;
+        return false;
+    }
     std::fseek(file_, 0, SEEK_END);
     sectors_ = (uint64_t)std::ftell(file_) / 512;
     cis_ = makeCis();

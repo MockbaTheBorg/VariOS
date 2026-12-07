@@ -4,7 +4,7 @@ The unit as a USB sound card: 44.1 kHz stereo 16-bit playback and capture on the
 while USB MIDI (M38K2) carries the PC program as for every synth. The PC's stream plays through the standard effects
 block, so the multi-effect, reverb and chorus all work on it.
 
-Build: `make -C bare build/usbaudio.BIN` (copy to `MyCard/USBAudio.app`). PC test: `make test`. Simulator for the PC
+Build: `make -C bare build/usbaudio.BIN` (copy to `ModCard/USBAudio.app`). PC test: `make test`. Simulator for the PC
 program: `make sim`. Vemu: `python3 bare/vemutest.py usbaudio`.
 
 | File | What |

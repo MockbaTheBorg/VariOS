@@ -11,6 +11,6 @@ $(COMPONENTS):
 	@$(MAKE) --no-print-directory -C $@
 
 clean:
-	@for c in $(COMPONENTS); do $(MAKE) -C $$c clean || exit 1; done
+	@for c in $(COMPONENTS) Tools/vsfat; do $(MAKE) -C $$c clean || exit 1; done
 
 .PHONY: all clean $(COMPONENTS)

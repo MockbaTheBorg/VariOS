@@ -1,14 +1,14 @@
 # The synth framework (bare metal) and every synth's build. Synths are in ../Synths/<name>/, each with a VERSION file;
 # this folder holds the runtime, the synth API (api/), the effects library (fxlib/) and the tools.
-#   make              build every synth and put it in ../MyCard/ as NAME.app (the launcher's program name)
-#   make modcz        one synth (build/modcz.BIN, ../MyCard/Mod-CZ.app)
+#   make              build every synth and put it in ../ModCard/ as NAME.app (the launcher's program name)
+#   make modcz        one synth (build/modcz.BIN, ../ModCard/Mod-CZ.app)
 #   make bins         build only: build/<name>.BIN, nothing is copied
 #   make check        consistency check of every built image
 #   make clean
 # Needs: gcc-sh4-linux-gnu (sh4-linux-gnu-gcc), python3.
 CROSS      ?= sh4-linux-gnu-
 CC         := $(CROSS)gcc
-CARD       ?= ../MyCard
+CARD       ?= ../ModCard
 CFLAGS     := -m4-nofpu -ml -Os -ffreestanding -fno-pic -fno-pie -fno-builtin -fno-tree-loop-distribute-patterns \
               -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -Wextra -Wno-missing-field-initializers
 LDFLAGS    := -nostdlib -static -no-pie -T link.ld -Wl,--build-id=none -Wl,--no-warn-rwx-segments

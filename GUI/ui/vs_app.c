@@ -1,6 +1,7 @@
 /* See vs_app.h */
 #include <gtk/gtk.h>
 #include <glib-unix.h>
+#include "vs_local.h"
 #include "vs_app.h"
 #include "vs_alsa.h"
 #include "vs_client.h"
@@ -1908,8 +1909,8 @@ static gboolean closing(GtkWindow *w, gpointer user)
     return FALSE;
 }
 
-/* settings of the programs themselves, shared by all synths: ~/.config/varios-gui.ini */
-static char *settings_path(void) { return g_build_filename(g_get_user_config_dir(), "varios-gui.ini", NULL); }
+/* settings of the programs themselves, shared by all synths: ~/.varios/gui.ini */
+static char *settings_path(void) { return vsl_home("gui.ini"); }
 
 /* [keyboard] key: the saved value if it is from min to max, else fallback */
 static int saved(const char *key, int min, int max, int fallback)
@@ -2232,10 +2233,9 @@ static void activate(GtkApplication *gtk, gpointer user)
     gtk_stack_add_named(GTK_STACK(a->stack), waiting, "wait");
     gtk_stack_add_named(GTK_STACK(a->stack), main_box, "main");
     struct vs_filesview_io fio = { files_send, files_lost, files_say, files_lcd, a };
-    char *exe = g_file_read_link("/proc/self/exe", NULL), *dir = exe ? g_path_get_dirname(exe) : g_strdup(".");
-    char *mycard = g_build_filename(dir, "..", "..", "MyCard", NULL), *real = g_canonicalize_filename(mycard, NULL);
-    a->filesview = vs_filesview_new(&fio, real);        /* gui/build/varios -> the project's MyCard/ */
-    g_free(exe); g_free(dir); g_free(mycard); g_free(real);
+    char *card = vsl_home("card.img");
+    a->filesview = vs_filesview_new(&fio, card);
+    g_free(card);
     gtk_stack_add_named(GTK_STACK(a->stack), a->filesview, "files");
     struct vs_front_io front = { front_key, front_knob, front_turn, a };
     a->front = vs_front_new(&front);
@@ -2273,7 +2273,7 @@ static void activate(GtkApplication *gtk, gpointer user)
 static void look_folders(struct app *a, int n)
 {
     char *exe = g_file_read_link("/proc/self/exe", NULL), *dir = exe ? g_path_get_dirname(exe) : g_strdup(".");
-    const char *more[] = { g_build_filename(g_get_user_config_dir(), "varios-gui", "looks", NULL),
+    const char *more[] = { vsl_home("looks"),
                            g_build_filename(dir, "..", "looks", NULL), g_build_filename(dir, "looks", NULL) };
     for (unsigned i = 0; i < G_N_ELEMENTS(more) && n < (int)G_N_ELEMENTS(a->looks) - 1; i++) a->looks[n++] = more[i];
     a->looks[n] = 0;

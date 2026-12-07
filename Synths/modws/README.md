@@ -27,9 +27,9 @@ estimates.
                     # ~/Research/Korg/Wavestation/data/syx (ORIGINALS=...)
     make -C ../../bare build/modws.BIN && ../../bare/tools/install.sh ../../bare/build/modws.BIN Mod-WS
                     # the bare-runtime build (bare/Makefile, SRC_modws, menu slot 44); copy build/ROM/WS to
-                    # MyCard/ROM/WS
+                    # ModCard/ROM/WS
 
-`MyCard/Mod-WS.app`, `MyCard/ROM/WS/WS.bin` and `FACTORY.syx` are in place (2026-12-03), the card files too
+`ModCard/Mod-WS.app`, `ModCard/ROM/WS/WS.bin` and `FACTORY.syx` are in place (2026-12-03), the card files too
 (2026-12-04). The card has not been synced. The ROM, the factory file and every `.syx` hold Korg data: keep them private.
 
 ## Banks and sounds

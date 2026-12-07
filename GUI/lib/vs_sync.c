@@ -4,6 +4,7 @@
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
 #include "vs_sync.h"
+#include "vs_local.h"
 #include "files_proto.h"
 
 #define MANIFEST        ".mycard.json"
@@ -90,40 +91,45 @@ static int kind_of(const char *rel, uint32_t size)
 /* what a quick compare records for a local file: "s:size", "q:sample hash", "f:whole hash" */
 static int quick_value(const char *path, const char *rel, char out[72], uint32_t *size)
 {
-    GStatBuf st;
-    if (g_stat(path, &st)) return 0;
-    *size = (uint32_t)st.st_size;
+    if (vsl_stat(path, size, 0)) return 0;
     int k = kind_of(rel, *size);
     char h[65];
     uint8_t d[32];
     if (k == K_SIZE) { snprintf(out, 72, "s:%u", *size); return 1; }
-    if (k == K_SAMPLE) { if (!vs_files_sample_local(path, d, size)) return 0; hex(d, h); }
-    else if (!hash_local(path, h, size)) return 0;
-    snprintf(out, 72, "%c:%s", k == K_SAMPLE ? 'q' : 'f', h);
-    return 1;
+    char *host = vsl_fetch(path);
+    int ok = host != 0;
+    if (ok && k == K_SAMPLE) { ok = vs_files_sample_local(host, d, size); if (ok) hex(d, h); }
+    else if (ok) ok = hash_local(host, h, size);
+    vsl_drop(path, host);
+    if (ok) snprintf(out, 72, "%c:%s", k == K_SAMPLE ? 'q' : 'f', h);
+    return ok;
 }
 
 /* a local file's value of either kind: whole hash, or the quick value */
 static int hash_kind(const char *path, const char *rel, int quick, char out[72], uint32_t *size)
 {
-    if (!quick) {                                       /* a full compare still never reads what the synths do not change */
-        GStatBuf st;
-        if (!g_stat(path, &st) && kind_of(rel, (uint32_t)st.st_size) == K_SIZE) return quick_value(path, rel, out, size);
-    }
-    return quick ? quick_value(path, rel, out, size) : hash_local(path, out, size);
+    uint32_t n;
+    if (vsl_stat(path, &n, 0)) return 0;
+    /* a full compare still never reads what the synths do not change */
+    if (quick || kind_of(rel, n) == K_SIZE) return quick_value(path, rel, out, size);
+    char *host = vsl_fetch(path);
+    int ok = host && hash_local(host, out, size);
+    vsl_drop(path, host);
+    return ok;
 }
 
 static void scan_local(GHashTable *t, const char *root, const char *rel, int quick)
 {
     char *dir = rel[0] ? local_path(root, rel) : g_strdup(root);
-    GDir *d = g_dir_open(dir, 0, 0);
-    if (!d) { g_free(dir); return; }
-    const char *name;
-    while ((name = g_dir_read_name(d))) {
+    GArray *a = vsl_list(dir);
+    if (!a) { g_free(dir); return; }
+    for (guint i = 0; i < a->len; i++) {
+        const struct vsl_entry *e = &g_array_index(a, struct vsl_entry, i);
+        const char *name = e->name;
         if (ignored(name)) continue;
         char *r = rel[0] ? g_strconcat(rel, "/", name, NULL) : g_strdup(name);
         char *full = g_build_filename(dir, name, NULL);
-        if (g_file_test(full, G_FILE_TEST_IS_DIR)) scan_local(t, root, r, quick);
+        if (e->dir) scan_local(t, root, r, quick);
         else {
             struct vs_sync_file *f = g_new0(struct vs_sync_file, 1);
             if (hash_kind(full, r, quick, f->hash, &f->size)) { f->rel = r; r = 0; g_hash_table_replace(t, key_of(f->rel), f); }
@@ -132,7 +138,7 @@ static void scan_local(GHashTable *t, const char *root, const char *rel, int qui
         g_free(r);
         g_free(full);
     }
-    g_dir_close(d);
+    g_array_unref(a);
     g_free(dir);
 }
 
@@ -401,7 +407,7 @@ static void drop_empty(struct vs_files *f, const char *local, const char *rel)
     char *dir = g_path_get_dirname(rel);
     while (strcmp(dir, ".") && strcmp(dir, "/")) {
         int r;
-        if (local) { char *l = local_path(local, dir); r = g_rmdir(l); g_free(l); }
+        if (local) { char *l = local_path(local, dir); r = vsl_rmdir(l); g_free(l); }
         else { char *c = card_path(dir); r = vs_files_rmdir(f, c); g_free(c); }
         if (r) break;
         char *up = g_path_get_dirname(dir);
@@ -431,23 +437,26 @@ int vs_sync_apply(struct vs_files *f, struct vs_plan *p, void (*say)(void *user,
         sayf(&s, "%u of %u: %s", i + 1, p->actions->len, line);
         g_free(line);
         if (a->verb == VS_SYNC_DELETE) {
-            if (p->pull) { char *l = local_path(p->local, to->rel); r = g_remove(l) ? VS_FILES_LOCAL : 0; g_free(l); }
+            if (p->pull) { char *l = local_path(p->local, to->rel); r = vsl_remove(l) ? VS_FILES_LOCAL : 0; g_free(l); }
             else { char *c = card_path(to->rel); r = vs_files_delete(f, c); g_free(c); }
             if (!r) drop_empty(f, p->pull ? p->local : 0, to->rel);
             continue;
         }
         char *l = local_path(p->local, from->rel), *c = card_path(from->rel);
         if (to && strcmp(to->rel, from->rel)) {             /* FAT ignores case: the old name goes first */
-            if (p->pull) { char *o = local_path(p->local, to->rel); g_remove(o); g_free(o); }
+            if (p->pull) { char *o = local_path(p->local, to->rel); vsl_remove(o); g_free(o); }
             else { char *o = card_path(to->rel); r = vs_files_delete(f, o); g_free(o); }
         }
         if (!r && p->pull) {
-            char *dir = g_path_get_dirname(l);
-            r = g_mkdir_with_parents(dir, 0755) ? VS_FILES_LOCAL : vs_files_get(f, c, l);
-            g_free(dir);
+            char *host = vsl_stage(l);
+            r = host ? vs_files_get(f, c, host) : VS_FILES_LOCAL;
+            if (!r && vsl_store(l, host)) r = VS_FILES_LOCAL;
+            vsl_drop(l, host);
         } else if (!r) {
             r = make_folders(f, from->rel);
-            if (!r) r = vs_files_put(f, l, c);
+            char *host = r ? 0 : vsl_fetch(l);
+            if (!r) r = host ? vs_files_put(f, host, c) : VS_FILES_LOCAL;
+            vsl_drop(l, host);
         }
         g_free(l);
         g_free(c);

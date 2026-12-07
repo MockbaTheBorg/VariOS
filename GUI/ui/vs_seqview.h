@@ -1,5 +1,5 @@
 /* The Sequencer tab, the same for every synth: transport, 8 patterns a patch (lib/vs_seq.h) edited on a grid of
- * steps and scale degrees, kept in ~/.config/varios-gui/patterns/<synth>.ini (tempo and keyboard mode in
+ * steps and scale degrees, kept in ~/.varios/patterns/<synth>.ini (tempo and keyboard mode in
  * sequencer.ini). A synth that keeps patterns itself (VariOS-303) copies them both ways. MIDI stays with the caller. */
 #ifndef VS_SEQVIEW_H
 #define VS_SEQVIEW_H

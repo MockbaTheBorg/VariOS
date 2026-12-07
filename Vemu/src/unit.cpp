@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "home.h"
 
 #include <cstdio>
 #include <cstring>
@@ -17,7 +18,7 @@ bool Unit::start(const Config &config, std::string &error)
         o.nor = dir + "nor.bin";
         o.nand = dir + "nand.img";
         o.eeprom = dir + "eeprom.bin";
-        o.norFactory = config.firmware.substr(0, config.firmware.rfind('/') + 1) + "../dumps/sysdump/FLASH.BIN";   // firmware = root/re/..
+        o.norFactory = variosHome() + "/dumps/FLASH.BIN";
         o.profile = false;
         board_ = std::make_unique<Board>();
         if (!board_->load(o, error)) return false;

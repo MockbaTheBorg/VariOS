@@ -1,5 +1,8 @@
-MyCard/
+ModCard/
 RomCard/
 __pycache__/
 Roland/Dumps/*
 !Roland/Dumps/README.md
+Roland/Originals/
+third_party/
+build/

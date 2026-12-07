@@ -107,7 +107,7 @@ JSON has no comments: keep notes in your instrument's README instead.
 - Group like the unit's front panel and manual, not like the page order in code.
 - Limits: 256 parameters, 64 pages, 128 patches, values 0-127, 12-character patch names.
 - Do not edit `mfx.json` by hand: `bare/tools/fxtables.py` writes it.
-- Do not edit other synths' looks. A personal override can go in `~/.config/varios-gui/looks/`, which is searched
+- Do not edit other synths' looks. A personal override can go in `~/.varios/looks/`, which is searched
   before `gui/looks/`.
 
 When it works, add a line for your synth to `../README.md` if its layout needs explaining, and mention the look in

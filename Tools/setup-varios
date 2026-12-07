@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Put your unit's own files where Vemu and the build look for them: ~/.varios (VARIOS_HOME).
+
+usage: setup-varios [DUMPS]      DUMPS: the folder with your unit's dumps (default Roland/Dumps), as Tools/dumper
+                                 writes them: FLASH.BIN, DEV2.BIN and, when you have it, RAM.BIN
+It copies the dumps to ~/.varios/dumps, makes the emulated chips nor.bin and nand.img (existing ones are kept: Vemu
+writes into them), takes the internal drive's files out of DEV2.BIN into ~/.varios/dumps/flash (Roland's programs the
+build patches are among them) and unpacks VariOS-8 1.20 into ~/.varios/vpd01.bin (Vemu's "run SYNTH").
+"""
+import importlib.machinery, importlib.util, os, shutil, sys, zlib
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.dont_write_bytecode = True
+sys.path[:0] = [os.path.join(ROOT, "SDK", "tools"), os.path.join(ROOT, "Roland")]
+import original, vbin  # noqa: E402
+
+
+def card_tool():
+    loader = importlib.machinery.SourceFileLoader("mycard", os.path.join(ROOT, "Tools", "mycard"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("mycard", loader))
+    loader.exec_module(module)
+    return module
+
+
+def main():
+    if len(sys.argv) > 2 or sys.argv[1:2] in (["-h"], ["--help"]):
+        sys.exit(__doc__)
+    card = card_tool()
+    dumps = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "Roland", "Dumps")
+    mine = os.path.join(card.HOME, "dumps")
+    os.makedirs(mine, exist_ok=True)
+    for name in ("FLASH.BIN", "DEV2.BIN", "RAM.BIN"):
+        source, kept = os.path.join(dumps, name), os.path.join(mine, name)
+        if os.path.isfile(source):
+            shutil.copyfile(source, kept)
+        elif not os.path.isfile(kept):
+            print(f"{name}: not in {dumps}" + (": no effects in 'vemu run SYNTH'" if name == "RAM.BIN" else ""))
+    for name, chip in (("FLASH.BIN", "nor.bin"), ("DEV2.BIN", "nand.img")):
+        source, target = os.path.join(mine, name), os.path.join(card.HOME, chip)
+        if os.path.exists(target):
+            print(f"{target} exists, kept")
+        elif os.path.isfile(source):
+            shutil.copyfile(source, target)
+            print(f"made {target}")
+    drive, flash = os.path.join(mine, "DEV2.BIN"), os.path.join(mine, "flash")
+    if os.path.isfile(drive):
+        with card.Image(drive) as image:
+            target = card.Folders(flash)
+            shutil.rmtree(flash, ignore_errors=True)
+            os.makedirs(flash)
+            files = image.files().values()
+            for rel, _ in files:
+                with image.open(rel) as f:
+                    target.write(rel, f)
+        print(f"{len(files)} files of the internal drive in {flash}")
+    found = original.find("varios8")
+    if found:
+        with open(found, "rb") as f:
+            payload = vbin.parse(f.read())["payload"]
+        with open(os.path.join(card.HOME, "vpd01.bin"), "wb") as f:
+            f.write(zlib.decompress(payload))
+        print(f"made {os.path.join(card.HOME, 'vpd01.bin')}")
+    else:
+        print("VariOS-8 1.20 not found: 'vemu run SYNTH' needs it (Roland/README.md)")
+
+
+if __name__ == "__main__":
+    main()

@@ -44,7 +44,7 @@ Not carried over from Model V: external input, overload light, A-440, phones out
 ```sh
 make check      # build + no FPU / library calls in panel code
 make test       # PC: waves against Model V (read only), aliasing, engine paths, bank, preset renders (build/wav/)
-make install    # into MyCard/; then ./mycard sync
+make install    # into ModCard/; then ./mycard sync
 make -C ../../gui run
 ```
 

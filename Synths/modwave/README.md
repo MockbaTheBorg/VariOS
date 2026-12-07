@@ -8,7 +8,7 @@ unconfirmed.**
 
 ## Install
 
-    make card install      # MyCard/WAV (32 waves, 260 KB) and MyCard/Mod-Wave.APP
+    make card install      # ModCard/WAV (32 waves, 260 KB) and ModCard/Mod-Wave.APP
     ../../mycard sync      # with the card in the PC
 
 Boot from the card and choose **Mod-Wave**. The files load right after the start; the LCD then shows

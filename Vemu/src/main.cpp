@@ -1,3 +1,4 @@
+#include "home.h"
 #include "board/usbhost.h"
 #include "live.h"
 #include "machine.h"
@@ -51,21 +52,20 @@ const char USAGE[] =
     "board events (no SYNTH): 'ms status d1 d2' (d1 d2 decimal), 'sx ms F0 .. F7', 'lcd ms', 'leds ms', 'dump ms FILE',\n"
     "  'host ms on|off', 'usbw ms IMG' (a host writes IMG to the unit's USB disk)\n"
     "the unit (no SYNTH):\n"
-    "  --card FILE.img the PC card (default state/roland/card.img, see tools/mkcard.py); beside it the chips' files:\n"
-    "                  nor.bin (boot code, made from dumps/sysdump/FLASH.BIN), nand.img, eeprom.bin\n"
+    "  --card FILE.img the PC card (default ~/.varios/card.img, made by Tools/newcard); beside it the chips' files:\n"
+    "                  nor.bin (boot code), nand.img, eeprom.bin (made by Tools/setup-varios)\n"
     "  --no-card       power on with no PC card in the slot (the unit boots from its internal flash)\n"
     "  --hold KEYS     keys held down at power-on, e.g. menu+left (menu exit enter volume left right); first boot only\n"
     "  --nousbip       run: do not plug the unit's USB into this PC. By default, whenever the program enables its USB disk\n"
     "                  (OS 1.07's VARIOS_DRV, MENU+<CURSOR+VOLUME/ENTER boots), the PC sees it as the real unit's (vhci-hcd,\n"
     "                  set up by tools/usbip-host.sh with sudo and SUDO_PASS of ~/.env). 'board' never plugs it in\n"
     "common options:\n"
-    "  --root DIR      the VariOS research folder (default: the folder that holds Vemu/)\n"
     "  --state DIR     SYNTH: where the unit's file changes go; for 'run' it also protects the card and ignores the\n"
     "                  saved settings\n"
-    "  --card DIR      SYNTH: the PC card folder (default: ROOT/MyCard); 'run' writes into it as the unit writes its\n"
+    "  --card IMG      SYNTH: the PC card, an image or a folder (default: ~/.varios/card.img); 'run' writes into it as the unit writes its\n"
     "                  card; 'render' never does\n"
-    "  --protect-card  SYNTH, run: leave the card folder unchanged, changes go to the state folder\n"
-    "  --ram FILE      SYNTH: SDRAM dump to start from (default: ROOT/dumps/sysdump/RAM.BIN if present); 'none'\n"
+    "  --protect-card  SYNTH, run: leave the card unchanged (an image: changes are dropped)\n"
+    "  --ram FILE      SYNTH: SDRAM dump to start from (default: ~/.varios/dumps/RAM.BIN if present); 'none'\n"
     "  --cpi X         SYNTH: CPU cycles per instruction behind the load the synth measures (default 0.9,\n"
     "                  from tests/calibrate.py)\n"
     "  --card-speed N  SYNTH: card read speed in MB/s (default 0 = instant)\n"
@@ -155,12 +155,12 @@ static int boardMain(int argc, char **argv)
     std::vector<uint32_t> peeks;
     std::string ramOut;
     std::error_code ec;
-    const std::filesystem::path root = std::filesystem::read_symlink("/proc/self/exe", ec).parent_path().parent_path().parent_path();
-    o.norFactory = (root / "dumps/sysdump/FLASH.BIN").string();
-    o.card = (root / "Vemu/state/roland/card.img").string();
-    o.eeprom = (root / "Vemu/state/roland/eeprom.bin").string();
-    o.nand = (root / "Vemu/state/roland/nand.img").string();
-    o.nor = (root / "Vemu/state/roland/nor.bin").string();
+    const std::string home = vemu::variosHome();
+    o.norFactory = home + "/dumps/FLASH.BIN";
+    o.card = home + "/card.img";
+    o.eeprom = home + "/eeprom.bin";
+    o.nand = home + "/nand.img";
+    o.nor = home + "/nor.bin";
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         if (a == "--seconds" && i + 1 < argc) seconds = std::atof(argv[++i]);
@@ -466,7 +466,7 @@ int main(int argc, char **argv)
     if (argc > 1 && std::string(argv[1]) == "--version") { std::printf("Vemu %s\n", VEMU_VERSION); return 0; }
     if (argc > 1 && std::string(argv[1]) == "board") return boardMain(argc, argv);
     std::vector<std::string> args;
-    std::string root, card, state, ramFile;
+    std::string card, state, ramFile;
     bool on = false;
     Config config;
     vemu::Session session;
@@ -480,8 +480,7 @@ int main(int argc, char **argv)
             if (i + 1 >= argc) { std::fprintf(stderr, "vemu: %s needs a value\n", a.c_str()); std::exit(2); }
             return argv[++i];
         };
-        if (a == "--root") root = value();
-        else if (a == "--on") on = true;
+        if (a == "--on") on = true;
         else if (a == "--no-card") session.noCard = true;
         else if (a == "--nousbip") session.usbip = false;
         else if (a == "--hold") {
@@ -537,11 +536,11 @@ int main(int argc, char **argv)
 
     std::error_code ec;
     const fs::path vemuDir = fs::read_symlink("/proc/self/exe", ec).parent_path().parent_path();
-    if (root.empty()) root = vemuDir.parent_path().string();
+    const std::string home = vemu::variosHome();
     std::string name = synth;
     if (synth.empty()) {                                // the unit: its chips' files lie beside the card image
         config.board = true;
-        std::string image = (vemuDir / "state/roland/card.img").string();
+        std::string image = home + "/card.img";
         if (!card.empty()) {
             if (!fs::is_regular_file(card, ec)) { std::fprintf(stderr, "vemu: --card %s: the unit needs a card image (a FILE.img)\n", card.c_str()); return 1; }
             image = fs::absolute(card).string();
@@ -560,17 +559,17 @@ int main(int argc, char **argv)
             return 1;
         }
     }
-    config.firmware = root + "/re/vpd01.bin";
-    config.ramDump = ramFile.empty() ? root + "/dumps/sysdump/RAM.BIN" : ramFile == "none" ? "" : ramFile;
-    config.flashBase = root + "/dumps/varioflash/files";
+    config.firmware = home + "/vpd01.bin";
+    config.ramDump = ramFile.empty() ? home + "/dumps/RAM.BIN" : ramFile == "none" ? "" : ramFile;
+    config.flashBase = home + "/dumps/flash";
     if (running) {
-        // The card is the folder itself, written as the unit writes it. --state keeps a run apart (tests): the
+        // The card is the image itself, written as the unit writes it. --state keeps a run apart (tests): the
         // saved settings are not read and every change, the card's too, goes into that folder.
         const bool apart = !state.empty();
-        session.state = apart ? state : (vemuDir / "state" / name).string();
-        session.defaultCard = root + "/MyCard";
+        session.state = apart ? state : home + "/state/" + name;
+        session.defaultCard = home + "/card.img";
         if (!apart) {
-            session.settingsFile = (vemuDir / "state/settings.ini").string();
+            session.settingsFile = home + "/vemu.ini";
             session.settings.load(session.settingsFile);
         } else {
             session.settings.protectCard = true;
@@ -583,7 +582,7 @@ int main(int argc, char **argv)
     }
     // a render never changes the card
     if (state.empty()) state = (vemuDir / "build/render-state" / name).string();
-    config.cardBase = card.empty() ? root + "/MyCard" : card;
+    config.cardBase = card.empty() ? home + "/card.img" : card;
     config.cardOverlay = state + "/card";
     config.flashOverlay = state + "/flash";
 

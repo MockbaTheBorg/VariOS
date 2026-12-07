@@ -10,9 +10,9 @@ emulated JV-880 (see "Reference"), with the effects off; no real JV-80 was compa
 ## Putting it on the unit
 
     make cards      # converts the ROMs of roland-rom-tools into build/ROM/JV (28 files, about 170 MB)
-    make install    # the program, into MyCard/ as Mod-JV80.APP
+    make install    # the program, into ModCard/ as Mod-JV80.APP
 
-Copy `build/ROM/JV` into `MyCard/` as `ROM/JV/`, then `./mycard sync`. A 237 MB card is too small for it next to the other
+Copy `build/ROM/JV` into `ModCard/` as `ROM/JV/`, then `./mycard sync`. A 237 MB card is too small for it next to the other
 files. On 2026-11-29 it was put on a 969 MB card (FAT16), not yet tried on the unit.
 `make cards ROMTOOLS=folder` takes the ROMs from elsewhere. The card files (`.bin`) hold Roland data: keep them private.
 

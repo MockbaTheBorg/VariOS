@@ -1,4 +1,4 @@
-/* Card sync over USB: the same rules and the same record (.mycard.json on the card) as the project's ./mycard,
+/* Card sync over USB: the same rules and the same record (.mycard.json on the card) as Tools/mycard,
  * so either can be used. The card's files are compared by the SHA-256 the unit computes itself: only files that
  * differ cross the cable.
  *

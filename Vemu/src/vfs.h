@@ -1,10 +1,13 @@
-// The unit's drives on the PC. Each drive is a base folder plus an overlay folder that takes every change: with
-// another folder as overlay the base is never written; with the base itself as overlay it is written directly, as
-// the unit writes its card. Names match without regard to case, as on FAT.
+// The unit's drives on the PC. Names match without regard to case, as on FAT. A drive is either
+//  - a card image (a file): with the image itself as overlay it is written directly, as the unit writes its card; with
+//    anything else as overlay the changes stay in memory and are dropped; or
+//  - a base folder plus an overlay folder that takes every change (with the base itself as overlay it is written
+//    directly).
 #pragma once
 
 #include <cstdint>
 #include <cstdio>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -13,10 +16,10 @@ namespace vemu {
 
 class Drive {
 public:
-    void open(const std::string &base, const std::string &overlay);
+    bool open(const std::string &base, const std::string &overlay, std::string &error);
     // relative paths with '/' separators, no leading slash; "" = the root
-    std::string readPath(const std::string &rel) const;     // host path to read, "" = absent
-    std::string writePath(const std::string &rel);          // host path in the overlay, parents made; "" = no parent
+    FILE *openFile(const std::string &rel, bool create);    // 0 = absent, or no parent folder
+    bool exists(const std::string &rel) const;
     bool isDir(const std::string &rel) const;
     std::vector<std::string> list(const std::string &rel) const;
     bool remove(const std::string &rel);                    // file or empty folder
@@ -24,6 +27,9 @@ public:
 
 private:
     std::string base_, overlay_;
+    std::shared_ptr<struct CardImage> image_;               // set: the drive is a card image
+    std::string readPath(const std::string &rel) const;     // host path to read, "" = absent
+    std::string writePath(const std::string &rel);          // host path in the overlay, parents made; "" = no parent
     std::set<std::string> removed_;                         // lower-case paths hidden from the base
     bool hidden(const std::string &rel) const;
     void saveRemoved() const;
@@ -33,6 +39,7 @@ private:
 class Vfs {
 public:
     Drive drive[2];                                         // A: internal flash, B: PC card
+    ~Vfs();
 
     // Firmware results: >= 0 success, < 0 error. fd: 0..15.
     int open(const std::string &path);

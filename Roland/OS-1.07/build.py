@@ -2,7 +2,7 @@
 """Build OS 1.07 with the remote front panel (remote.c): compile, patch the OS 1.07 image, pack.
 
 usage: build.py OUT.APP
-Base image: the image inside original.BIN (Roland OS 1.07 in its program container, 1,055,489 bytes). The code lives at 0x8CFB1000, above the RAM the OS clears at boot,
+Base image: the image inside build/original.BIN, copied there by ../original.py (Roland OS 1.07 in its program container, 1,055,489 bytes). The code lives at 0x8CFB1000, above the RAM the OS clears at boot,
 but is carried right after the image with a copier (copier.S) that the boot jump runs first: the image stays 1 MB (padded up
 to the code it would be 16 MB, which the card loader takes 14 s more to inflate). The heap starts above the code (0x8CFB9000
 instead of 0x8CFA5E2C): 0x13000 bytes less heap, the 44 MB wave memory stays.
@@ -44,7 +44,7 @@ def main():
         sys.exit(f"code is {len(blob)} bytes, only {CODE_END - CODE} reserved")
     nm = subprocess.run([CROSS + "nm", elf], check=True, capture_output=True, text=True).stdout
     sym = {p[2]: int(p[0], 16) for p in (l.split() for l in nm.splitlines()) if len(p) == 3}
-    container = vbin.parse(open(os.path.join(HERE, "original.BIN"), "rb").read())
+    container = vbin.parse(open(os.path.join(HERE, "build", "original.BIN"), "rb").read())
     img = bytearray(zlib.decompress(container["payload"]))
     assert len(img) == 0x101B01, "unexpected OS 1.07 image size"
     for slot, orig, name in POOL:

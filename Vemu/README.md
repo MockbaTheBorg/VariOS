@@ -17,7 +17,7 @@ Needs: `g++`, `make`, `gcc-sh4-linux-gnu`, and the development packages of ALSA,
 
 `run` without a synth is the unit itself: the emulated hardware (`src/board/`) resets at 0xA0000000 and boots from its
 NOR chip, `state/roland/nor.bin`, with the card image `state/roland/card.img`, `nand.img` and `eeprom.bin` beside it
-(`python3 tools/mkcard.py ../MyCard state/roland/card.img` makes a card image). It starts off, as a unit with its power
+(`python3 tools/mkcard.py ../ModCard state/roland/card.img` makes a card image). It starts off, as a unit with its power
 switch off: the window marks the keys you click, POWER switches on with them held (special start-up modes); terminal:
 `power [keys]`. `render OUT.wav` and `board` always start on; use `--hold KEYS` for the key combination.
 
@@ -28,13 +28,13 @@ To run one of our own synths directly, without the real boot code (the HLE machi
 
 ## The card
 
-**A synth's `run` writes into the card folder, as the unit writes its card**: saved patches and banks land in `../MyCard`. `./mycard sync` then treats them like files edited on the PC. Switch on "Keep card
+**A synth's `run` writes into the card folder, as the unit writes its card**: saved patches and banks land in `../ModCard`. `./mycard sync` then treats them like files edited on the PC. Switch on "Keep card
 unchanged" (Settings tab, or `--protect-card`) to send changes to `state/<name>/card` instead. Renders and tests
 never write to the card.
 
 | Unit | PC | Written to |
 |---|---|---|
-| `B:` PC card | `../MyCard` (Settings, or `--card DIR`) | the same folder; protected: `state/<name>/card` |
+| `B:` PC card | `../ModCard` (Settings, or `--card DIR`) | the same folder; protected: `state/<name>/card` |
 | `A:` internal flash | `../dumps/varioflash/files`, never modified | `state/<name>/flash` |
 
 `<name>` is `unit` for a card boot, the synth's name for a direct start. Renders use `build/render-state/`.
@@ -79,11 +79,11 @@ Vemu's own code is all in this folder. From outside it reads (and writes only th
 | `../instruments/`, `../sdk/` | the synths (built from here, output in `build/`); `sdk/remote_proto.h` |
 | `../re/vpd01.bin` | VariOS-8 1.20, required |
 | `../dumps/sysdump/RAM.BIN` | effects: state of a running VariOS-8. Without it the sound is dry |
-| `../MyCard`, `../dumps/varioflash/files` | card and flash contents |
+| `../ModCard`, `../dumps/varioflash/files` | card and flash contents |
 | `../gui/` | tests only |
 
 These hold Roland code and unit data. Keep them private; `state/` and `build/` may hold copies.
-`../MyCard` is the card folder of the synths; the unit uses a card image.
+`../ModCard` is the card folder of the synths; the unit uses a card image.
 
 ## How it works
 
@@ -137,7 +137,7 @@ These hold Roland code and unit data. Keep them private; `state/` and `build/` m
 ATA, effects chip, audio) so that Roland's own programs run unchanged. Details and findings: `docs/roland-emulation.md`;
 state and open items: `docs/HANDOFF-roland-board.md`.
 
-    python3 tools/mkcard.py ../MyCard state/roland/card.img   # a FAT16 card image from the card folder
+    python3 tools/mkcard.py ../ModCard state/roland/card.img   # a FAT16 card image from the card folder
     build/vemu run [--card IMG.img] [--hold menu+exit]        # the unit, in the window (starts off; --on starts on)
     build/vemu render out.wav --hold menu+exit < events.txt   # headless, 1 s after the last event (--blocks N)
     build/vemu board --seconds 10 --fast --wav out.wav --events < events.txt    # the same, the diagnostic front end

@@ -26,10 +26,10 @@ keyboard tracking and the effects are estimates (see "Estimates").**
 
     make rom             # build/ROM/TRITON and build/PCG/TRITON, from ~/Research/Korg/TritonEx (RESEARCH=...)
     make -C ../../bare build/modtrex.BIN && ../../sdk/install.sh ../../bare/build/modtrex.BIN Mod-TRex
-                         # the bare-runtime build (slot 46); copy build/ROM/TRITON and build/PCG/TRITON to MyCard
+                         # the bare-runtime build (slot 46); copy build/ROM/TRITON and build/PCG/TRITON to ModCard
 
-Installed in `MyCard/` on 2026-12-04 (all nine ROM files, 213 MB, and FACTORY.PCG); the card itself was not synced.
-`MyCard` is then 863 MB: on a FAT16 card (2 GB at most) it still fits.
+Installed in `ModCard/` on 2026-12-04 (all nine ROM files, 213 MB, and FACTORY.PCG); the card itself was not synced.
+`ModCard` is then 863 MB: on a FAT16 card (2 GB at most) it still fits.
 
 The `.bin` and `.PCG` files hold Korg data: keep them private.
 
@@ -169,7 +169,7 @@ number in the program is 10 bits: TABLE 1 says bits 0-6 of byte 230, but bit 6 i
 - The sample cache: the full test cycles the 49 MB cache many times (dropping the oldest sounds, compacting).
 - `panelcheck.py` on `store.c` and `menu.c` (unit compiler, bare flags): no FPU code; the one `memcpy` (a struct copy)
   is the runtime's integer one (board.c).
-- Vemu (`bare/vemutest.py synths:modtrex`, 2026-12-04): boots from MyCard's INT.bin and FACTORY.PCG, the remote names
+- Vemu (`bare/vemutest.py synths:modtrex`, 2026-12-04): boots from ModCard's INT.bin and FACTORY.PCG, the remote names
   it, CC0/CC32/Program Change select A008 "70's E. Grand", a C4 is heard at its pitch. Loader state over the remote
   BROWSE request: 50,411 KB cache.
 

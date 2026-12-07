@@ -15,7 +15,7 @@ struct Session {
     Config boot;                            // what a power cycle boots, without what the settings decide
     Settings settings;
     std::string settingsFile;               // empty: settings are not saved (--state)
-    std::string defaultCard;                // MyCard of the research folder
+    std::string defaultCard;                // ~/.varios/card.img
     std::vector<uint8_t> holdOnce;          // keys held at the next power-on only; cleared by whoever boots
     bool startOff = false;                  // --off: the unit starts switched off (window: the panel marks keys to hold, POWER switches on)
     bool noCard = false;                    // the next boots have no PC card in the slot

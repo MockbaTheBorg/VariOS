@@ -4,6 +4,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <glib/gstdio.h>
+#include "vs_local.h"
 #include "vs_filesview.h"
 #include "vs_files.h"
 #include "vs_usb.h"
@@ -124,6 +125,24 @@ static int put_tree(struct view *v, const char *local, const char *unit, int *co
 static int get_tree(struct view *v, const char *unit, const char *local, int *count);
 static int delete_tree(struct view *v, const char *unit, int *count);
 
+/* one file between the computer (a folder or the card image) and the unit */
+static int put_file(struct view *v, const char *local, const char *unit)
+{
+    char *host = vsl_fetch(local);
+    int r = host ? vs_files_put(v->files, host, unit) : VS_FILES_LOCAL;
+    vsl_drop(local, host);
+    return r;
+}
+
+static int get_file(struct view *v, const char *unit, const char *local)
+{
+    char *host = vsl_stage(local);
+    int r = host ? vs_files_get(v->files, unit, host) : VS_FILES_LOCAL;
+    if (!r && vsl_store(local, host)) r = VS_FILES_LOCAL;
+    vsl_drop(local, host);
+    return r;
+}
+
 static int run_op(struct view *v, const struct op *o, int *count)
 {
     if (o->kind == OP_DELETE) {
@@ -133,7 +152,7 @@ static int run_op(struct view *v, const struct op *o, int *count)
     if (!o->dir) {
         (*count)++;
         worker_say(v, o->kind == OP_PUT ? o->local : o->unit);
-        return o->kind == OP_PUT ? vs_files_put(v->files, o->local, o->unit) : vs_files_get(v->files, o->unit, o->local);
+        return o->kind == OP_PUT ? put_file(v, o->local, o->unit) : get_file(v, o->unit, o->local);
     }
     return o->kind == OP_PUT ? put_tree(v, o->local, o->unit, count) : get_tree(v, o->unit, o->local, count);
 }
@@ -143,23 +162,24 @@ static int put_tree(struct view *v, const char *local, const char *unit, int *co
 {
     int r = vs_files_mkdir(v->files, unit);
     if (r == VSF_E_EXISTS) r = 0;
-    GDir *d = r ? 0 : g_dir_open(local, 0, 0);
+    GArray *d = r ? 0 : vsl_list(local);
     if (!r && !d) r = VS_FILES_LOCAL;
-    const char *n;
-    while (!r && (n = g_dir_read_name(d))) {
+    for (guint i = 0; !r && i < d->len; i++) {
+        const struct vsl_entry *e = &g_array_index(d, struct vsl_entry, i);
+        const char *n = e->name;
         char *l = g_build_filename(local, n, NULL), *latin = g_convert(n, -1, "ISO-8859-1", "UTF-8", 0, 0, 0);
         char *u = g_strconcat(unit, "\\", latin ? latin : n, NULL);
-        if (g_file_test(l, G_FILE_TEST_IS_DIR)) r = put_tree(v, l, u, count);
-        else { (*count)++; worker_say(v, l); r = vs_files_put(v->files, l, u); }
+        if (e->dir) r = put_tree(v, l, u, count);
+        else { (*count)++; worker_say(v, l); r = put_file(v, l, u); }
         g_free(l); g_free(latin); g_free(u);
     }
-    if (d) g_dir_close(d);
+    if (d) g_array_unref(d);
     return r;
 }
 
 static int get_tree(struct view *v, const char *unit, const char *local, int *count)
 {
-    if (g_mkdir_with_parents(local, 0755)) return VS_FILES_LOCAL;
+    if (vsl_mkdirs(local)) return VS_FILES_LOCAL;
     char *folder = g_strconcat(unit, "\\", NULL);
     GArray *a = 0;
     int r = vs_files_list(v->files, folder, &a);
@@ -169,7 +189,7 @@ static int get_tree(struct view *v, const char *unit, const char *local, int *co
         char *utf = g_convert(e->name, -1, "UTF-8", "ISO-8859-1", 0, 0, 0);
         char *u = g_strconcat(unit, "\\", e->name, NULL), *l = g_build_filename(local, utf ? utf : e->name, NULL);
         if (e->dir) r = get_tree(v, u, l, count);
-        else { (*count)++; worker_say(v, u); r = vs_files_get(v->files, u, l); }
+        else { (*count)++; worker_say(v, u); r = get_file(v, u, l); }
         g_free(utf); g_free(u); g_free(l);
     }
     vs_files_entries_free(a);
@@ -313,23 +333,18 @@ static void fill(struct view *v, GtkWidget *list, GArray *e, const char *empty)
 static GArray *read_local(struct view *v)
 {
     char *dir = local_folder(v);
-    GDir *d = g_dir_open(dir, 0, 0);
-    if (!d) { g_free(dir); return 0; }
-    GArray *a = g_array_new(FALSE, TRUE, sizeof(struct vs_entry));
-    const char *n;
-    while ((n = g_dir_read_name(d))) {
-        if (!strcmp(n, ".mycard.json") || !strcmp(n, ".mycard-quick.json")) continue;
-        char *full = g_build_filename(dir, n, NULL);
-        GStatBuf st;
-        if (!g_stat(full, &st)) {
-            char *latin = g_convert(n, -1, "ISO-8859-1", "UTF-8", 0, 0, 0);    /* as the unit's names */
-            struct vs_entry e = { latin ? latin : g_strdup(n), S_ISDIR(st.st_mode), (uint32_t)st.st_size };
-            g_array_append_val(a, e);
-        }
-        g_free(full);
-    }
-    g_dir_close(d);
+    GArray *d = vsl_list(dir);
     g_free(dir);
+    if (!d) return 0;
+    GArray *a = g_array_new(FALSE, TRUE, sizeof(struct vs_entry));
+    for (guint i = 0; i < d->len; i++) {
+        const struct vsl_entry *x = &g_array_index(d, struct vsl_entry, i);
+        if (!strcmp(x->name, ".mycard.json") || !strcmp(x->name, ".mycard-quick.json")) continue;
+        char *latin = g_convert(x->name, -1, "ISO-8859-1", "UTF-8", 0, 0, 0);    /* as the unit's names */
+        struct vs_entry e = { latin ? latin : g_strdup(x->name), x->dir, x->size };
+        g_array_append_val(a, e);
+    }
+    g_array_unref(d);
     g_array_sort(a, by_name);
     return a;
 }
@@ -723,7 +738,7 @@ static void copy_clicked(struct view *v, int to_unit)
         o->unit = g_strconcat(uf, e->name, NULL);
         o->local = g_build_filename(ldir, utf ? utf : e->name, NULL);
         o->rel = rel_of(v, e->name);
-        if (!e->dir && (to_unit ? listed(v->entries, e->name) : g_file_test(o->local, G_FILE_TEST_EXISTS))) {
+        if (!e->dir && (to_unit ? listed(v->entries, e->name) : !vsl_stat(o->local, 0, 0))) {
             if (nreplaced++ < 12) g_string_append_printf(replaced, "%s\n", e->name);
         }
         g_free(utf);
@@ -793,7 +808,7 @@ static void delete_clicked(GtkButton *b, gpointer user)
 
 static void settings_set(const char *key, const char *value)
 {
-    char *path = g_build_filename(g_get_user_config_dir(), "varios-gui.ini", NULL);
+    char *path = vsl_home("gui.ini");
     GKeyFile *f = g_key_file_new();
     g_key_file_load_from_file(f, path, G_KEY_FILE_KEEP_COMMENTS, 0);
     g_key_file_set_string(f, "sync", key, value);
@@ -804,7 +819,7 @@ static void settings_set(const char *key, const char *value)
 
 static char *settings_get(const char *key)
 {
-    char *path = g_build_filename(g_get_user_config_dir(), "varios-gui.ini", NULL);
+    char *path = vsl_home("gui.ini");
     GKeyFile *f = g_key_file_new();
     char *v = g_key_file_load_from_file(f, path, 0, 0) ? g_key_file_get_string(f, "sync", key, 0) : 0;
     g_key_file_free(f);
@@ -816,7 +831,7 @@ static void local_changed(GtkEditable *e, gpointer user)
 {
     struct view *v = user;
     clear_marks(v);
-    settings_set("folder", gtk_editable_get_text(e));
+    settings_set("local", gtk_editable_get_text(e));
     show_local(v);
 }
 
@@ -840,10 +855,20 @@ static void choose_clicked(GtkButton *b, gpointer user)
     g_object_unref(d);
 }
 
+static void card_clicked(GtkButton *b, gpointer user)
+{
+    (void)b;
+    struct view *v = user;
+    char *image = vsl_home("card.img");
+    gtk_editable_set_text(GTK_EDITABLE(v->local), image);
+    g_free(image);
+}
+
 static void plan_clicked(struct view *v, int pull, int apply)
 {
     const char *local = gtk_editable_get_text(GTK_EDITABLE(v->local));
-    if (!g_file_test(local, G_FILE_TEST_IS_DIR)) { say(v, "Choose the folder on the computer first."); return; }
+    uint32_t size;
+    if (vsl_stat(local, &size, 0)) { say(v, "%s: %s (make the card image with Tools/newcard)", local, vsl_error()); return; }
     int quick = gtk_check_button_get_active(GTK_CHECK_BUTTON(v->quick));
     start(v, J_PLAN, 0, local, apply << 2 | pull << 1 | quick, 0);
 }
@@ -967,7 +992,7 @@ GtkWidget *vs_filesview_new(const struct vs_filesview_io *io, const char *local)
     /* right: the computer */
     GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6), *q1 = hbox(), *q2 = hbox(), *q3 = hbox();
     v->local = gtk_entry_new();
-    char *saved_folder = settings_get("folder");
+    char *saved_folder = settings_get("local");
     gtk_editable_set_text(GTK_EDITABLE(v->local), saved_folder ? saved_folder : local ? local : "");
     g_free(saved_folder);
     gtk_widget_set_hexpand(v->local, TRUE);
@@ -975,6 +1000,7 @@ GtkWidget *vs_filesview_new(const struct vs_filesview_io *io, const char *local)
     v->choose = button("Choose…", 0, G_CALLBACK(choose_clicked), v);
     gtk_box_append(GTK_BOX(q1), v->local);
     gtk_box_append(GTK_BOX(q1), v->choose);
+    gtk_box_append(GTK_BOX(q1), button("Local card", "The card image on this computer", G_CALLBACK(card_clicked), v));
     v->lpath = gtk_label_new("");
     gtk_label_set_xalign(GTK_LABEL(v->lpath), 0);
     gtk_label_set_ellipsize(GTK_LABEL(v->lpath), PANGO_ELLIPSIZE_START);

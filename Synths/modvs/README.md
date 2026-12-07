@@ -28,7 +28,7 @@ estimates.
     B:\VS\*.p00             user patches, V-Synth .p00 files (Save patch writes VSnnn.p00 here)
     B:\MODVS.cfg            settings (Save cfg)
 
-`make rom ORIGINALS=~/Research/V-Synth` writes `build/ROM/VS/`; copy it to `MyCard/ROM/VS/`. The RDAC wave decoder
+`make rom ORIGINALS=~/Research/V-Synth` writes `build/ROM/VS/`; copy it to `ModCard/ROM/VS/`. The RDAC wave decoder
 is ours (`tools/rdac.c`), checked bit for bit against Roland's on all 224 waves.
 
 ## Playing

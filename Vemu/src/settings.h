@@ -6,7 +6,7 @@
 namespace vemu {
 
 struct Settings {
-    std::string card;                       // the PC card folder; empty = MyCard of the research folder
+    std::string card;                       // the PC card folder; empty = ~/.varios/card.img
     bool protectCard = false;               // true: the folder stays as it is, changes go to the state folder
     bool unitCardSpeed = false;             // read the card at the unit's 1 MB/s instead of instantly
     bool effects = true;

@@ -144,7 +144,7 @@ make check      # build + no FPU / library calls in panel code
 make test       # PC: aliasing, every switch on every filter and voice mode, each control audible, filter
                 # self-oscillation, duophonic pitches, sync period, panel table, bank, preset renders (build/wav/)
 make sim        # simulated unit for the PC program
-make install    # into MyCard/; then ./mycard sync
+make install    # into ModCard/; then ./mycard sync
 ```
 
 ## Hardware test

@@ -22,9 +22,9 @@ the VDF come from the M1's own tables and Korg's M1 plugin's code (2026-12-04).*
                          # INT PLUS1.syx (the Plus+1 program card), from ~/Research/Korg/M1 (ORIGINALS=...)
     make -C ../../bare build/modm1.BIN && ../../sdk/install.sh ../../bare/build/modm1.BIN Mod-M1
                          # the bare-runtime build, as for the other synths; copy build/ROM/M1 and build/SYX/M1 to
-                         # MyCard/ROM/M1 and MyCard/SYX/M1
+                         # ModCard/ROM/M1 and ModCard/SYX/M1
 
-`MyCard/Mod-M1.APP` is the bare build (`bare/Makefile`, `SRC_modm1`), like the other Model-* programs; `make
+`ModCard/Mod-M1.APP` is the bare build (`bare/Makefile`, `SRC_modm1`), like the other Model-* programs; `make
 install` here would put the older SDK build (on top of VariOS-8) there instead. The bare runtime gives one large
 allocation: both ROM files (their tables merged) and the bank file buffer share it. Tried on the emulated board (Vemu `board`, card image with
 `ROM\M1\` and `SYX\M1\`): boots, plays, program changes work.
@@ -96,7 +96,7 @@ programs use, the card's four drum kits and the drum sounds they use. Layout and
   MPC-13 Bunmay, and TSD-00PI T1 Presets, TSD-01 Synth to TSD-10 Voice. The cards of 100 (MPC-01, 11, 12, 13) are
   one file each, 100 programs and 100 combinations (until 2026-12-04 two halves of 50, which broke the combinations
   of the first half that use programs 50-99). `MPC_CARDS` gives each card's first slot; the plugin's card id = MSC
-  number + 1. `build/render --all` on MyCard (2026-12-04): 33 banks, 3450 sounds, 0 load errors, 5 quiet (Wait......,
+  number + 1. `build/render --all` on ModCard (2026-12-04): 33 banks, 3450 sounds, 0 load errors, 5 quiet (Wait......,
   Body/Vocal, Akira Reverse AP, Occult 2, Willow).
   The plugin's kit groups carry the card codes ("MPC-01".."MPC-016", "MPC-11".."MPC-13", "M1EX", "TSD-00".."TSD-10");
   the drum sounds they use agree (MSC-03 Drums 1 kits play card 4's drums, MSC-15 Drums 2 kits card 16's).

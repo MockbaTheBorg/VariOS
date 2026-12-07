@@ -1,0 +1,52 @@
+#!/bin/sh
+# Fetch the third-party code this project builds with into third_party/ (not part of the repository). Pinned versions.
+#   FatFs R0.15a  http://elm-chan.org/fsw/ff/        BSD-style (third_party/fatfs/LICENSE.txt)
+#   ESP emulator  github.com/dsp56300/gearmulator    GPL-3.0   (third_party/esp)
+#   AsmJit        github.com/dsp56300/asmjit         zlib      (third_party/asmjit)
+# usage: fetch-deps           does nothing for what is there already; delete a folder to fetch it again
+set -eu
+OUT=$(cd "$(dirname "$0")/.." && pwd)/third_party
+FATFS_URL=http://elm-chan.org/fsw/ff/arc/ff15a.zip
+FATFS_SHA=74737b1cafa1a67a3f722dd0d1a44767c5b54d37b6300ad3825a904cbe88fc3c
+GEARMULATOR=2c4c242016ebe66e86ea9afe1bf3b5f1a811f7e0
+ASMJIT=3577608cab0bc509f856ebf6e41b2f9d9f71acc4
+mkdir -p "$OUT"
+WORK=$(mktemp -d "$OUT/.fetch.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT
+
+# commit DIR URL COMMIT PATH: only that folder of that commit
+commit() {
+    git init -q "$1"
+    git -C "$1" remote add origin "$2"
+    git -C "$1" sparse-checkout set "$4"
+    git -C "$1" fetch -q --depth 1 --filter=blob:none origin "$3"
+    git -C "$1" checkout -q FETCH_HEAD
+}
+
+if [ ! -d "$OUT/fatfs" ]; then
+    echo "fetching FatFs"
+    curl -sSfL -o "$WORK/ff.zip" "$FATFS_URL"
+    echo "$FATFS_SHA  $WORK/ff.zip" | sha256sum -c --quiet
+    unzip -q "$WORK/ff.zip" -d "$WORK/ff"
+    # long names in UTF-8, code page 437, and file times can be set
+    sed -i -e 's/^\(#define FF_CODE_PAGE[[:space:]]*\)[0-9]*/\1437/' -e 's/^\(#define FF_USE_LFN[[:space:]]*\)[0-9]/\12/' \
+        -e 's/^\(#define FF_LFN_UNICODE[[:space:]]*\)[0-9]/\12/' -e 's/^\(#define FF_USE_CHMOD[[:space:]]*\)[0-9]/\11/' \
+        "$WORK/ff/source/ffconf.h"
+    cp "$WORK/ff/LICENSE.txt" "$WORK/ff/source/"
+    mv "$WORK/ff/source" "$OUT/fatfs"
+fi
+if [ ! -d "$OUT/esp" ]; then
+    echo "fetching the ESP emulator"
+    commit "$WORK/gm" https://github.com/dsp56300/gearmulator.git "$GEARMULATOR" source/ronaldo/custom_chips
+    mkdir -p "$WORK/esp/custom_chips"
+    cp "$WORK"/gm/source/ronaldo/custom_chips/esp/esp*.h "$WORK"/gm/source/ronaldo/custom_chips/esp/esp.cpp "$WORK/esp/"
+    cp "$WORK"/gm/source/ronaldo/custom_chips/*.h "$WORK/esp/custom_chips/"
+    cp "$WORK"/gm/LICENSE* "$WORK/esp/"
+    mv "$WORK/esp" "$OUT/esp"
+fi
+if [ ! -d "$OUT/asmjit" ]; then
+    echo "fetching AsmJit"
+    commit "$WORK/aj" https://github.com/dsp56300/asmjit.git "$ASMJIT" src/asmjit
+    mv "$WORK/aj/src" "$OUT/asmjit"
+    cp "$WORK/aj/LICENSE.md" "$OUT/asmjit/"
+fi

@@ -239,7 +239,7 @@ All channel messages are consumed. Switches and choices split 0–127 into equal
 ```sh
 make check                              # build + no FPU / library calls in panel code
 make test                               # PC: CZ waves and voices against the Model X source, aliasing, panel, preset renders
-make install                           # into MyCard/; then ./mycard sync
+make install                           # into ModCard/; then ./mycard sync
 ```
 
 `make test` reads `~/Coding/VCV/MM_ModelX/src/MockbaModular.hpp` (read only) and writes `build/wav/*.wav`.

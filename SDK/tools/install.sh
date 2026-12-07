@@ -1,6 +1,6 @@
 #!/bin/sh
-# Put a built program into MyCard/, the master copy of the PC card: as "NAME.app" for the launcher (chainload/), or,
-# given two digits, as "VPI-NN for VariOS.BIN" (flash loader menu slot NN). `./mycard sync` then updates the card.
+# Put a built program into ModCard/, the master copy of the PC card: as "NAME.app" for the launcher (chainload/), or,
+# given two digits, as "VPI-NN for VariOS.BIN" (flash loader menu slot NN). `Tools/mycard sync` then updates the card.
 # usage: install.sh build/instrument.BIN NAME|NN
 set -eu
 BIN=$1; SLOT=$2
@@ -10,11 +10,11 @@ case $SLOT in
     */*|"")     echo "need a program name or a two-digit slot, got '$SLOT'" >&2; exit 1 ;;
     *)          NAME="$SLOT.app" ;;
 esac
-DIR=$(dirname "$0")/../../MyCard
-[ -d "$DIR" ] || { echo "no MyCard/ folder" >&2; exit 1; }
+DIR=$(dirname "$0")/../../ModCard
+[ -d "$DIR" ] || { echo "no ModCard/ folder" >&2; exit 1; }
 # FAT is case-insensitive: drop any differently-cased copy first so the name is exact
 for f in "$DIR"/*; do
     [ "$(printf %s "${f##*/}" | tr a-z A-Z)" = "$(printf %s "$NAME" | tr a-z A-Z)" ] && rm -f "$f"
 done
 cp "$BIN" "$DIR/$NAME"
-echo "put in MyCard/: $NAME    (update the card: ./mycard sync)"
+echo "put in ModCard/: $NAME    (update the card: Tools/mycard sync)"

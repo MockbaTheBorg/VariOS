@@ -20,7 +20,7 @@ the port is GPL v3. Private use only: the built image contains Roland code and m
 
 ## Install
 
-    instruments/moddx7/card.sh              # Mod-DX7.APP and Dexed's banks into MyCard/SYX/DX7
+    instruments/moddx7/card.sh              # Mod-DX7.APP and Dexed's banks into ModCard/SYX/DX7
     instruments/moddx7/card.sh my.syx ...   # or your own banks
     ./mycard sync
 

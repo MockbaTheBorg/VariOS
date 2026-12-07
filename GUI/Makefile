@@ -7,7 +7,7 @@ VERSION := $(shell cat VERSION)
 CC      := cc
 CFLAGS  := -std=gnu11 -O2 -Wall -Wextra -Ilib -Iui -I$(SDK) '-DVS_VERSION="$(VERSION)"' $(shell pkg-config --cflags gtk4 alsa json-glib-1.0 libusb-1.0)
 LIBS    := $(shell pkg-config --libs gtk4 alsa json-glib-1.0 libusb-1.0) -lm
-LIB     := lib/vs_client.c lib/vs_patchfile.c lib/vs_alsa.c lib/vs_files.c lib/vs_sync.c lib/vs_seq.c lib/vs_usb.c lib/vs_vpw.c
+LIB     := lib/vs_client.c lib/vs_patchfile.c lib/vs_alsa.c lib/vs_files.c lib/vs_sync.c lib/vs_seq.c lib/vs_usb.c lib/vs_vpw.c lib/vs_local.c
 UI      := ui/vs_app.c ui/vs_knob.c ui/vs_keys.c ui/vs_front.c ui/vs_look.c ui/vs_filesview.c ui/vs_seqview.c ui/vs_waveview.c ui/vs_vector.c ui/vs_screen.c
 HEADERS := $(wildcard lib/*.h ui/*.h) $(SDK)/remote_proto.h $(SDK)/files_proto.h $(SDK)/nrpn.h
 
@@ -20,6 +20,8 @@ VPENC_CFLAGS := -std=gnu11 -O1 -fno-strict-aliasing -mfpmath=387 -fno-builtin -f
 	-Wno-error=return-mismatch -Wno-error=int-to-pointer-cast
 
 .DEFAULT_GOAL := all
+VSFAT_DIR := ../Tools/vsfat
+include $(VSFAT_DIR)/vsfat.mk
 all: build/varios
 
 build/vpenc/%.o: lib/vpenc/%.c $(wildcard lib/vpenc/*.h)
@@ -29,9 +31,9 @@ build/vpenc/%.o: lib/vpenc/%.c $(wildcard lib/vpenc/*.h)
 build/vpenc.a: $(VPENC_OBJ)
 	rm -f $@; ar rcs $@ $^
 
-build/varios: varios.c $(LIB) $(UI) $(HEADERS) build/vpenc.a VERSION
+build/varios: varios.c $(LIB) $(UI) $(HEADERS) build/vpenc.a $(VSFAT_OBJ) VERSION
 	@mkdir -p build
-	$(CC) $(CFLAGS) -o $@ $< $(LIB) $(UI) build/vpenc.a $(LIBS)
+	$(CC) $(CFLAGS) $(VSFAT_INC) -pthread -o $@ $< $(LIB) $(UI) build/vpenc.a $(VSFAT_OBJ) $(LIBS)
 
 run: build/varios
 	./$<

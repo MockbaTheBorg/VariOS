@@ -15,7 +15,7 @@ struct vs_filesview_io {
     void *user;
 };
 
-/* local: the folder to sync with when none was chosen before (MyCard) */
+/* local: the folder to sync with when none was chosen before (the card image) */
 GtkWidget *vs_filesview_new(const struct vs_filesview_io *io, const char *local);
 /* the unit was found: read its card */
 void vs_filesview_start(GtkWidget *view);

@@ -3,7 +3,7 @@
 **Private.** These folders hold Roland's code: `original.BIN` in each is Roland's unmodified program. Keep this repository private.
 
 Each program is patched at build time (a few bytes, checked against the original first) so that it runs from the PC card
-together with our synths. `make` builds all of them into `../MyCard/`:
+together with our synths. `make` builds all of them into `../ModCard/`:
 
 | Folder | Program on the card | Patch |
 |---|---|---|
@@ -14,4 +14,4 @@ together with our synths. `make` builds all of them into `../MyCard/`:
 | `OS-1.07/` | `OS-1.07.APP` | OS 1.07 with the remote front panel for the PC program (`README.md`; our code) |
 
 `patch.py` holds the byte patches of the first four. The OS 1.07 build compiles our code (`remote.c`) into the image.
-The files these programs use on the card (`VA.prj`, `VB.prj`, VC-1 and VC-2 data) are not here: they belong in `MyCard/`.
+The files these programs use on the card (`VA.prj`, `VB.prj`, VC-1 and VC-2 data) are not here: they belong in `ModCard/`.

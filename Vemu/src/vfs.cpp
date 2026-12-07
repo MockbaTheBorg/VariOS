@@ -1,4 +1,5 @@
 #include "vfs.h"
+#include "vsfat.h"
 
 #include <algorithm>
 #include <cctype>
@@ -45,6 +46,14 @@ static std::string find(const std::string &root, const std::string &rel)
     return at.string();
 }
 
+// the path without empty, "." and ".." parts, as given
+static std::string clean(const std::string &rel)
+{
+    std::string k;
+    for (const std::string &p : parts(rel)) k += (k.empty() ? "" : "/") + p;
+    return k;
+}
+
 static std::string key(const std::string &rel)
 {
     std::string k;
@@ -52,16 +61,85 @@ static std::string key(const std::string &rel)
     return k;
 }
 
-void Drive::open(const std::string &base, const std::string &overlay)
+// ---------- a card image ----------
+
+// One per process, shared: a program chainload makes the next machine while the last one still holds the card.
+struct CardImage {
+    std::string path;
+    int mode;
+    ~CardImage() { vsfat_close(); }
+};
+
+static std::shared_ptr<CardImage> openImage(const std::string &path, int mode, std::string &error)
+{
+    static std::weak_ptr<CardImage> open;
+    if (auto image = open.lock()) {
+        if (image->path == path && image->mode == mode) return image;
+        error = "another card image is still open";
+        return nullptr;
+    }
+    if (vsfat_open(path.c_str(), mode)) { error = vsfat_error(); return nullptr; }
+    std::shared_ptr<CardImage> image(new CardImage{ path, mode });
+    open = image;
+    return image;
+}
+
+static ssize_t imageRead(void *f, char *buf, size_t n) { return vsfat_fread((vsfat_file *)f, buf, (long)n); }
+
+static ssize_t imageWrite(void *f, const char *buf, size_t n)
+{
+    const long r = vsfat_fwrite((vsfat_file *)f, buf, (long)n);
+    return r < 0 ? 0 : r;                                   // a cookie's write reports an error as 0
+}
+
+static int imageSeek(void *f, off64_t *offset, int whence)
+{
+    const long long at = vsfat_fseek((vsfat_file *)f, *offset, whence);
+    if (at < 0) return -1;
+    *offset = at;
+    return 0;
+}
+
+static int imageClose(void *f) { return vsfat_fclose((vsfat_file *)f); }
+
+// ---------- a drive ----------
+
+bool Drive::open(const std::string &base, const std::string &overlay, std::string &error)
 {
     base_ = base;
     overlay_ = overlay;
     removed_.clear();
-    if (overlay_.empty()) return;
+    image_.reset();
+    std::error_code is;
+    if (fs::is_regular_file(base_, is)) {
+        image_ = openImage(base_, overlay_ == base_ ? VSFAT_WRITE : VSFAT_PRIVATE, error);
+        return image_ != nullptr;
+    }
+    if (overlay_.empty()) return true;
     std::error_code ec;
     fs::create_directories(overlay_, ec);
     std::ifstream in(overlay_ + "/.vemu-removed");
     for (std::string line; std::getline(in, line);) removed_.insert(line);
+    return true;
+}
+
+FILE *Drive::openFile(const std::string &rel, bool create)
+{
+    if (image_) {
+        vsfat_file *f = vsfat_fopen(clean(rel).c_str(), create ? "w+b" : "rb");
+        if (!f) return nullptr;
+        FILE *out = fopencookie(f, create ? "w+" : "r", { imageRead, imageWrite, imageSeek, imageClose });
+        if (!out) vsfat_fclose(f);
+        return out;
+    }
+    const std::string p = create ? writePath(rel) : readPath(rel);
+    return p.empty() ? nullptr : std::fopen(p.c_str(), create ? "w+b" : "rb");
+}
+
+bool Drive::exists(const std::string &rel) const
+{
+    struct vsfat_stat st;
+    return image_ ? !vsfat_stat(clean(rel).c_str(), &st) : !readPath(rel).empty();
 }
 
 void Drive::saveRemoved() const
@@ -94,6 +172,10 @@ std::string Drive::readPath(const std::string &rel) const
 
 bool Drive::isDir(const std::string &rel) const
 {
+    if (image_) {
+        struct vsfat_stat st;
+        return !vsfat_stat(clean(rel).c_str(), &st) && st.dir;
+    }
     std::error_code ec;
     std::string p = readPath(rel);
     return !p.empty() && fs::is_directory(p, ec);
@@ -134,14 +216,23 @@ std::vector<std::string> Drive::list(const std::string &rel) const
             if (seen.insert(lower(n)).second) out.push_back(n);
         }
     };
-    add(overlay_, false);
-    if (!hidden(rel)) add(base_, true);
+    if (image_) {
+        if (vsfat_dir *d = vsfat_opendir(clean(rel).c_str())) {
+            while (const char *n = vsfat_readdir(d, nullptr))
+                if (n[0] != '.') out.push_back(n);
+            vsfat_closedir(d);
+        }
+    } else {
+        add(overlay_, false);
+        if (!hidden(rel)) add(base_, true);
+    }
     std::sort(out.begin(), out.end(), [](const std::string &a, const std::string &b) { return lower(a) < lower(b); });
     return out;
 }
 
 bool Drive::remove(const std::string &rel)
 {
+    if (image_) return !clean(rel).empty() && !vsfat_remove(clean(rel).c_str());    // a folder only when empty
     if (readPath(rel).empty() || key(rel).empty() || overlay_.empty()) return false;
     if (isDir(rel) && !list(rel).empty()) return false;
     std::error_code ec;
@@ -153,6 +244,11 @@ bool Drive::remove(const std::string &rel)
 
 bool Drive::makeDir(const std::string &rel)
 {
+    if (image_) {
+        const size_t slash = rel.rfind('/');
+        if (!isDir(slash == std::string::npos ? "" : rel.substr(0, slash))) return false;     // one level, as the unit
+        return !vsfat_mkdirs(clean(rel).c_str());
+    }
     std::string p = writePath(rel);
     std::error_code ec;
     return !p.empty() && fs::create_directory(p, ec);
@@ -185,8 +281,8 @@ int Vfs::open(const std::string &path)
     std::string rel;
     Drive *d = split(path, rel);
     if (!d || rel.empty() || d->isDir(rel)) return -1;
-    std::string p = d->readPath(rel);
-    return p.empty() ? -1 : take(std::fopen(p.c_str(), "rb"));
+    FILE *f = d->openFile(rel, false);
+    return f ? take(f) : -1;
 }
 
 int Vfs::create(const std::string &path)
@@ -194,8 +290,13 @@ int Vfs::create(const std::string &path)
     std::string rel;
     Drive *d = split(path, rel);
     if (!d || rel.empty() || d->isDir(rel)) return -1;
-    std::string p = d->writePath(rel);
-    return p.empty() ? -1 : take(std::fopen(p.c_str(), "w+b"));
+    FILE *f = d->openFile(rel, true);
+    return f ? take(f) : -1;
+}
+
+Vfs::~Vfs()
+{
+    for (FILE *f : files_) if (f) std::fclose(f);           // before the drives, whose image they are on
 }
 
 #define FD_OK(fd) ((fd) >= 0 && (fd) < 16 && files_[fd])
@@ -251,7 +352,7 @@ int Vfs::makeDir(const std::string &path)
     std::string rel;
     Drive *d = split(path, rel);
     if (!d) return -60;
-    if (!d->readPath(rel).empty()) return -66;
+    if (d->exists(rel)) return -66;
     return d->makeDir(rel) ? 1 : -60;
 }
 

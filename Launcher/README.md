@@ -4,7 +4,7 @@ One `VPI-01 for VariOS.BIN` on the card that lists the `<name>.app` files (any c
 one. An `.app` file is an ordinary program container (`SDK/tools/vbin.py`) under another name.
 
     make test        # build and PC test (the loader routines and the card are mocked)
-    make             # build and put it in ../MyCard/ as VPI-01
+    make             # build and put it in ../ModCard/ as VPI-01
 
 **Status (2026-11-29):** works on hardware: menu, all programs on the card, remembering the last program (card write)
 and the 5 second auto start.
