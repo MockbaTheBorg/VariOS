@@ -151,7 +151,7 @@ Test, in this order:
    do not go on.
 2. Level 0 and 127; compare the loudness with Off.
 3. Stereo Delay (StDly), Digital Chorus (DgCho), Distortion (Dist); turn Controls 1–3. Start distortion at a low level.
-4. `test/mfxsweep.py` loads every type over USB and reports failures and audio overruns; listen while it runs.
+4. Step through every type and listen.
 5. A delay together with a Hall reverb; To reverb and To chorus.
 
 A wrong assumption could hang the effects or the unit: a power cycle recovers.

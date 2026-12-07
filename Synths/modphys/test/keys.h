@@ -1,0 +1,31 @@
+/* parameter names for render's key=value arguments */
+static const char *const mp_keys[NPARAM] = {
+    "exciter", "position", "hardness",
+    "force", "noise", "velocity",
+    "attack", "decay", "release",
+    "brightness", "stiffness", "detune",
+    "shape", "modes",
+    "body", "body_mix", "body_size",
+    "voices", "mode", "glide",
+    "vibrato_rate", "vibrato_depth", "vibrato_delay",
+    "volume", "spread", "transpose",
+    "tune", "bend",
+    "pipe",
+    "stop_16", "stop_8", "stop_4", "stop_2_2/3", "stop_2", "mixture",
+    "wind_sag",
+    "lfo_rate", "lfo_wave",
+    /* the standard effects block, in the order of SDK/api/fxstd.h: type, sends and levels, the type's parameters */
+    "reverb", "reverb_send", "reverb_level", "reverb_p0", "reverb_p1", "reverb_p2", "reverb_p3", "reverb_p4",
+    "reverb_p5", "reverb_p6", "reverb_p7", "reverb_p8", "reverb_p9", "reverb_p10", "reverb_p11", "reverb_p12",
+    "reverb_p13", "reverb_p14", "reverb_p15", "reverb_p16", "reverb_p17", "reverb_p18", "reverb_p19", "reverb_p20",
+    "reverb_p21", "reverb_p22", "reverb_p23", "chorus", "chorus_send", "chorus_level", "chorus_to_reverb", "chorus_p0",
+    "chorus_p1", "chorus_p2", "chorus_p3", "chorus_p4", "chorus_p5", "chorus_p6", "chorus_p7", "chorus_p8",
+    "chorus_p9", "mfx", "mfx_level", "mfx_to_reverb", "mfx_to_chorus", "mfx_c1", "mfx_c2", "mfx_c3",
+    "mfx_p0", "mfx_p1", "mfx_p2", "mfx_p3", "mfx_p4", "mfx_p5", "mfx_p6", "mfx_p7",
+    "mfx_p8", "mfx_p9", "mfx_p10", "mfx_p11", "mfx_p12", "mfx_p13", "mfx_p14", "mfx_p15",
+    "mfx_p16", "mfx_p17", "mfx_p18", "mfx_p19", "mfx_p20", "mfx_p21", "mfx_p22", "mfx_p23",
+    "mfx_p24", "mfx_p25", "mfx_p26", "mfx_p27", "mfx_p28", "mfx_p29", "mfx_p30", "mfx_p31",
+    "env_a_attack", "env_a_decay", "env_a_sustain", "env_b_attack", "env_b_decay", "env_b_sustain", "env_c_attack", "env_c_decay", "env_c_sustain",
+    "slot1_src", "slot1_dst", "slot1_amt", "slot2_src", "slot2_dst", "slot2_amt", "slot3_src", "slot3_dst", "slot3_amt", "slot4_src", "slot4_dst", "slot4_amt", "slot5_src", "slot5_dst", "slot5_amt", "slot6_src", "slot6_dst", "slot6_amt",
+};
+
