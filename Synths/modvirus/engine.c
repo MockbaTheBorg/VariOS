@@ -5,6 +5,7 @@
 #include "varios.h"
 #include "fx.h"
 #include "curves.h"
+#include "tempo.h"
 
 #define N       VA_BLOCK_FRAMES
 #define SR      VA_SAMPLE_RATE
@@ -129,12 +130,12 @@ static float env_run(struct env *e, float atk, float dec, float sus, float sust,
 }
 
 /* ---------- tempo ---------- */
-/* note lengths of the clock settings, in quarter notes; the tempo is 63 + the patch's value */
+/* note lengths of the clock settings, in quarter notes; the tempo is the framework's (a patch writes its own there) */
 static const float clock_len[22] = { 0, .0625f, .125f, .25f, .5f, 1, 2, .1875f, .375f, .75f, 1.5f, .16667f, .33333f,
                                      .66667f, 1.33333f, 2.66667f, 3, 4, 8, 16, 32, 64 };
 static float clock_seconds(int division)
 {
-    return clock_len[clampi(division, 0, 21)] * 60.0f / (63.0f + PB(B_TEMPO));
+    return clock_len[clampi(division, 0, 21)] * 60.0f / va_tempo();
 }
 
 /* ---------- LFOs ---------- */
@@ -1002,11 +1003,11 @@ static void effects(float *l, float *r, float *rvb)
         tl = tr = t;
     }
     if (mode >= 9 && mode <= 25) {
-        /* the pattern modes: left and right in sixteenths of the patch's tempo, the set time plays no part; both
+        /* the pattern modes: left and right in sixteenths of the tempo, the set time plays no part; both
          * are halved while one is longer than the delay can be (measured) */
         static const uint8_t pat[17][2] = { {1,1}, {2,1}, {3,1}, {4,1}, {5,1}, {2,3}, {2,5}, {3,2}, {3,3}, {3,4},
                                             {3,5}, {4,3}, {4,5}, {5,2}, {5,3}, {5,4}, {5,5} };
-        float step = 15.0f / (63.0f + PB(B_TEMPO)) * SR;
+        float step = 15.0f / va_tempo() * SR;
         tl = step * (float)pat[mode - 9][0];
         tr = step * (float)pat[mode - 9][1];
         while (tl > DLY_MAX || tr > DLY_MAX) { tl *= .5f; tr *= .5f; }
@@ -1204,7 +1205,7 @@ static void arp_block(void)
     }
     arp.wait -= BLOCK_S;
     if (arp.wait > 0.0f) return;
-    float step = len[clampi(mv_patch[B_ARPCLOCK], 0, 17)] * 60.0f / (63.0f + PB(B_TEMPO));
+    float step = len[clampi(mv_patch[B_ARPCLOCK], 0, 17)] * 60.0f / va_tempo();
     float swing = step * PB(B_ARPSWING) * (1.0f / 300.0f);      /* every second step comes late */
     arp.wait += step + ((arp.step & 1) ? -swing : swing);
     const uint8_t *pat = mv_patterns + clampi(mv_patch[B_ARPPATTERN], 0, MV_NPATTERNS - 1) * MV_PATTERN;
@@ -1593,6 +1594,7 @@ void instrument_render(va_bus_t bus)
 
 void instrument_init(void)
 {
+    va_tempo_use();
     mv_voice_limit = mv_voices = MV_DEF_VOICES;
     mv_panel_init();
 }

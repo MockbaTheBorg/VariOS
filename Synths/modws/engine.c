@@ -33,10 +33,8 @@
 #define LFO_TPB      ((float)N / (float)VA_SAMPLE_RATE / LFO_TICK_S)
 #define PITCH_MOD_CENTS (127.0f * 127.0f / 8.0f / 128.0f * 100.0f)   /* (source x amount) >> 3, 128 a semitone */
 #define PEG_CENTS    (63.0f / 4.0f / 128.0f * 100.0f)                /* pitch ramp: amount x 63 >> 2 */
-/* Wave sequence durations / crossfades and mix envelope counts are ticks of the tempo clock, 24 a beat. Its own
- * tempo is the plugin's fixed clock (2500 ticks a minute: 104.17 BPM, 24 ms a tick); the framework's tempo setting
- * or incoming MIDI clock replaces it (tempo.h), as the plugin follows the host's tempo with Wave Sequence Sync on. */
-#define WS_BPM       (2500.0f / 24.0f)
+/* Wave sequence durations / crossfades and mix envelope counts are ticks of the tempo clock, 24 a beat, at the
+ * framework's tempo or the incoming MIDI clock (tempo.h), as the plugin follows its host. */
 #define SEQ_GATE     500                 /* duration: until the key is let go */
 
 #define DEF_BEND     2                   /* pitch bend range "global" (-1) */
@@ -894,7 +892,7 @@ void instrument_render(va_bus_t bus)
     drop_stale();
     panel_requests();
 
-    tpb = va_tempo(WS_BPM) * (24.0f / 60.0f / BLOCK_RATE);
+    tpb = va_tempo() * (24.0f / 60.0f / BLOCK_RATE);
     struct blockp P;
     P.cents = (float)(((int)ws_value[P_TRANSPOSE] - 24) * 100 + (int)ws_value[P_TUNE] - 64);
     P.cutoff = (float)((int)ws_value[P_CUTOFF] - 64) * 0.5f;
@@ -933,12 +931,10 @@ void instrument_render(va_bus_t bus)
     ws_voice_limit = (uint8_t)voice_limit;
 }
 
-/* the menu's "Sound" tempo, x 10 */
-static int own_tempo10(void) { return (int)(WS_BPM * 10.0f + 0.5f); }
 
 void instrument_init(void)
 {
-    va_tempo_use(own_tempo10);
+    va_tempo_use();
     for (int i = 0; i < WS_MAX_VOICES; i++) voices[i].pt = 0;
     ws_params_init();
     ws_panel_init();

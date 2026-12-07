@@ -41,8 +41,8 @@ is ours (`tools/rdac.c`), checked bit for bit against Roland's on all 224 waves.
 - The pad: in a patch with the pad in TIME TRIP mode, moving round the pad moves the waves (a turn = a beat); in
   X-Y mode the pad drives the matrix like the V-Synth's pad. Pad at 64/64 = not touched.
 - Menu: Save patch (name, then `B:\VS\VSnnn.p00`), MIDI channel, Voices (1..24, default 8), Knob mode, Save cfg,
-  Panic, then the framework's Tempo and Tempo source (`docs/bare/framework.md`): the arpeggiator, note-value times
-  and tempo sync follow the patch tempo ("Sound"), a set tempo or incoming MIDI clock. The effects pages are the
+  Panic. MENU > MIDI also has the framework's Tempo and Tempo source: loading a patch writes its tempo there, saving a
+  patch stores it. The arpeggiator, note-value times and tempo sync follow it, or the incoming MIDI clock. The effects pages are the
   standard ones (`bare/sdk/fx.c`).
 
 ## Voices and CPU

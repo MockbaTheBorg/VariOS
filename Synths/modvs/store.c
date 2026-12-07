@@ -12,6 +12,7 @@
 #include "fs.h"
 #include "remote.h"
 #include "ui.h"
+#include "tempo.h"
 
 #define ROM_MAGIC       0x31525356u     /* "VSR1" */
 #define BANK_SIZE       (VS_BANK_HEAD + VS_FACTORY * VS_BODY)
@@ -295,6 +296,7 @@ static int select_sound(int s)
     vs_ready = 0;                       /* the engine drops its voices and keeps away from vs_cur */
     copy(vs_cur_body, body, VS_BODY);
     vs_decode(vs_cur_body, &vs_cur);
+    va_tempo_set(vs_cur.c[VC_PATCH_TEMPO] < 200 ? 1200 : vs_cur.c[VC_PATCH_TEMPO]);     /* BPM x 10 */
     vs_sound = s;
     vs_loads++;
     vs_ready = 1;
@@ -322,6 +324,7 @@ static int save_patch(void)
     uint8_t *b = file_body + VS_P00_HEAD;
     copy(b, vs_cur_body, VS_BODY);
     vs_effects_to_body(b);
+    vs_put_common(b, VC_PATCH_TEMPO, va_tempo_setting());
     for (int i = 0; i < 12; i++) {
         int c = save_name[i];
         vs_putbits(b, 8u + 7u * (uint32_t)i, 7, (uint32_t)(c >= 0x20 && c < 0x7F ? c : ' '));

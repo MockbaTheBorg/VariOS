@@ -5,6 +5,7 @@
 #include "fx.h"
 #include "remote.h"
 #include "varios.h"
+#include "tempo.h"
 
 #define CFG_PATH    "B:\\MODVIRUS.cfg"
 #define BOOT_MS     4000                /* the runtime reads its own files first */
@@ -18,7 +19,7 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 static void wake(void) { va_service_wake = 1; }
 
 /* ---------- parameters ---------- */
-enum { F_PLAIN, F_SIGNED, F_TRANSPOSE, F_NAMES, F_LFOSHAPE, F_OSC3, F_DEST, F_BPM, F_ONE };
+enum { F_PLAIN, F_SIGNED, F_TRANSPOSE, F_NAMES, F_LFOSHAPE, F_OSC3, F_DEST, F_ONE };
 
 static const char *const routing_names[4] = { "Ser4", "Ser6", "Par4", "Split" };
 /* 10..14 (marked *) are not in the engine: they play as Off */
@@ -79,7 +80,7 @@ const uint8_t mv_where[P_NPATCHBYTES] = {
     B_DLYCLOCK, A_CHRATE, A_CHDEPTH, A_CHDELAY, A_CHFB, A_CHSHAPE, B_PHMODE, B_PHRATE, B_PHDEPTH, B_PHFREQ, B_PHFB,
     B_PHSPREAD, B_DISTCURVE, B_BASS, B_BASSTUNE, B_LOWEQGAIN, B_LOWEQFREQ, B_MIDEQGAIN, B_MIDEQFREQ, B_MIDEQQ,
     B_HIGHEQGAIN, B_HIGHEQFREQ, B_SECOND, B_ARPMODE, B_ARPPATTERN, B_ARPRANGE, B_ARPHOLD, B_ARPLEN, B_ARPSWING,
-    B_ARPCLOCK, B_TEMPO, B_ + 64, B_ + 65, B_ + 66, B_ + 67, B_ + 68, B_ + 69, B_ + 70, B_ + 71, B_ + 72, B_ + 73,
+    B_ARPCLOCK, B_ + 64, B_ + 65, B_ + 66, B_ + 67, B_ + 68, B_ + 69, B_ + 70, B_ + 71, B_ + 72, B_ + 73,
     B_ + 74, B_ + 75, B_ + 76, B_ + 77, B_ + 78, B_ + 103, B_ + 104, B_ + 105, B_ + 106, B_ + 107, B_ + 108, B_ + 109,
     B_ + 110, B_ + 111, B_ + 79, B_ + 80, B_ + 81, B_ + 82,
 };
@@ -231,7 +232,6 @@ const struct va_param mv_params[NPARAM] = {
     [P_ARPLEN] = { "NoteL", B_ARPLEN, 0, 64, F_SIGNED, 0, 0, 0 },
     [P_ARPSWING] = { "Swing", B_ARPSWING, 0, 0, F_PLAIN, 0, 0, 0 },
     [P_ARPCLOCK] = { "Clock", B_ARPCLOCK, 18, 0, F_NAMES, arpclock_names, 0, 0 },
-    [P_TEMPO] = { "Tempo", B_TEMPO, 128, 57, F_BPM, 0, 0, 0 },
     [P_M1_SRC] = { "Src", B_ + 64, 28, 0, F_NAMES, source_names, 0, 0 },
     [P_M1_DST1] = { "Dst", B_ + 65, 123, 0, F_DEST, 0, 0, 0 },
     [P_M1_AMT1] = { "Amt", B_ + 66, 0, 64, F_SIGNED, 0, 0, 0 },
@@ -287,7 +287,7 @@ static const struct va_page pages[NPAGES] = {
     VA_PAGE("PHASER", P_PHMODE, P_PHMIX, P_PHRATE, P_PHDEPTH, P_PHFREQ, P_PHFB, P_PHSPREAD),
     VA_PAGE("DIST", P_DISTCURVE, P_DISTINT, P_BASS, P_BASSTUNE),
     VA_PAGE("EQ", P_LOWEQGAIN, P_LOWEQFREQ, P_MIDEQGAIN, P_MIDEQFREQ, P_MIDEQQ, P_HIGHEQGAIN, P_HIGHEQFREQ),
-    VA_PAGE("ARP", P_ARPMODE, P_ARPPATTERN, P_ARPRANGE, P_ARPHOLD, P_ARPLEN, P_ARPSWING, P_ARPCLOCK, P_TEMPO),
+    VA_PAGE("ARP", P_ARPMODE, P_ARPPATTERN, P_ARPRANGE, P_ARPHOLD, P_ARPLEN, P_ARPSWING, P_ARPCLOCK),
     VA_PAGE("SLOT 1", P_M1_SRC, P_M1_DST1, P_M1_AMT1),
     VA_PAGE("SLOT 2", P_M2_SRC, P_M2_DST1, P_M2_AMT1, P_M2_DST2, P_M2_AMT2),
     VA_PAGE("SLOT 3", P_M3_SRC, P_M3_DST1, P_M3_AMT1, P_M3_DST2, P_M3_AMT2, P_M3_DST3, P_M3_AMT3),
@@ -320,6 +320,7 @@ void mv_patch_byte(int i, int v)
 {
     if (i < 0 || i >= MV_PATCH) return;
     mv_patch[i] = (uint8_t)(v & 127);
+    if (i == B_TEMPO) va_tempo_set((63 + mv_patch[i]) * 10);
     for (int p = 0; p < P_NPATCHBYTES; p++)
         if (mv_where[p] == i) mv_value[p] = (uint8_t)clampi(v, 0, va_param_max(&mv_params[p]));
     mv_edited = 1;
@@ -352,9 +353,6 @@ static void format(int p, int v, char *out)
     case F_DEST:
         *va_str(out, dest_names[v < 123 ? v : 122]) = 0;
         return;
-    case F_BPM:
-        v += 63;
-        break;
     case F_ONE:
         v += 1;
         break;

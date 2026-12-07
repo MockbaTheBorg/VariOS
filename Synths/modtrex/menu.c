@@ -26,7 +26,7 @@ static void wake(void) { va_service_wake = 1; }
 
 /* ---------- parameters ---------- */
 
-enum { F_PLAIN, F_OFFSET, F_TRANSPOSE, F_NAMES, F_TEMPO };
+enum { F_PLAIN, F_OFFSET, F_TRANSPOSE, F_NAMES };
 
 static const char *const arp_names[3] = { "Sound", "Off", "On" };
 
@@ -38,7 +38,6 @@ const struct va_param tx_params[NPARAM] = {
     [P_DECAY]     = { "Decay", 75, 0, 64, F_OFFSET, 0, 0 },
     [P_RELEASE]   = { "Relea", 72, 0, 64, F_OFFSET, 0, 0 },
     [P_ARP]       = { "Arp", 22, 3, 0, F_NAMES, arp_names, 0 },
-    [P_TEMPO]     = { "Tempo", 23, 202, 0, F_TEMPO, 0, 0 },
     [P_GATE]      = { "Gate", 24, 0, 64, F_OFFSET, 0, 0 },
     [P_VOLUME]    = { "Vol", 14, 0, 100, F_PLAIN, 0, 0 },
     [P_TRANSPOSE] = { "Trans", 15, 49, 24, F_TRANSPOSE, 0, 0 },
@@ -50,7 +49,7 @@ const struct va_page tx_pages[NPAGES] = {
     VA_PAGE("SOUND", VA_PAGE_HOME),
     VA_PAGE("FILTER", P_CUTOFF, P_RESO, P_EGINT),
     VA_PAGE("ENVELOPE", P_ATTACK, P_DECAY, P_RELEASE),
-    VA_PAGE("ARP", P_ARP, P_TEMPO, P_GATE),
+    VA_PAGE("ARP", P_ARP, P_GATE),
     VA_PAGE("TUNING", P_VOLUME, P_TRANSPOSE, P_TUNE),
     VA_FX_PAGES(P_FX, P_VOLUME),
 };
@@ -77,10 +76,6 @@ void tx_format(int p, int v, char *out)
         if (v < 0) { *out++ = '-'; v = -v; }
         else if (v > 0) *out++ = '+';
         *va_dec(out, (uint32_t)v) = 0;
-        return;
-    case F_TEMPO:
-        if (!v) { *va_str(out, "Sound") = 0; return; }
-        *va_dec(out, (uint32_t)(v + 39)) = 0;
         return;
     case F_NAMES:
         *va_str(out, tx_params[p].names[v]) = 0;
@@ -269,7 +264,7 @@ static const struct va_item system_items[] = {
 static const uint8_t home_knobs[3] = { P_CUTOFF, P_RESO, P_RELEASE };
 static const uint8_t tune[3] = { P_VOLUME, P_TRANSPOSE, P_TUNE };
 static const struct va_page front[] = {
-    VA_PAGE("ARP", P_ARP, P_TEMPO, P_GATE),
+    VA_PAGE("ARP", P_ARP, P_GATE),
 };
 
 static void preview(int down) { tx_preview = (uint8_t)down; }
@@ -395,6 +390,8 @@ static void fx_poll(void)
     if (!tx_ready) return;
     if (tx_loads != seen_loads) {
         seen_loads = tx_loads;
+        va_tempo_set(tx_cur.tempo * 10);            /* the sound's tempo */
+        if (tx_user) va_patch_tempo_apply();        /* one of our patches: the tempo saved with it */
         if (keep_next) keep_next = 0;
         else if (pending_on && tx_state == TX_OK) {     /* one of our patches: its own values, effects included */
             pending_on = 0;
@@ -476,25 +473,6 @@ static void boot(void)
     tx_edited = 0;
 }
 
-/* the menu's "Sound" tempo, x 10 */
-int tx_own_tempo10(void) { return tx_cur.tempo ? tx_cur.tempo * 10 : 1200; }
-
-/* The Tempo knob (CC 23: 0 = the sound's, 1..201 = 40..240 BPM) shows and sets the framework's tempo setting, which
- * the menu's "Tempo" also sets: whichever changed last wins. */
-static void tempo_sync(void)
-{
-    static int last_p = -1, last_f;
-    const int p = tx_value[P_TEMPO], f = va_tempo_setting();
-    const int push = last_p < 0 ? p && !f : p != last_p;
-    if (push) va_tempo_set(p ? (p + 39) * 10 : 0);
-    else if (last_p < 0 || f != last_f) {
-        int k = f ? (f + 5) / 10 - 39 : 0;
-        tx_value[P_TEMPO] = (uint8_t)(f ? (k < 1 ? 1 : k > 201 ? 201 : k) : 0);
-    }
-    last_p = tx_value[P_TEMPO];
-    last_f = va_tempo_setting();
-}
-
 void va_service(void)
 {
     static uint32_t first, last_tick;
@@ -504,7 +482,6 @@ void va_service(void)
     if (!ready) return;
     if (!booted && now - first >= BOOT_MS) { booted = 1; boot(); }
     if (booted) { if (tx_busy()) { va_load_reset(); va_ui_show_now(); } tx_service(); }   /* "Loading..." shows before the load holds the loop */
-    tempo_sync();
     if (save_req) {
         save_req = 0;
         int failed = save_config();

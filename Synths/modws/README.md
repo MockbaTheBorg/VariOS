@@ -144,11 +144,9 @@ voice engine. It runs at 31.25 kHz. `wsrom.py` copies five of its tables into WS
 - **Amplitude.** Level and velocity amount are linear factors. The two amp modulations make 127 - |amounts| +
   (sources x amounts) / 128, out of 127, squared: amount 127 can take the sound to silence.
 - **Sequence and mix clocks.** Step durations, crossfades and mix envelope counts are ticks of a tempo clock, 24 a
-  beat. Its own tempo is the plugin's fixed clock (sub_1800D9410: 2500 ticks a minute, 104.17 BPM, 24 ms a tick).
-  The framework's Tempo / Tempo source (menu; `docs/bare/framework.md`) set another tempo or follow MIDI clock, as
-  the plugin follows its host's tempo with Wave Sequence Sync on (its global setting; at the host's 120 BPM Ski Jam
-  runs 15% faster). Checked 2026-12-04: Ski Jam (RAM1 C00) at 60 / 104.17 / 120 BPM starts its notes at the
-  plugin's times (`VA_TEMPO=120 build/render ...`).
+  beat, at the framework's tempo (menu MIDI > Tempo, default 120) or the incoming MIDI clock (Tempo source). 120 is the
+  plugin at its host's usual tempo with Wave Sequence Sync on. Its own fixed clock (sub_1800D9410: 2500 ticks a minute,
+  104.17 BPM) plays when sync is off and is 13% slower: set 104 for that. User patches save the tempo.
 
 ## Estimates
 

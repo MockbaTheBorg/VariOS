@@ -3,6 +3,11 @@
 #include "bank.h"
 #include "remote.h"
 
+/* tempo.c; weak: instruments without it */
+int va_tempo_used(void) __attribute__((weak));
+int va_tempo_setting(void) __attribute__((weak));
+void va_tempo_set(int v10) __attribute__((weak));
+
 #define EXTRA_MAX 1024
 #define HEAD      14
 #define CHUNK     4096              /* the bank is written in pieces of this size */
@@ -19,10 +24,12 @@ static int nids, slot_size;
 static uint8_t extra_buf[EXTRA_MAX];
 static uint8_t patterns[VA_PATTERN_BYTES];          /* of the current patch */
 static uint8_t knobs[VA_KNOB_VALUES];               /* of the current patch: the Home knobs' parameter ids */
-#define VBUF (VA_PATCH_PARAMS + VA_KNOB_VALUES)
+#define MORE (VA_KNOB_VALUES + VA_TEMPO_VALUES)
+#define VBUF (VA_PATCH_PARAMS + MORE)
+static int tempo10;                                 /* of the current patch, 0 = none stored */
 
-/* the values patch.c keeps: the synth's parameters, then the knob values */
-static int nvals(void) { return D->nparams + VA_KNOB_VALUES; }
+/* the values patch.c keeps: the synth's parameters, then the knob values and the tempo */
+static int nvals(void) { return D->nparams + MORE; }
 static int id_of(int p) { return p < D->nparams ? D->params[p].cc : VA_KNOB_VALUE_ID(p - D->nparams); }
 
 static uint8_t *patterns_of(uint8_t *s);
@@ -42,7 +49,7 @@ static void copy_name(char *to, const char *from)
 static void defaults(uint8_t *v)
 {
     for (int p = 0; p < D->nparams; p++) v[p] = D->params[p].def;
-    for (int k = 0; k < VA_KNOB_VALUES; k++) v[D->nparams + k] = 0;
+    for (int k = 0; k < MORE; k++) v[D->nparams + k] = 0;
 }
 
 static uint8_t *patterns_of(uint8_t *s) { return s + 4 + VA_PATCH_NAME + nids + D->extra; }
@@ -53,7 +60,7 @@ static void clamp(uint8_t *v)
         int max = va_param_max(&D->params[p]);
         if (v[p] > max) v[p] = (uint8_t)max;
     }
-    for (int k = 0; k < VA_KNOB_VALUES; k++) v[D->nparams + k] &= 127;
+    for (int k = 0; k < MORE; k++) v[D->nparams + k] &= 127;
 }
 
 static void factory(int i, char *name, uint8_t *values, uint8_t *extra)
@@ -72,7 +79,7 @@ void va_patch_init(const struct va_patch_def *def)
     nids = 0;
     for (int p = 0; p < nvals(); p++)
         if (id_of(p)) put16(D->image + HEAD + 2 * nids++, id_of(p));
-    slot_size = VA_SLOT_SIZE(nids - VA_KNOB_VALUES, D->extra);     /* nids counts the knob values too */
+    slot_size = VA_SLOT_SIZE(nids - MORE, D->extra);       /* nids counts the knob and tempo values too */
     uint8_t *h = D->image;
     h[0] = 'V'; h[1] = 'B'; h[2] = 'N'; h[3] = 'K'; h[4] = 1; h[5] = 0;
     put16(h + 6, nids); put16(h + 8, VA_NUSER); put16(h + 10, D->extra); h[12] = VA_PATTERNS; h[13] = VA_STEPS;
@@ -147,6 +154,9 @@ void va_patch_get(int slot, char *name, uint8_t *values)
     if (values) copy(values, v, D->nparams);
 }
 
+/* the stored tempo of the current patch back (after loading a sound has written its own over it) */
+void va_patch_tempo_apply(void) { if (va_tempo_set && tempo10) va_tempo_set(tempo10); }
+
 void va_patch_load(int slot)
 {
     uint8_t v[VBUF];
@@ -161,6 +171,8 @@ void va_patch_load(int slot)
     D->name[VA_PATCH_NAME] = 0;
     copy(knobs, v + D->nparams, VA_KNOB_VALUES);
     D->apply(v, extra_buf, len);
+    tempo10 = v[D->nparams + VA_KNOB_VALUES] << 7 | v[D->nparams + VA_KNOB_VALUES + 1];
+    va_patch_tempo_apply();
     *D->edited = 0;
     va_ui_loaded();
 }
@@ -200,6 +212,9 @@ void va_patch_store(int user)
     if (user < 0 || user >= VA_NUSER) return;
     for (int p = 0; p < D->nparams; p++) v[p] = D->value[p];
     copy(v + D->nparams, knobs, VA_KNOB_VALUES);
+    tempo10 = va_tempo_used && va_tempo_used() ? va_tempo_setting() : 0;
+    v[D->nparams + VA_KNOB_VALUES] = (uint8_t)(tempo10 >> 7 & 127);
+    v[D->nparams + VA_KNOB_VALUES + 1] = (uint8_t)(tempo10 & 127);
     int len = D->capture ? D->capture(extra_buf) : 0;
     if (len < 0) {
         save_msg = "Cannot save";

@@ -6,6 +6,7 @@
 #include "settings.h"
 #include "fx.h"
 #include "remote.h"
+#include "tempo.h"
 #ifndef VA_HOST
 #include "varios.h"
 #else
@@ -395,9 +396,10 @@ static int r_show(char lines[VSR_SHOW_LINES][VSR_SHOW_LEN])
         if (!z[VS_COSM(k, SWITCH)]) put_line(lines[n++], key, "OFF", 0);
         else put_line(lines[n++], key, cosm_names[t], t == 10 || t == 11 ? tvf_names[z[VS_COSM(k, PARAMETER_1)] % 12] : 0);
     }
-    char t[12], *p = va_dec(t, (uint32_t)(c[VC_PATCH_TEMPO] / 10));
+    const int bpm10 = va_tempo_setting();
+    char t[12], *p = va_dec(t, (uint32_t)(bpm10 / 10));
     *p++ = '.';
-    *va_dec(p, (uint32_t)(c[VC_PATCH_TEMPO] % 10)) = 0;
+    *va_dec(p, (uint32_t)(bpm10 % 10)) = 0;
     put_line(lines[n++], "tempo", t, 0);
     int arp = vs_value[P_ARP] == 2 || (vs_value[P_ARP] == 0 && c[VC_ARPEGGIO_SWITCH]);
     put_line(lines[n++], "arp", arp ? "ON" : "OFF", motif_names[c[VC_ARPEGGIO_MOTIF] & 7]);

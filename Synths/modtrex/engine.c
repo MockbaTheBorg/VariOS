@@ -215,7 +215,7 @@ static float ams(const struct voice *v, int src)
     case 39: return cc[81] >= 0.5f ? 1.0f : 0.0f;
     case 40: return cc[82] >= 0.5f ? 1.0f : 0.0f;
     case 41: return cc[83];
-    case 42: return (float)tx_cur.tempo * (1.0f / 240.0f);
+    case 42: return va_tempo() * (1.0f / 240.0f);
     }
     return 0.0f;
 }
@@ -501,9 +501,8 @@ static struct voice *new_voice(void)
     return &voices[0];
 }
 
-/* the framework's tempo (tempo.h): the sound's arpeggiator tempo, the set one (the Tempo knob is a view of it,
- * menu.c tempo_sync) or incoming MIDI clock */
-static float tempo(void) { return va_tempo(tx_cur.tempo ? (float)tx_cur.tempo : 120.0f); }
+/* the framework's tempo (tempo.h): a sound writes its own there when it loads (menu.c) */
+static float tempo(void) { return va_tempo(); }
 
 static void lfo_start(struct voice *v, int k)
 {
@@ -1443,7 +1442,7 @@ void instrument_init(void)
     tx_params_init();
     tx_panel_init();
     tx_patches_init();
-    va_tempo_use(tx_own_tempo10);
+    va_tempo_use();
 }
 
 int instrument_status(char *line) { (void)line; return 0; }

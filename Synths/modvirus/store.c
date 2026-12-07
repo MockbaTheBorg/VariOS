@@ -1,6 +1,7 @@
 /* Mod-Virus data: B:\ROM\VIRUS\VIRUS.DAT (virusrom.py) and the sound that plays. Integer code only. */
 #include "modvirus.h"
 #include "fs.h"
+#include "tempo.h"
 
 #define HEAD 32
 
@@ -57,6 +58,7 @@ static void load(void)
 static void take(const uint8_t *p)
 {
     for (int i = 0; i < MV_PATCH; i++) mv_patch[i] = p[i] & 127;
+    va_tempo_set((63 + mv_patch[B_TEMPO]) * 10);
     mv_from_patch();
     mv_edited = 0;
     mv_loads++;

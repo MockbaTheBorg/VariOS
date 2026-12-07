@@ -31,6 +31,9 @@ Modulation, Matrix, Effects, Arp). Each parameter's id is its patch byte (page A
 names on the unit and in the program; the engine's numbers are the Virus's. Edits change the playing sound only: they
 are not stored, and loading a patch discards them. Saturation curves marked `*` are not in the engine.
 
+Tempo is the framework's (MENU > MIDI > Tempo, or Tempo in the PC program's header): loading a patch writes its tempo
+there. Arpeggiator, clocked LFOs and delay follow it, or the incoming MIDI clock (Tempo source).
+
 MIDI follows the Virus: CC 32 + Program Change select bank 0-5 and patch; controllers 5-119 write page A of the
 patch; polyphonic pressure writes page B; SysEx single dumps (to the edit buffer) and parameter changes
 (`F0 00 20 33 01 dd 70|71 pp nn vv F7`) are taken. One part only (no multi mode).
@@ -44,7 +47,7 @@ patch; polyphonic pressure writes page B; SysEx single dumps (to the edit buffer
 | Saturation curves 1-9, distortion curves 1-11 | there; saturation 7-9 and distortion 6-11 approximate |
 | Saturation curves 10-14 (filters), 23 factory patches | missing |
 | Envelopes (with sustain time), 3 LFOs including the wave shapes, modulation matrix, velocity, punch | there |
-| Arpeggiator: 64 patterns, modes, octaves, hold, length, swing | there; it runs at the patch's tempo, not MIDI clock |
+| Arpeggiator: 64 patterns, modes, octaves, hold, length, swing | there; it runs at the tempo, but is not locked to the MIDI clock's beat |
 | Unison | the original has up to 16 voices a note; here up to 6, from the same pool, at the same level |
 | Chorus, delay, phaser, analog boost | ours, approximate |
 | Reverb | the VariOS's own hall on the effects chip; the room types differ in level only |

@@ -37,6 +37,8 @@ struct app {
     int velocity;               /* computer keyboard; 0 = not given on the command line */
     GtkWidget *tab_stack;
     GtkApplication *gtk;
+    GtkWidget *tempo_box, *tempo;
+    int tempo_setting;                          /* the spin button is being set from the unit */
     GtkWidget *window, *stack, *wait_label, *progress, *panel_box, *header, *list, *name, *edited, *status,
               *message, *keys, *front, *octave;
     /* the Settings tab's own panels, made once and moved into each new tab stack */
@@ -1365,6 +1367,25 @@ static void drive_changed(GObject *o, GParamSpec *p, gpointer user)
     if (!a->filling && v != GTK_INVALID_LIST_POSITION) vs_client_drive(a->client, (int)v);
 }
 
+/* the unit's tempo (menu MIDI > Tempo on the unit), in the header */
+static void unit_tempo_changed(GtkSpinButton *spin, gpointer user)
+{
+    struct app *a = user;
+    if (!a->tempo_setting) vs_client_set_tempo(a->client, (int)lround(gtk_spin_button_get_value(spin) * 10));
+}
+
+static void unit_tempo_show(struct app *a)
+{
+    int bpm10 = 0, source = 0, have = vs_client_tempo(a->client, &bpm10, &source);
+    gtk_widget_set_visible(a->tempo_box, have);
+    if (!have) return;
+    a->tempo_setting = 1;
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(a->tempo), bpm10 / 10.0);
+    a->tempo_setting = 0;
+    gtk_widget_set_tooltip_text(a->tempo_box, source ? "Tempo source: MIDI clock (this value plays when no clock comes in)"
+                                                     : "The unit's tempo; a sound with its own tempo sets it when loaded");
+}
+
 static void save_settings_clicked(GtkButton *b, gpointer user)
 {
     (void)b;
@@ -1694,6 +1715,7 @@ static void client_event(void *user, enum vs_event e, int arg)
         if (a->shot) g_timeout_add(g_getenv("VARIOS_SHOT_MS") ? (guint)atoi(g_getenv("VARIOS_SHOT_MS")) : 800, screenshot, a);
         break;
     case VS_EV_LOST:
+        gtk_widget_set_visible(a->tempo_box, FALSE);
         vs_seqview_stop(a->seqview);
         gtk_widget_set_visible(a->front_box, TRUE);
         show_waiting(a, "The synth stopped answering. Trying again…", "No answer", -1);
@@ -1712,6 +1734,7 @@ static void client_event(void *user, enum vs_event e, int arg)
     case VS_EV_BROWSE: refresh_browse(a); break;
     case VS_EV_LISTS: refresh_lists(a); break;
     case VS_EV_LCD: show_lcd(a); break;
+    case VS_EV_TEMPO: unit_tempo_show(a); break;
     case VS_EV_SHOW: if (a->screen) vs_screen_set(a->screen, vs_client_show(a->client)); break;
     case VS_EV_KNOBS: break;            /* the Home knob assignment: no view of it yet */
     }
@@ -2096,6 +2119,15 @@ static void activate(GtkApplication *gtk, gpointer user)
     GtkWidget *panic = button("Panic", G_CALLBACK(panic_clicked), a, "All sound off");
     gtk_widget_set_hexpand(panic, FALSE);
     gtk_header_bar_pack_end(GTK_HEADER_BAR(header), panic);
+    a->tempo_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    gtk_box_append(GTK_BOX(a->tempo_box), gtk_label_new("Tempo"));
+    a->tempo = gtk_spin_button_new_with_range(40, 300, 1);
+    gtk_spin_button_set_digits(GTK_SPIN_BUTTON(a->tempo), 1);
+    gtk_editable_set_width_chars(GTK_EDITABLE(a->tempo), 5);
+    g_signal_connect(a->tempo, "value-changed", G_CALLBACK(unit_tempo_changed), a);
+    gtk_box_append(GTK_BOX(a->tempo_box), a->tempo);
+    gtk_widget_set_visible(a->tempo_box, FALSE);            /* shown for synths that have a tempo */
+    gtk_header_bar_pack_end(GTK_HEADER_BAR(header), a->tempo_box);
     a->settings = g_object_ref_sink(settings_panels(a));
     struct vs_seqview_io seq_io = { seq_emit, seq_step, seq_unit_read, seq_unit_write, seq_pattern_write, a };
     a->seqview = g_object_ref_sink(vs_seqview_new(&seq_io));

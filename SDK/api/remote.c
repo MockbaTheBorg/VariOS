@@ -9,6 +9,12 @@ void va_leds(uint8_t out[5]) __attribute__((weak));
 int va_patch_knob(int k) __attribute__((weak));
 void va_patch_set_knob(int k, int param) __attribute__((weak));
 
+/* tempo.c; weak: instruments without it */
+int va_tempo_used(void) __attribute__((weak));
+int va_tempo_setting(void) __attribute__((weak));
+void va_tempo_set(int v10) __attribute__((weak));
+int va_tempo_source(void) __attribute__((weak));
+
 static const struct va_remote_def *R;
 static uint8_t staging[VA_REMOTE_MAX_PARAMS];
 static uint8_t *out_p;
@@ -359,6 +365,11 @@ static int command(int cmd, const uint8_t *a, int n)
             put14((uint32_t)(own < 0 ? R->nparams : own));
             put14((uint32_t)(used < 0 ? R->nparams : used));
         }
+        return 1;
+    case VSR_TEMPO:
+        if ((n != 0 && n != 2) || !va_tempo_used || !va_tempo_used()) return 0;
+        if (n == 2) va_tempo_set(a[0] | a[1] << 7);
+        put14((uint32_t)va_tempo_setting()); put(va_tempo_source());
         return 1;
     case VSR_PANEL:
         if (!n || n & 1 || n > 2 * VSR_MAX_PANEL) return 0;

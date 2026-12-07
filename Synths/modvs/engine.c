@@ -125,10 +125,8 @@ static float env_secs(float t) { return ENV_T0 * fexp2(clampf(t, 0.0f, 127.0f) *
 /* a time value 0..127 or a note value 128..144 (at the patch tempo), in seconds */
 static const float note_beats[17] = { 0.125f, 0.25f, 0.33333f, 0.375f, 0.5f, 0.66667f, 0.75f, 1.0f, 1.33333f, 1.5f,
                                       2.0f, 2.66667f, 3.0f, 4.0f, 5.33333f, 6.0f, 8.0f };
-/* the patch tempo, or the framework's set tempo or incoming MIDI clock (tempo.h) */
-static float patch_bpm(void) { float t = (float)vs_cur.c[VC_PATCH_TEMPO] * 0.1f; return t < 20.0f ? 120.0f : t; }
-static float tempo_bpm(void) { return va_tempo(patch_bpm()); }
-static int own_tempo10(void) { int t = vs_cur.c[VC_PATCH_TEMPO]; return t < 200 ? 1200 : t; }
+/* the framework's tempo (tempo.h): a patch writes its own there when it loads (store.c) */
+static float tempo_bpm(void) { return va_tempo(); }
 /* envelope times: seconds for 60 dB of decay / release (0 = no decay) from the tables measured on Roland's engine */
 static float tab_t60(const float *tb, int t, float add)
 {
@@ -1088,7 +1086,7 @@ void instrument_init(void)
     for (int i = 0; i < VS_MAX_VOICES; i++) voices[i].z = 0;
     vs_params_init();
     vs_panel_init();
-    va_tempo_use(own_tempo10);
+    va_tempo_use();
 }
 
 int instrument_status(char *line) { (void)line; return 0; }

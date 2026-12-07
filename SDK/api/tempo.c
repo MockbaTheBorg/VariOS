@@ -8,18 +8,19 @@
 #endif
 #define RING      25                    /* clock times kept: a beat of 24 clocks has 25 ends */
 #define GONE      (500u * VA_TICKS_PER_MS)  /* no clock for this long: back to the internal tempo */
-#define MIN10     400                   /* the menu's set tempo, x 10 */
+#define MIN10     400                   /* the internal tempo, x 10 */
 #define MAX10     3000
 
 volatile uint32_t va_tempo_starts;
-static int (*own_fn)(void);
+static uint8_t used;
 static volatile uint8_t external;       /* the menu: 0 internal, 1 MIDI clock */
-static volatile uint16_t set10;         /* the menu: 0 = the sound's, else BPM x 10 */
+static volatile uint16_t set10 = 1200;  /* the internal tempo, BPM x 10 */
 static volatile uint32_t ring[RING], last;
 static volatile uint8_t head, count;
 static volatile uint32_t span, nspan;   /* timer ticks over nspan clocks (the last up to 24) */
 
-void va_tempo_use(int (*own10)(void)) { own_fn = own10; }
+void va_tempo_use(void) { used = 1; }
+int va_tempo_used(void) { return used; }
 
 static volatile uint32_t clocks;        /* F8 since the last Start: the TEMPO LED's beat and bar */
 
@@ -51,22 +52,24 @@ static float clock_bpm(void)
 }
 
 int va_tempo_setting(void) { return set10; }
-void va_tempo_set(int v10) { set10 = (uint16_t)(v10 >= MIN10 && v10 <= MAX10 ? v10 : 0); }
+void va_tempo_set(int v10)
+{
+    if (v10 > 0) set10 = (uint16_t)(v10 < MIN10 ? MIN10 : v10 > MAX10 ? MAX10 : v10);
+}
 
+int va_tempo_source(void) { return external; }
 int va_tempo_external(void) { return external && clock_bpm() > 0.0f; }
 
-float va_tempo(float own)
+float va_tempo(void)
 {
     if (external) {
         const float b = clock_bpm();
         if (b > 0.0f) return b;
     }
-    return set10 ? (float)set10 * 0.1f : own;
+    return (float)set10 * 0.1f;
 }
 
 /* ---------- menu (integer code) ---------- */
-
-static int own10(void) { int o = own_fn ? own_fn() : 1200; return o > 0 ? o : 1200; }
 
 /* ---------- TEMPO LED (docs/ui.md): a flash a beat, longer on the first of a bar of four ---------- */
 
@@ -83,9 +86,8 @@ void va_tempo_led(uint32_t ms)
         on = c % 24u < (c / 24u % 4u ? 2u : 6u);
         beat_ms = ms;
         beats = 0;
-    } else if (own_fn) {                                /* internal: the menu's tempo, or the synth's own */
-        const int t10 = set10 ? set10 : own10();
-        const uint32_t period = 600000u / (uint32_t)(t10 > 0 ? t10 : 1200);
+    } else if (used) {                                  /* internal */
+        const uint32_t period = 600000u / set10;
         if (ms - beat_ms > 8u * period) beat_ms = ms;   /* just started, or the tempo changed a lot */
         while (ms - beat_ms >= period) { beat_ms += period; beats++; }
         on = ms - beat_ms < (beats % 4u ? FLASH_MS : BAR_MS);
@@ -105,32 +107,11 @@ static char *bpm(char *p, int v10)
 static void show_tempo(char *row, int done)
 {
     (void)done;
-    char *p = row;
-    if (!set10) { p = va_str(p, "Sound "); bpm(p, own10()); }
-    else { p = bpm(p, set10); va_str(p, " BPM"); }
+    va_str(bpm(row, set10), " BPM");
 }
 
-/* whole BPM from 40 to 300, with "Sound" where the sound's own tempo falls among them */
-static void turn_tempo(int delta)
-{
-    const int o = own10();
-    int v = set10;
-    for (; delta > 0; delta--) {
-        if (!v) v = (o / 10 + 1) * 10;
-        else if (v < o && v + 10 >= o) v = 0;
-        else v += 10;
-        if (v > MAX10) v = MAX10;
-        if (v && v < MIN10) v = MIN10;
-    }
-    for (; delta < 0; delta++) {
-        if (!v) v = (o - 1) / 10 * 10;
-        else if (v > o && v - 10 <= o) v = 0;
-        else v -= 10;
-        if (v && v < MIN10) v = MIN10;
-        if (v > MAX10) v = MAX10;
-    }
-    set10 = (uint16_t)v;
-}
+/* whole BPM from 40 to 300 */
+static void turn_tempo(int delta) { va_tempo_set(((set10 + 5) / 10 + delta) * 10 > 0 ? ((set10 + 5) / 10 + delta) * 10 : MIN10); }
 
 static void show_source(char *row, int done)
 {
@@ -158,7 +139,7 @@ static const struct va_item items[2] = {
 
 const struct va_item *va_tempo_menu(int *n)
 {
-    *n = own_fn ? 2 : 0;
+    *n = used ? 2 : 0;
     return items;
 }
 
@@ -166,7 +147,7 @@ const struct va_item *va_tempo_menu(int *n)
 
 int va_tempo_record(uint8_t out[3])
 {
-    if (!own_fn) return 0;
+    if (!used) return 0;
     out[0] = external;
     out[1] = (uint8_t)set10;
     out[2] = (uint8_t)(set10 >> 8);

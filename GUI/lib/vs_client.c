@@ -15,6 +15,7 @@
 #define BROWSE_MS   300
 #define LCD_MS      100
 #define SHOW_MS     400
+#define TEMPO_MS    500
 #define BUSY_TRIES  150         /* instruments that play files may stay silent while they load: about a minute */
 #define R_POLL_MS   400         /* roland: the edit area is read again this often */
 #define R_CHUNK     64          /* roland: most data bytes per DT1 the client sends */
@@ -50,6 +51,8 @@ struct vs_client {
     uint64_t lcd_ms;
     struct vs_show show;
     uint64_t show_ms;
+    int tempo_known, tempo10, tempo_source;     /* known: 1 read, 0 not yet, -1 the synth has none */
+    uint64_t tempo_ms;
     int show_on;
     struct vs_wave wave[64];                    /* pictures asked for and known, reused in turn */
     int pat_count, pat_steps;                   /* PATTERNS; 0 = none */
@@ -115,6 +118,8 @@ void vs_client_reset(struct vs_client *c)
     c->lcd_ms = 0;
     memset(&c->show, 0, sizeof c->show);
     c->show_ms = 0;
+    c->tempo_known = c->tempo10 = c->tempo_source = 0;
+    c->tempo_ms = 0;
     memset(c->wave, 0, sizeof c->wave);
     c->pat_count = c->pat_steps = 0;
     for (int k = 0; k < 3; k++) c->knob_own[k] = c->knob_used[k] = -2;
@@ -140,7 +145,8 @@ int vs_client_busy(const struct vs_client *c)
 {
     if (c->map) return c->npending || c->count || (c->in_flight && !c->polling);
     return c->npending || c->count ||
-           (c->in_flight && c->flight.cmd != VSR_STATE && c->flight.cmd != VSR_BROWSE && c->flight.cmd != VSR_LCD);
+           (c->in_flight && c->flight.cmd != VSR_STATE && c->flight.cmd != VSR_BROWSE && c->flight.cmd != VSR_LCD &&
+            !(c->flight.cmd == VSR_TEMPO && !c->flight.n));
 }
 
 const struct vs_synth *vs_client_synth(const struct vs_client *c) { return &c->synth; }
@@ -322,6 +328,11 @@ static void next(struct vs_client *c, uint64_t now)
     } else if (c->ready && c->has_browser && now - c->browse_ms >= BROWSE_MS) {
         c->browse_ms = now;
         c->flight.cmd = VSR_BROWSE;
+        c->flight.n = 0;
+        start(c, now);
+    } else if (c->ready && c->tempo_known >= 0 && now - c->tempo_ms >= TEMPO_MS) {
+        c->tempo_ms = now;
+        c->flight.cmd = VSR_TEMPO;
         c->flight.n = 0;
         start(c, now);
     } else if (c->ready && c->show_on && c->show.known >= 0 && now - c->show_ms >= SHOW_MS) {
@@ -643,6 +654,17 @@ static void got_reply(struct vs_client *c, int cmd, struct reader *r)
         emit(c, VS_EV_WAVE, p);
         break;
     }
+    case VSR_TEMPO: {
+        int v = get14(r), source = get(r);
+        if (r->bad) break;
+        if (c->tempo_known != 1 || v != c->tempo10 || source != c->tempo_source) {
+            c->tempo_known = 1;
+            c->tempo10 = v;
+            c->tempo_source = source;
+            emit(c, VS_EV_TEMPO, 0);
+        }
+        break;
+    }
     case VSR_KNOBS: {
         int own[3], used[3];
         for (int k = 0; k < 3; k++) { own[k] = get14(r); used[k] = get14(r); }
@@ -737,6 +759,10 @@ void vs_client_input(struct vs_client *c, const uint8_t *m, int n, uint64_t now)
         else if (c->flight.cmd == VSR_WAVE) {               /* no wave there, or an older build */
             struct vs_wave *w = find_wave(c, c->flight.data[0], c->flight.data[1]);
             if (w) { w->state = 2; w->kind = VS_WAVE_NONE; emit(c, VS_EV_WAVE, w->param); }
+        }
+        else if (c->flight.cmd == VSR_TEMPO) {              /* a synth without tempo, or an older build */
+            c->tempo_known = -1;
+            emit(c, VS_EV_TEMPO, 0);
         }
         else if (c->flight.cmd == VSR_SHOW) {               /* no large display */
             if (c->show.known >= 0) { c->show.known = -1; emit(c, VS_EV_SHOW, 0); }
@@ -1475,6 +1501,23 @@ void vs_client_patterns(const struct vs_client *c, int *count, int *steps)
 {
     *count = c->map ? 0 : c->pat_count;
     *steps = c->map ? 0 : c->pat_steps;
+}
+
+/* ---------- tempo ---------- */
+
+int vs_client_tempo(const struct vs_client *c, int *bpm10, int *source)
+{
+    *bpm10 = c->tempo10;
+    *source = c->tempo_source;
+    return c->tempo_known == 1;
+}
+
+void vs_client_set_tempo(struct vs_client *c, int bpm10)
+{
+    if (c->map || !c->ready || c->tempo_known != 1) return;
+    uint8_t x[2] = { (uint8_t)(bpm10 & 127), (uint8_t)(bpm10 >> 7 & 127) };
+    c->tempo10 = bpm10;
+    push(c, VSR_TEMPO, x, 2);
 }
 
 /* ---------- Home knobs (protocol 4) ---------- */

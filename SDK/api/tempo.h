@@ -1,13 +1,13 @@
-/* Tempo: one for every synth (decided 2026-12-04). A synth that has anything tempo-driven (arpeggiator, wave
- * sequences, tempo-synced LFOs or delays) calls va_tempo_use() once and then va_tempo() where it needs the tempo.
+/* Tempo: one for every synth, in one place (menu MIDI > "Tempo"). A synth that has anything tempo-driven (arpeggiator,
+ * wave sequences, tempo-synced LFOs or delays) calls va_tempo_use() once, reads va_tempo() where it needs the tempo and
+ * never keeps one of its own: a sound that carries a tempo writes it with va_tempo_set() when it is loaded, and the
+ * user may change it until the next such sound. Patches of patch.c store the tempo and restore it by themselves. The
+ * default is 120.
  *
- * The tempo comes from one of two sources, chosen by the user in the menu ("Tempo source"):
- *   Internal    the menu's "Tempo": "Sound" (the synth's own tempo: the sound's, or the instrument's fixed clock,
- *               as the synth passes it to va_tempo()) or a set 40..300 BPM;
- *   MIDI clock  the tempo of the MIDI clock coming in (F8, 24 a beat, USB or DIN; averaged over a beat). With no
- *               clock for half a second it falls back to the internal tempo.
- * Both settings are kept in the synth's settings file (record VA_SET_TEMPO, written by settings.c by itself) and
- * shown as two menu items after the synth's own (ui.c), when the synth called va_tempo_use().
+ * "Tempo source" in the same menu chooses Internal (the value above) or MIDI clock (F8, 24 a beat, USB or DIN; averaged
+ * over a beat). With no clock for half a second it falls back to the internal value. A sound loaded meanwhile still
+ * writes the internal value. Both settings are kept in the synth's settings file (record VA_SET_TEMPO, written by
+ * settings.c by itself).
  *
  * The runtime passes MIDI real-time messages to va_tempo_clock(); instrument_midi() does not see them. */
 #ifndef VA_TEMPO_H
@@ -15,19 +15,20 @@
 
 #include <stdint.h>
 
-/* From instrument_init(): the synth uses the tempo. own10 gives its own tempo x 10 (1042 = 104.2 BPM) for the menu;
- * integer code, called from the menu task. */
-void va_tempo_use(int (*own10)(void));
+/* From instrument_init(): the synth uses the tempo (the menu items, the LED and the remote command appear). */
+void va_tempo_use(void);
+int va_tempo_used(void);
 
-/* The tempo in BPM now: own is the synth's own tempo (the sound's, or its fixed clock). Float; for render code. */
-float va_tempo(float own);
+/* The tempo in BPM now. Float; for render code. */
+float va_tempo(void);
 
-/* The menu's "Tempo": 0 = the sound's, else BPM x 10 (400..3000). For a synth's own tempo knob that shows and sets
- * the same value (Mod-TRex). Integer code. */
+/* The internal tempo, BPM x 10 (1200 = 120.0). va_tempo_set keeps it in 400..3000 and ignores 0 or less (a sound
+ * without a tempo). Integer code, any context. */
 int va_tempo_setting(void);
 void va_tempo_set(int v10);
 
-/* 1 while the tempo follows incoming MIDI clock */
+/* 0 internal, 1 MIDI clock (the menu's "Tempo source"); va_tempo_external is 1 while the clock really comes in */
+int va_tempo_source(void);
 int va_tempo_external(void);
 
 /* MIDI real-time in (F8 clock, FA start, FB continue, FC stop), from the runtime. Integer code. */

@@ -19,7 +19,7 @@
   "labels": {
     "74": "Cutoff", "71": "Resonance", "79": "EG intensity",
     "73": "Attack", "75": "Decay", "72": "Release",
-    "22": "Arpeggiator", "23": "Tempo", "24": "Gate",
+    "22": "Arpeggiator", "24": "Gate",
     "14": "Volume", "15": "Transpose", "25": "Fine tune"
   }
 }

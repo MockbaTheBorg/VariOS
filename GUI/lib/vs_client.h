@@ -108,6 +108,7 @@ enum vs_event {
     VS_EV_DATA,         /* roland: a vs_client_map_read() was answered: vs_client_map_data(); arg = its address */
     VS_EV_SHOW,         /* vs_client_show() changed */
     VS_EV_KNOBS,        /* vs_client_knobs() read */
+    VS_EV_TEMPO,        /* vs_client_tempo() changed */
 };
 
 struct vs_io {
@@ -247,6 +248,10 @@ struct vs_unit_pattern {
 /* Home knobs C1-C3 (protocol 4, docs/ui.md): ask reads them (VS_EV_KNOBS); assign sets the current patch's knob to a
  * parameter (-1 = the synth's default) and reads them back. vs_client_knobs gives the patch's own assignment and
  * what each knob controls now (-1 = default / nothing); returns 0 while not read. */
+/* the unit's tempo: returns 0 when the synth has none (or has not said yet); *bpm10 BPM x 10, *source 0 internal,
+ * 1 MIDI clock */
+int vs_client_tempo(const struct vs_client *c, int *bpm10, int *source);
+void vs_client_set_tempo(struct vs_client *c, int bpm10);
 void vs_client_knobs_ask(struct vs_client *c);
 void vs_client_assign_knob(struct vs_client *c, int knob, int param);
 int vs_client_knobs(const struct vs_client *c, int own[3], int used[3]);

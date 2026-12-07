@@ -175,7 +175,7 @@ extern volatile uint32_t tx_blocks;
 enum {
     P_CUTOFF, P_RESO, P_EGINT,                  /* knobs on top of the sound (64 = as the sound) */
     P_ATTACK, P_DECAY, P_RELEASE,
-    P_ARP, P_TEMPO, P_GATE,                     /* arpeggiator: 0 as the sound, 1 off, 2 on; tempo 0 = the sound's */
+    P_ARP, P_GATE,                     /* arpeggiator: 0 as the sound, 1 off, 2 on */
     P_VOLUME, P_TRANSPOSE, P_TUNE,
     P_FX,                                       /* the standard effects block (sdk/fxstd.h) */
     NPARAM = P_FX + VA_FXP_COUNT
@@ -189,7 +189,6 @@ extern volatile uint8_t tx_user;        /* the sound playing is one of them (U:)
 extern char tx_uname[13];               /* its name */
 extern const struct va_param tx_params[NPARAM];
 extern const struct va_page tx_pages[NPAGES];
-int tx_own_tempo10(void);                /* menu.c: the sound's tempo x 10, for the framework's menu */
 void tx_set(int param, int value);
 void tx_format(int param, int value, char *out);
 void tx_params_init(void);

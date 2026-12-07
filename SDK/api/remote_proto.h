@@ -60,6 +60,10 @@
  *                                         VSR_PANEL_KNOB + k (k = 0..2 for C1..C3): arg = position 0..127
  *                                         VSR_PANEL_TURN: arg = VALUE steps, 7-bit two's complement
  *
+ *   TEMPO    - or v u14                   v u14, source           the unit's tempo (tempo.h), BPM x 10, and
+ *                                         its source (0 internal, 1 MIDI clock). With v: set it first. An instrument
+ *                                         without tempo (or an older build) refuses
+ *
  * Sequencer patterns (patch.h; an instrument without them refuses). The PC plays them, the unit only keeps them
  * with the patch. A step is "degrees u28 (25 bits), octave + 2, flags (1 accent, 2 slide)": 6 bytes.
  *   PATTERNS -                            patterns per patch, most steps per pattern
@@ -111,7 +115,8 @@ enum {
     VSR_LCD, VSR_PANEL, VSR_WRITE, VSR_WAVE,
     VSR_PATTERNS, VSR_PATGET, VSR_PATPUT,   /* 25, 26, 27 */
     VSR_SHOW,                               /* 28 */
-    VSR_KNOBS                               /* 29, version 4 */
+    VSR_KNOBS,                              /* 29, version 4 */
+    VSR_TEMPO                               /* 30 */
 };
 #define VSR_SHOW_LINES  12
 #define VSR_SHOW_LEN    40          /* characters a line, the end included */

@@ -37,9 +37,11 @@
  * without them reads as all default. */
 #define VA_KNOB_VALUES  6
 #define VA_KNOB_VALUE_ID(i) VA_NRPN2(126, i)
-#define VA_SLOT_SIZE(nparams, extra)    (4 + VA_PATCH_NAME + (nparams) + VA_KNOB_VALUES + (extra) + VA_PATTERN_BYTES)
+/* ... and the tempo (tempo.h), BPM x 10 in two values the same way, ids NRPN MSB 126 after the knobs'; 0 = none stored */
+#define VA_TEMPO_VALUES 2
+#define VA_SLOT_SIZE(nparams, extra)    (4 + VA_PATCH_NAME + (nparams) + VA_KNOB_VALUES + VA_TEMPO_VALUES + (extra) + VA_PATTERN_BYTES)
 /* bytes of the bank image an instrument provides */
-#define VA_BANK_BYTES(nparams, extra)   (14 + 2 * ((nparams) + VA_KNOB_VALUES) + VA_NUSER * VA_SLOT_SIZE(nparams, extra))
+#define VA_BANK_BYTES(nparams, extra)   (14 + 2 * ((nparams) + VA_KNOB_VALUES + VA_TEMPO_VALUES) + VA_NUSER * VA_SLOT_SIZE(nparams, extra))
 
 struct va_patch_def {
     const char *path;                   /* "B:\\Mod-CZ.bnk": kept in the drive's BNK folder */
@@ -85,6 +87,7 @@ int va_patch_user_only(void);
 int va_patch_knob(int k);
 void va_patch_set_knob(int k, int param);       /* param -1 = default; marks the patch edited */
 void va_patch_knobs_clear(void);                /* a sound that is not one of the patches: the defaults */                    /* 1: Load lists the user slots only */
+void va_patch_tempo_apply(void);                /* the current patch's stored tempo, again */
 void va_patch_rename(const char *name);
 void va_patch_on_rename(void (*hook)(void));    /* optional: called after a rename */
 /* optional: Revert calls this instead of loading the current slot again (a synth whose sound may come from a

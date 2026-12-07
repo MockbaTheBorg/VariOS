@@ -30,7 +30,7 @@ enum {                                  /* common records; 0x80.. are the synth'
     VA_SET_BANK = 8,                    /* text: the sound bank's name */
     VA_SET_PARAMS = 9,                  /* (u16 id, u8 value) pairs */
     VA_SET_BEND = 10,                   /* u8: pitch bend range, semitones */
-    VA_SET_TEMPO = 11,                  /* u8 source (0 internal, 1 MIDI clock), u16 tempo x 10 (0 = the sound's);
+    VA_SET_TEMPO = 11,                  /* u8 source (0 internal, 1 MIDI clock), u16 tempo x 10;
                                          * written and read by settings.c itself (tempo.h) */
     VA_SET_OWN = 0x80
 };

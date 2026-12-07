@@ -60,10 +60,10 @@ no variation.
     BankA                  entry; "Loading 40%", "Needs BEST.bin" or an error while it applies
 
 VALUE browses, ENTER loads. Pages: SOUND, FILTER (cutoff, resonance, filter EG intensity: 64 = as the sound),
-ENVELOPE (attack, decay, release: 64 = as the sound), ARP (Sound / Off / On; tempo: Sound or 40-240; gate, 64 = as the
-pattern), TUNING (volume, transpose, fine tune), then the effect pages. The tempo knob shows and sets the framework's
-Tempo (menu: Tempo, Tempo source; `docs/bare/framework.md`): the arpeggiator and tempo-synced LFOs follow the sound's
-tempo, a set one or incoming MIDI clock.
+ENVELOPE (attack, decay, release: 64 = as the sound), ARP (Sound / Off / On; gate, 64 = as the
+pattern), TUNING (volume, transpose, fine tune), then the effect pages. The tempo is the framework's (MENU > MIDI >
+Tempo, Tempo source): loading a sound writes its tempo there, user patches save it. The arpeggiator and tempo-synced
+LFOs follow it, or the incoming MIDI clock.
 MENU: `Bank/PCG`, `Prog/Combi` (jump between the two lists), `MIDI Ch`, `Voices` (4-64, default 40), `Knob mode`,
 `Cache`, `Save cfg` (`B:\MODTREX.cfg`: channel, voices, knobs, the panel values, entry and sound), `Panic`.
 
@@ -74,8 +74,8 @@ bend range), volume (7), expression (11), sustain (64), all sound / notes off, r
 The AMS sources read their controllers: CC1 (JS+Y), CC2 (JS-Y), CC4 (pedal), CC16 (ribbon), CC17/19/20/21 (knobs
 1-4), CC18 (slider), CC64-67, CC80-83, tempo.
 Program Change selects the sound: CC0 = list entry (from 0), CC32 = 0 programs, 1 combinations.
-CC 74 / 71 / 79 cutoff, resonance, EG intensity; 73 / 75 / 72 attack, decay, release; 22 / 23 / 24 arp mode,
-tempo, gate; 14 / 15 / 25 volume, transpose, tune; the effect CCs as the other synths (`sdk/fx.h`).
+CC 74 / 71 / 79 cutoff, resonance, EG intensity; 73 / 75 / 72 attack, decay, release; 22 / 24 arp mode,
+gate; 14 / 15 / 25 volume, transpose, tune; the effect CCs as the other synths (`sdk/fx.h`).
 With a MIDI channel set, a combination plays each timbre on its own channel, and timbres set to the global channel on
 the set channel; omni plays all timbres from every channel.
 
