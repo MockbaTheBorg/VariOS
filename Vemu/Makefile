@@ -3,6 +3,7 @@
 #   make        build build/vemu
 #   make run    switch the unit on: it boots from the card image (see README.md)
 #   make clean
+#   make state  copy the unit's NOR and NAND dumps into state/roland/ (never overwrites; see ../Roland/Dumps/README.md)
 # Not yet here: the synths (make synths, run SYNTH=...), tests, pgo.
 SDK      ?= ../SDK/api
 VERSION  := $(shell cat VERSION)
@@ -59,8 +60,18 @@ build/vemu: $(OBJS)
 run: build/vemu
 	./build/vemu run
 
+# the board's chip files: the first content of nor.bin and nand.img. Vemu writes to them afterwards, so existing files are
+# kept. eeprom.bin is made by Vemu itself, and card.img by ../Tools/newcard.
+DUMPS ?= ../Roland/Dumps
+STATE ?= state/roland
+state:
+	@for f in FLASH.BIN DEV2.BIN; do test -f "$(DUMPS)/$$f" || { echo "state: $(DUMPS)/$$f is missing (see $(DUMPS)/README.md)"; exit 1; }; done
+	@mkdir -p $(STATE)
+	@test -f $(STATE)/nor.bin  && echo "$(STATE)/nor.bin exists, kept"   || { cp $(DUMPS)/FLASH.BIN $(STATE)/nor.bin  && echo "made $(STATE)/nor.bin"; }
+	@test -f $(STATE)/nand.img && echo "$(STATE)/nand.img exists, kept" || { cp $(DUMPS)/DEV2.BIN  $(STATE)/nand.img && echo "made $(STATE)/nand.img"; }
+
 clean:
 	rm -rf build
 
 -include $(patsubst %.o,%.d,$(filter %.o,$(OBJS)))
-.PHONY: all run clean
+.PHONY: all run state clean
