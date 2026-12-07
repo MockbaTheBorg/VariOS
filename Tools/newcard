@@ -1,0 +1,37 @@
+#!/bin/sh
+# Remake Vemu's card image (Vemu/state/roland/card.img) from MyCard/, the master copy of the PC card.
+# Run it from the folder that holds MyCard/ and Vemu/.
+# usage: newcard [-f]
+#   -f  remake it even if nothing in MyCard/ is newer than the image
+# The image is built beside the old one and then put in its place, so a failed build leaves the old image. Anything
+# the emulated unit wrote to the old image (settings, saved files) is lost: MyCard/ is the master.
+set -eu
+TOOLS=$(cd "$(dirname "$0")" && pwd)
+CARD=$PWD/MyCard
+IMG=$PWD/Vemu/state/roland/card.img
+FORCE=0
+case ${1-} in
+    -f) FORCE=1 ;;
+    "") ;;
+    *) echo "usage: newcard [-f]" >&2; exit 2 ;;
+esac
+if [ ! -d "$CARD" ]; then
+    echo "newcard: no MyCard/ folder in $PWD (run it from the folder that holds MyCard/)" >&2
+    echo "usage: newcard [-f]" >&2
+    exit 2
+fi
+if pgrep -x vemu >/dev/null 2>&1; then
+    echo "Vemu is running: quit it first (it has the card image open)" >&2
+    exit 1
+fi
+if [ "$FORCE" = 0 ] && [ -f "$IMG" ] && [ -z "$(find "$CARD" -newer "$IMG" -print -quit)" ]; then
+    echo "card.img is up to date with MyCard/ (newcard -f remakes it anyway)"
+    exit 0
+fi
+mkdir -p "$(dirname "$IMG")"
+TMP=$IMG.new
+trap 'rm -f "$TMP"' EXIT
+python3 "$TOOLS/mkcard.py" "$CARD" "$TMP"
+mv "$TMP" "$IMG"
+trap - EXIT
+echo "made $IMG from MyCard/"
