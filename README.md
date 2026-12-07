@@ -14,14 +14,23 @@ them, you provide your own.
 | `Synths/` | the synths, on our own bare-metal runtime | one README each |
 | `Launcher/` | the card's boot program: lists and starts the programs | [README](Launcher/README.md) |
 | `Roland/` | patches Roland's programs to run beside the synths | [README](Roland/README.md) |
-| `SDK/` | the runtime, drivers and effects library the synths are built with | |
+| `SDK/` | the runtime, drivers and effects library the synths are built with | [effect tools](SDK/fxlib/tools/README.md) |
 | `GUI/` | PC program: panel, patch librarian, card file manager | [looks](GUI/looks/README.md) |
 | `Vemu/` | the VariOS emulated on the PC | [README](Vemu/README.md) |
 | `Tools/` | card tools, [dumper](Tools/dumper/README.md), [ROM converters](Tools/rom/README.md) | |
 | `docs/` | [MIDI controller map](docs/midi.md) | |
 
-Test suites and research notes are not part of the repository. Where a README reports a measurement, it was made with
-them.
+## Tests
+
+| Command | Tests | Needs |
+|---|---|---|
+| `make -C Synths test` | engines, loaders and panels on the PC | `RomCard/` data, for the synths that play it |
+| `make -C GUI test` | the PC program's protocol code against simulated units | `RomCard/` data, for three of them |
+| `make -C Vemu test` | the emulated CPU, effects chip, panel and synths | your dumps; Xvfb and xdotool for the window test |
+| `make -C SDK check` | the built programs | |
+
+A test whose files are missing says so and is skipped. Research notes are not part of the repository: where a README
+reports a measurement, it was made with tools of the research tree.
 
 ## What you need
 

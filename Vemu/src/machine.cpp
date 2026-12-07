@@ -353,7 +353,7 @@ uint32_t Machine::ioRead(uint32_t a, unsigned size)
         for (unsigned i = 0; i < size; i++) v |= (uint32_t)esp_.read((a & 0x1FFFFFFFu) - ESP_PHYS + i) << (8 * i);
         return v;
     }
-    if (a == 0xFFD8000Cu) return 16667u - (uint32_t)(cycles() / 12u % 16668u);    // TMU0 TCNT: 16.67 MHz, counts down
+    if (a == 0xFFD8000Cu) return 0xFFFFFFFFu - (uint32_t)(cycles() / 12u);    // TMU0 TCNT: 16.67 MHz, counts down, free-running as the bare runtime sets it
     if (a >= 0x7C000000u && a < 0x80000000u) {                                    // operand cache used as RAM
         uint32_t v = 0;
         std::memcpy(&v, &ocRam_[a & 0x1FFF & ~(size - 1)], size);

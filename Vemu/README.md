@@ -23,8 +23,13 @@ starts off, as a unit with its power switch off: the window marks the keys you c
 (special start-up modes); terminal: `power [keys]`. `render OUT.wav` and `board` always start on; use `--hold KEYS` for
 the key combination.
 
-`run FILE.elf` starts one program directly, without the real boot code (the HLE machine, `src/machine.cpp`). It needs
-an instrument built for that machine; this repository does not build any.
+`run SYNTH` starts one synth directly, without the real boot code (the HLE machine, `src/machine.cpp`): quick to try a
+change, with the synth's files read from your card image.
+
+    make synths              # build/synths/<name>/instrument.elf, from the sources the unit's programs are built from
+    build/vemu run modcz
+
+It needs VariOS-8 1.20 and, for effects, a dump of its memory; `Tools/setup-varios` makes both from your files.
 
 ## Your files: `~/.varios`
 
@@ -36,16 +41,16 @@ an instrument built for that machine; this repository does not build any.
 | `nor.bin`, `nand.img` | the unit's flash chips | `Tools/setup-varios`; Vemu writes into them |
 | `eeprom.bin` | the unit's settings memory | Vemu |
 | `dumps/` | your dumps; `dumps/flash/` is the internal drive's files | `Tools/setup-varios` |
-| `vpd01.bin` | VariOS-8 1.20, unpacked (`run FILE.elf`) | `Tools/setup-varios` |
+| `vpd01.bin` | VariOS-8 1.20, unpacked (`run SYNTH`) | `Tools/setup-varios` |
 | `vemu.ini` | Vemu's settings | Vemu |
-| `state/<name>/` | what `run FILE.elf` changed on the internal flash | Vemu |
+| `state/<name>/` | what `run SYNTH` changed on the internal flash | Vemu |
 
 ## The card
 
 What the emulated unit saves stays in `card.img`; `Tools/newcard` keeps it when it updates the image. A program holds
 the image locked while it runs, so quit Vemu before using the card tools on it.
 
-With `run FILE.elf`, "Keep card unchanged" (Settings tab, or `--protect-card`) drops the changes at the end, and
+With `run SYNTH`, "Keep card unchanged" (Settings tab, or `--protect-card`) drops the changes at the end, and
 `--card DIR` uses a folder instead of an image. Renders never change the card.
 
 ## The window
@@ -91,7 +96,7 @@ them and the options. Renders are reproducible, so two builds can be compared sa
 | Window, terminal, settings | `src/window.cpp`, `src/live.cpp`, `src/settings.cpp`, `panel/` |
 
 - Memory starts as the SDRAM dump (or the firmware image), the synth's ELF is laid over it, and the hooks of
-  `sdk/hook.S` are called as the firmware calls them. The synth's code runs unmodified, hooks included.
+  `SDK/hle/hook.S` are called as the firmware calls them. The synth's code runs unmodified, hooks included.
 - Firmware functions the synths use (files, LCD, MIDI queues, panel decoder, `malloc`, event posting, timers) are
   replaced by PC code at their addresses. Roland's effect routines and effects task are **not** replaced: they run
   as they are and program the emulated chip.
@@ -101,12 +106,13 @@ them and the options. Renders are reproducible, so two builds can be compared sa
 
 ## Accuracy
 
-These checks were made with test programs that are not in this repository.
+`make test` repeats the checks whose programs are in `tests/`; the measurements against the unit were made with tools of
+the research tree.
 
 | Subject | State |
 |---|---|
 | CPU: integer, single and double FPU | same results as the PC for 10 test programs at 5 optimisation levels |
-| Synth sound, dry (`run FILE.elf`) | within 1 LSB of the native PC build |
+| Synth sound, dry (`run SYNTH`) | within 1 LSB of the native PC build |
 | CPU load | 0.9 cycles per instruction; per-voice costs within 15 % of the figures measured on the unit |
 | Effects: reverb, chorus, 41 multi-effects | load their own firmware program and change the sound; **never compared with the unit** |
 | Effects chip memories: Roland's factory ESP4 check and two variants | same results on the unit and in Vemu (2026-12-02); delay RAM 128 K words |
@@ -121,7 +127,8 @@ These checks were made with test programs that are not in this repository.
 - Not emulated: audio input, DIRECT and digital outputs, the DIN and "External" MIDI ports, USB drive mode, the
   flash loader, `A:` formatting.
 - The effects chip is emulated from its predecessor.
-- `run FILE.elf` runs only instruments built for the HLE machine. The unit's own firmware runs on the board (next section).
+- `run SYNTH` runs only instruments built for the HLE machine (`make synths`). The unit's own firmware runs on the board
+  (next section).
 
 ## Roland's programs on the board
 

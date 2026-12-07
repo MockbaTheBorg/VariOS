@@ -19,6 +19,6 @@ If the display shows `Done, but check` with a number of bad pages, run it again.
 
 **Tested in Vemu only, not yet on a real unit.**
 
-**Effects.** `vemu run SYNTH` also wants `RAM.BIN`, the unit's memory while VariOS-8 runs. This program replaces
-VariOS-8 in memory, so it cannot take that dump. Without it `vemu run SYNTH` plays without effects. The emulated unit
-itself (`vemu run`) needs no `RAM.BIN`.
+**Effects.** `vemu run SYNTH` also wants `RAM.BIN`, memory as it is while VariOS-8 runs. You do not dump it from the
+unit: `Tools/setup-varios` boots your VariOS-8 on the emulated unit and saves its memory (build Vemu first). The
+emulated unit itself (`vemu run`) needs no `RAM.BIN`.

@@ -81,4 +81,33 @@ clean:
 	rm -rf build
 
 -include $(patsubst %.o,%.d,$(filter %.o,$(OBJS)))
-.PHONY: all run clean
+# the tests (tests/): they need a built Vemu and, all but test-cpu and test-render, your unit's files (Tools/setup-varios)
+test: test-cpu test-images test-render test-sync test-fx test-window test-leds
+CPUTEST = $(CXX) -std=c++17 -O2 -march=native -frounding-math -ffp-contract=off -Isrc $(ESPFLAGS) -o $@ $(filter %.cpp %.a,$^) -lpthread -lrt
+build/cputest/run: tests/cpu/run.cpp src/sh4.cpp src/sh4jit.cpp build/libasmjit.a
+	@mkdir -p $(@D)
+	$(CPUTEST)
+build/cputest/fuzz: tests/cpu/fuzz.cpp src/sh4.cpp src/sh4jit.cpp build/libasmjit.a
+	@mkdir -p $(@D)
+	$(CPUTEST)
+# the translator against the interpreter: the C cases, then random instruction sequences
+test-cpu: build/cputest/run build/cputest/fuzz
+	python3 -B tests/cpu.py
+	./build/cputest/fuzz 30000 1
+	./build/cputest/fuzz 30000 2
+test-images:
+	python3 -B tests/images.py
+test-render: build/vemu synths
+	python3 -B tests/render_compare.py
+test-sync: build/vemu synths
+	python3 -B tests/sync.py modcz modmoog modwave modarp
+test-fx: build/vemu synth-modcz
+	python3 -B tests/fx.py
+test-leds: build/vemu
+	python3 -B tests/leds.py
+test-window: build/vemu synth-modcz
+	tests/window.sh modcz
+test-live: build/vemu synth-modcz
+	python3 -B tests/live.py
+
+.PHONY: all run synths clean test test-cpu test-images test-render test-sync test-fx test-leds test-window test-live
