@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Keep the VariOS PC card in step with MyCard/.
+"""Keep the VariOS PC card in step with MyCard/ and RomCard/.
+
+The two folders are one card, merged: MyCard/ holds what the build makes, RomCard/ (optional, not in the repository)
+the ROMs, sounds and projects you provide. A file in both is taken from MyCard/. pull writes a file back where it is;
+a new one goes to the folder that has its parent folders, MyCard/ if both or neither do.
 
   mycard status           show what sync would do
-  mycard sync             MyCard/ -> card
-  mycard pull             card -> MyCard/ (patches and banks saved on the unit)
-  mycard format /dev/sdX  ERASE the card, make it FAT32 "VARIOS", copy MyCard/ to it
+  mycard sync             MyCard/ + RomCard/ -> card
+  mycard pull             card -> MyCard/ and RomCard/ (patches and banks saved on the unit)
+  mycard format /dev/sdX  ERASE the card, make it FAT32 "VARIOS", copy both folders to it
 
 Options: -y do not ask; --force sync also overwrites files changed on the card; --card DIR use this folder as the
 card (no mounting); --fat 16|32 filesystem for format (default 32, checked on the unit 2026-12-02; 16 takes cards up to 2 GB, 32 up to 128 GB);
 --full compare whole files (slow: every byte of the card is read).
 
 The card holds .mycard.json (whole-file SHA-256) and .mycard-quick.json: what was last copied to it. With them, sync
-can tell a file you changed in MyCard/ (copy it) from a file the unit changed on the card (leave it, and say so).
+can tell a file you changed on the PC (copy it) from a file the unit changed on the card (leave it, and say so).
 launcher.cfg, the launcher's own memory, is copied only when the card has none (a name differing in case is
 renamed, the card's contents kept).
 
@@ -23,7 +27,8 @@ format needs root: it uses sudo, with the password from $SUDO_PASS if set.
 """
 import argparse, hashlib, json, os, shutil, subprocess, sys
 
-SOURCE = os.path.join(os.getcwd(), "MyCard")        # the MyCard/ of the folder it is run from
+# of the folder it is run from; the first wins
+SOURCES = [os.path.join(os.getcwd(), name) for name in ("MyCard", "RomCard")]
 LABEL = "VARIOS"
 MANIFEST = ".mycard.json"
 KEEP_ON_CARD = {"launcher.cfg"}
@@ -78,10 +83,21 @@ def value(path, rel, quick):
     return f"s:{size}" if k == "s" else f"q:{sample(path, size)}" if k == "q" else f"f:{sha(path)}"
 
 
-def scan(top, quick=False):
-    """{casefolded relative path: (real relative path, entry)}"""
+def local(rel):
+    """where rel is, or belongs, in SOURCES"""
+    part = rel
+    while part:
+        for top in SOURCES:
+            if os.path.exists(os.path.join(top, part)):
+                return os.path.join(top, rel)
+        part = os.path.dirname(part)
+    return os.path.join(SOURCES[0], rel)
+
+
+def scan(*tops, quick=False):
+    """{casefolded relative path: (real relative path, entry)}; of several folders, the first wins"""
     out = {}
-    for folder, dirs, files in os.walk(top):
+    for top, (folder, dirs, files) in ((t, step) for t in reversed(tops) for step in os.walk(t)):
         dirs[:] = [d for d in dirs if d.lower() not in IGNORE and not d.startswith(".Trash")]
         for name in files:
             if name.lower() in IGNORE:
@@ -119,7 +135,7 @@ def last_of(card_dir, card, quick):
     return last
 
 
-def save_records(card_dir, keep, recorded, deleted, local_dir, local, quick):
+def save_records(card_dir, keep, recorded, deleted, mine, quick):
     """both records: entries kept (keys still on either side), minus deleted, plus recorded keys made from the local
     copy (the same file as the card's, so the card is not read again)"""
     for q, name in ((False, MANIFEST), (True, QUICK)):
@@ -127,9 +143,9 @@ def save_records(card_dir, keep, recorded, deleted, local_dir, local, quick):
         for k in deleted:
             done.pop(k, None)
         for k in recorded:
-            if k in local:
-                rel = local[k][0]
-                done[k] = local[k][1] if q == quick else value(os.path.join(local_dir, rel), rel, q)
+            if k in mine:
+                rel = mine[k][0]
+                done[k] = mine[k][1] if q == quick else value(local(rel), rel, q)
         save_manifest(card_dir, done, name)
 
 
@@ -144,7 +160,7 @@ def plan_sync(mine, card, last, force):
             if c is None:
                 actions.append(("add", key))
             elif key in mine and mine[key][0] != card[key][0]:
-                actions.append(("recase", key))     # the card's own copy, under MyCard's name
+                actions.append(("recase", key))     # the card's own copy, under the PC's name
         elif m == c:
             if mine[key][0] != card[key][0]:
                 actions.append(("rename", key))
@@ -172,7 +188,7 @@ def plan_pull(mine, card, last):
         m = mine.get(key, (None, None))[1]
         c = card.get(key, (None, None))[1]
         if key in KEEP_ON_CARD or m == c or c == last.get(key):
-            continue                    # same, or only MyCard changed: that is for sync
+            continue                    # same, or only the PC changed: that is for sync
         actions.append(("delete" if c is None else "add" if m is None else "update", key))
     return actions
 
@@ -189,33 +205,34 @@ def ask(question, yes):
         sys.exit("nothing changed")
 
 
-def apply(actions, source, target, src_dir, dst_dir):
+def apply(actions, source, target, src_path, dst_path):
     for verb, key in sorted(actions, key=lambda a: a[0] != "delete"):      # free space first
         if verb == "delete":
-            path = os.path.join(dst_dir, target[key][0])
-            os.remove(path)
-            folder = os.path.dirname(path)
-            while folder != dst_dir and not os.listdir(folder):
-                os.rmdir(folder)
-                folder = os.path.dirname(folder)
+            old = target[key][0]
+            while os.path.exists(path := dst_path(old)):                   # a copy in each folder goes too
+                os.remove(path)
+                top, folder = os.path.normpath(path[:-len(old)]), os.path.dirname(path)
+                while folder != top and not os.listdir(folder):
+                    os.rmdir(folder)
+                    folder = os.path.dirname(folder)
             continue
         rel = source[key][0]
-        dst = os.path.join(dst_dir, rel)
+        dst = dst_path(rel)
         if verb == "recase":                                                # keep the card's contents
             tmp = dst + ".recase"
-            os.rename(os.path.join(dst_dir, target[key][0]), tmp)
+            os.rename(dst_path(target[key][0]), tmp)
             os.rename(tmp, dst)
             continue
         if key in target and target[key][0] != rel:                        # FAT ignores case
-            os.remove(os.path.join(dst_dir, target[key][0]))
+            os.remove(dst_path(target[key][0]))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copyfile(os.path.join(src_dir, rel), dst)
-        if sha(dst) != sha(os.path.join(src_dir, rel)):
+        shutil.copyfile(src_path(rel), dst)
+        if sha(dst) != sha(src_path(rel)):
             sys.exit(f"verify failed: {rel}")
 
 
 def sync(card_dir, yes, force, dry=False, quick=True):
-    mine, card = scan(SOURCE, quick), scan(card_dir, quick)
+    mine, card = scan(*SOURCES, quick=quick), scan(card_dir, quick=quick)
     last = last_of(card_dir, card, quick)
     actions, notes = plan_sync(mine, card, last, force)
     names = lambda k: (mine.get(k) or card[k])[0]
@@ -226,16 +243,16 @@ def sync(card_dir, yes, force, dry=False, quick=True):
         return
     if actions:
         ask("apply to the card?", yes)
-        apply(actions, mine, card, SOURCE, card_dir)
+        apply(actions, mine, card, local, lambda rel: os.path.join(card_dir, rel))
     # remember what the card now got from us; files left alone keep their old entry
     deleted = {key for verb, key in actions if verb == "delete"}
     recorded = {key for verb, key in actions if verb != "delete"}
     recorded |= {k for k in mine if k in card and mine[k][1] == card[k][1]}
-    save_records(card_dir, set(mine) | set(card), recorded, deleted, SOURCE, mine, quick)
+    save_records(card_dir, set(mine) | set(card), recorded, deleted, mine, quick)
 
 
 def pull(card_dir, yes, quick=True):
-    mine, card = scan(SOURCE, quick), scan(card_dir, quick)
+    mine, card = scan(*SOURCES, quick=quick), scan(card_dir, quick=quick)
     if not load_manifest(card_dir) and not load_manifest(card_dir, QUICK):
         sys.exit(f"the card has no {MANIFEST}: run sync once first")
     last = last_of(card_dir, card, quick)
@@ -243,12 +260,12 @@ def pull(card_dir, yes, quick=True):
     show("pull", actions, lambda k: (card.get(k) or mine[k])[0])
     if not actions:
         return
-    ask("apply to MyCard/?", yes)
-    apply(actions, card, mine, card_dir, SOURCE)
+    ask("apply to MyCard/ and RomCard/?", yes)
+    apply(actions, card, mine, lambda rel: os.path.join(card_dir, rel), local)
     deleted = {key for verb, key in actions if verb == "delete"}
-    pulled = {key: card[key] for verb, key in actions if verb != "delete"}      # now also in MyCard/, same file
+    pulled = {key: card[key] for verb, key in actions if verb != "delete"}      # now also on the PC, same file
     keep = set(load_manifest(card_dir)) | set(load_manifest(card_dir, QUICK))
-    save_records(card_dir, keep, set(pulled), deleted, SOURCE, pulled, quick)
+    save_records(card_dir, keep, set(pulled), deleted, pulled, quick)
 
 
 # ---------- the real card ----------
@@ -320,9 +337,9 @@ def check_format_target(disks, device, fat):
 def format_card(device, yes, fat):
     device = os.path.realpath(device)
     disk = check_format_target(block_devices(), device, fat)
-    need = sum(os.path.getsize(os.path.join(f, n)) for f, _, names in os.walk(SOURCE) for n in names)
+    need = sum(os.path.getsize(os.path.join(f, n)) for top in SOURCES for f, _, names in os.walk(top) for n in names)
     if need > disk["size"] * 0.97:
-        sys.exit(f"MyCard/ ({need >> 20} MB) does not fit on {device} ({disk['size'] >> 20} MB)")
+        sys.exit(f"MyCard/ and RomCard/ ({need >> 20} MB) do not fit on {device} ({disk['size'] >> 20} MB)")
     labels = ", ".join(d["label"] for d in flat([disk]) if d["label"]) or "no label"
     print(f"ERASE {device}: {disk['size'] >> 20} MB, {labels}. It becomes FAT{fat}. Everything on it is lost.")
     if not yes and input(f"type {device} to go on: ").strip() != device:
@@ -347,9 +364,9 @@ def main():
     ap.add_argument("--fat", type=int, choices=sorted(MAX_BYTES), default=32)
     ap.add_argument("--full", action="store_true")
     a = ap.parse_args()
-    if not os.path.isdir(SOURCE):
+    if not os.path.isdir(SOURCES[0]):
         ap.error("no MyCard/ folder in %s (run it from the folder that holds MyCard/)" % os.getcwd())
-    if not os.listdir(SOURCE):
+    if not os.listdir(SOURCES[0]):
         sys.exit("MyCard/ is empty")             # never mirror an empty folder onto a card
     if a.command == "format":
         if not a.device:
