@@ -293,7 +293,7 @@ bool Board::run(uint64_t cycles)
             const uint32_t code = cpu_.faultCode, at = cpu_.pc, address = cpu_.faultAddress;
             cpu_.fault = nullptr;
             if (code == 0x180 || !std::strcmp(what, "fetch outside SDRAM")) {
-                char text[160];
+                char text[400];
                 std::snprintf(text, sizeof text, "%s at pc %08X (%08X); the exception before: %s", what, at, address, lastException_);
                 if (code == 0x180 && std::strncmp(what, "fetch", 5) != 0) takeException(code);
                 else fail(text);

@@ -583,7 +583,6 @@ Block *Impl::translate(uint32_t startPc, unsigned startMode)
         const unsigned n = (op >> 8) & 15, m = (op >> 4) & 15, d4 = op & 15, imm = op & 255;
         const int32_t simm = (int32_t)(int8_t)imm;
         auto fb = [&] { fallback(op, at, ku); };
-        auto rmw = [&](auto fn) { a.mov(X::eax, R(n)); fn(); a.mov(W(n), X::eax); };
         switch (op >> 12) {
         case 0x0:
             switch (op & 15) {

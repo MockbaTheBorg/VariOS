@@ -9,7 +9,7 @@ CARD   ?= ../MyCard
 NAME   := VPI-01 for VariOS.BIN
 CFLAGS := -m4-nofpu -ml -Os -ffreestanding -fno-pic -fno-pie -fno-builtin -fno-tree-loop-distribute-patterns \
           -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -Wextra
-LDFLAGS := -nostdlib -static -no-pie -T link.ld -Wl,--build-id=none
+LDFLAGS := -nostdlib -static -no-pie -T link.ld -Wl,--build-id=none -Wl,--no-warn-rwx-segments
 VBIN   := ../SDK/tools/vbin.py
 
 all: bins

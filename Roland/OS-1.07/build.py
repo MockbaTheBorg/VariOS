@@ -16,7 +16,7 @@ import vbin  # noqa: E402
 BASE, CODE, CODE_END, HEAP = 0x8C000000, 0x8CFB1000, 0x8CFB9000, 0x8CFB9000
 CROSS = os.environ.get("CROSS", "sh4-linux-gnu-")
 CFLAGS = ["-m4-nofpu", "-ml", "-Os", "-ffreestanding", "-fno-pic", "-fno-pie", "-fno-builtin", "-fno-asynchronous-unwind-tables",
-          "-Wall", "-Wextra", "-nostdlib", "-no-pie", "-Wl,--build-id=none"]
+          "-Wall", "-Wextra", "-nostdlib", "-no-pie", "-Wl,--build-id=none", "-Wl,--no-warn-rwx-segments"]
 POOL = [                                            # (literal, the OS's value, ours)
     (0x8C0311CC, 0x8C098700, "remote_usb0"),        # USB driver task: handler of cable 0 packets
     (0x8C0C49FC, 0x8C0406E6, "remote_wait"),        # panel task: wait for events

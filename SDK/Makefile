@@ -10,8 +10,8 @@ CROSS      ?= sh4-linux-gnu-
 CC         := $(CROSS)gcc
 CARD       ?= ../MyCard
 CFLAGS     := -m4-nofpu -ml -Os -ffreestanding -fno-pic -fno-pie -fno-builtin -fno-tree-loop-distribute-patterns \
-              -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -Wextra
-LDFLAGS    := -nostdlib -static -no-pie -T link.ld -Wl,--build-id=none
+              -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -Wextra -Wno-missing-field-initializers
+LDFLAGS    := -nostdlib -static -no-pie -T link.ld -Wl,--build-id=none -Wl,--no-warn-rwx-segments
 
 SYNTHS     := modphys modcz modmoog modarp modjv80 moddx7 modsf2 modwave modm1 modws modvs modtrex usbaudio proxy
 APP_modphys := Mod-Phys
