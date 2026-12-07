@@ -8,12 +8,12 @@
         --plus1-out "RomCard/ROM/M1/INT PLUS1.bin" --card-out "RomCard/SYX/M1/INT PLUS1.syx"
     unzip -p FOLDER/M1_Preload.zip M1preld.syx > "RomCard/SYX/M1/MPC-00P M1 Presets.syx"
 
-**The card libraries of Korg's M1 software** (optional). `FOLDER` holds:
+**The card libraries of Korg's M1 software** (optional). It needs two files of the software: its engine, `M1.dll`
+(`cf64/KORG/Collection/M1.dll` in the installer), and its `m1ex.dat`.
 
-- `data/m1ex_dec.bin`: the software's `m1ex.dat`, decrypted ([korg](../korg/README.md));
-- `data/engine/M1.dll`: the software's engine;
-- `data/cards/PROG_401_all.bin`, `COMB_400_all.bin`, `DRUM_402_all.bin`: its program, combination and drum banks,
-  taken from the engine's resources. No tool here extracts them yet.
+    Tools/rom/modm1/m1banks.py /path/to/M1.dll FOLDER     # takes the banks out of the engine
+
+Decrypt `m1ex.dat` to `FOLDER/data/m1ex_dec.bin` ([korg](../korg/README.md)), then:
 
     cd FOLDER && python3 PROJECT/Tools/rom/modm1/m1cards.py --research . \
         -o PROJECT/RomCard/SYX/M1 --rom-out PROJECT/RomCard/ROM/M1
