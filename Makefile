@@ -1,5 +1,5 @@
 # Top-level build: one target per component, each built from its subfolder.
-COMPONENTS := GUI Vemu Synths
+COMPONENTS := GUI Vemu Synths Launcher Roland
 
 .DEFAULT_GOAL := all
 all: $(COMPONENTS)

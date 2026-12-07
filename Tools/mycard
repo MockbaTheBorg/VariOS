@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""Keep the VariOS PC card in step with MyCard/.
+
+  mycard status           show what sync would do
+  mycard sync             MyCard/ -> card
+  mycard pull             card -> MyCard/ (patches and banks saved on the unit)
+  mycard format /dev/sdX  ERASE the card, make it FAT32 "VARIOS", copy MyCard/ to it
+
+Options: -y do not ask; --force sync also overwrites files changed on the card; --card DIR use this folder as the
+card (no mounting); --fat 16|32 filesystem for format (default 32, checked on the unit 2026-12-02; 16 takes cards up to 2 GB, 32 up to 128 GB);
+--full compare whole files (slow: every byte of the card is read).
+
+The card holds .mycard.json (whole-file SHA-256) and .mycard-quick.json: what was last copied to it. With them, sync
+can tell a file you changed in MyCard/ (copy it) from a file the unit changed on the card (leave it, and say so).
+launcher.cfg, the launcher's own memory, is copied only when the card has none (a name differing in case is
+renamed, the card's contents kept).
+
+Quick (the default), as the PC program's card sync over USB: files nothing on the unit changes are compared by size
+(Roland's programs, card images, samples, SysEx, SoundFonts), our programs by their size and first and last 64 KB,
+what the synths save into (patches, banks, projects, settings) and every file up to 128 KB by a whole hash. Both
+records are kept, so either way (and the PC program) can be used next.
+format needs root: it uses sudo, with the password from $SUDO_PASS if set.
+"""
+import argparse, hashlib, json, os, shutil, subprocess, sys
+
+SOURCE = os.path.join(os.getcwd(), "MyCard")        # the MyCard/ of the folder it is run from
+LABEL = "VARIOS"
+MANIFEST = ".mycard.json"
+KEEP_ON_CARD = {"launcher.cfg"}
+IGNORE = {MANIFEST, ".mycard-quick.json", "system volume information", ".trashes", ".spotlight-v100", ".fseventsd"}
+# by FAT type. FAT16 ends at 2 GB; the FAT32 limit only guards against erasing a big USB disk
+MAX_BYTES = {16: 2 * 1024 ** 3, 32: 128 * 1000 ** 3}
+
+
+QUICK = ".mycard-quick.json"
+SAMPLE = 65536
+# what a quick compare reads of a file (as gui/lib/vs_sync.c kind_of)
+WHOLE_EXT = (".p10", ".s10", ".bnk", ".ini", ".json", ".cfg", ".prj", ".vc2")
+SIZE_EXT = (".bin", ".syx", ".wav", ".sf2", ".sfz", ".mj", ".aif", ".aiff")
+ROLAND_APPS = {"vc-1.app", "vc-2.app", "varios-8.app", "varios-303.app", "os-1.07.app"}
+
+
+def kind_of(rel, size):
+    """'f' whole hash, 's' size only, 'q' size and first and last 64 KB"""
+    low = rel.replace(os.sep, "/").lower()
+    base = low.rsplit("/", 1)[-1]
+    if size <= 2 * SAMPLE or base in ("user.syx", "vc-2 patch.bin") or any(e in low for e in WHOLE_EXT):
+        return "f"                      # small, or saved into by the synths (also inside "X.prj/")
+    if base.endswith(SIZE_EXT) or base in ROLAND_APPS:
+        return "s"
+    return "q"
+
+
+def sha(path):
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def sample(path, size):
+    """SHA-256 of the size (4 bytes, little endian) and the first and last 64 KB, as the unit's file service"""
+    h = hashlib.sha256(size.to_bytes(4, "little"))
+    with open(path, "rb") as f:
+        if size <= 2 * SAMPLE:
+            h.update(f.read())
+        else:
+            h.update(f.read(SAMPLE))
+            f.seek(size - SAMPLE)
+            h.update(f.read(SAMPLE))
+    return h.hexdigest()
+
+
+def value(path, rel, quick):
+    """a file's entry: the whole hash, or the quick one ("s:size", "q:sample", "f:whole")"""
+    size = os.path.getsize(path)
+    k = kind_of(rel, size)
+    if not quick and k != "s":          # a full compare still never reads what the synths do not change
+        return sha(path)
+    return f"s:{size}" if k == "s" else f"q:{sample(path, size)}" if k == "q" else f"f:{sha(path)}"
+
+
+def scan(top, quick=False):
+    """{casefolded relative path: (real relative path, entry)}"""
+    out = {}
+    for folder, dirs, files in os.walk(top):
+        dirs[:] = [d for d in dirs if d.lower() not in IGNORE and not d.startswith(".Trash")]
+        for name in files:
+            if name.lower() in IGNORE:
+                continue
+            path = os.path.join(folder, name)
+            rel = os.path.relpath(path, top)
+            out[rel.casefold()] = (rel, value(path, rel, quick))
+    return out
+
+
+def load_manifest(card, name=MANIFEST):
+    try:
+        with open(os.path.join(card, name)) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_manifest(card, manifest, name=MANIFEST):
+    with open(os.path.join(card, name), "w") as f:
+        json.dump(manifest, f, indent=0, sort_keys=True)
+
+
+def last_of(card_dir, card, quick):
+    """what the card got last time, in the form compared. Quick without a quick record yet (the last sync was a full
+    one): files kept whole come from the whole record; files the unit never changes are taken as recorded"""
+    full = load_manifest(card_dir)
+    if not quick:
+        return full
+    last = load_manifest(card_dir, QUICK)
+    for key, (rel, v) in card.items():
+        if key in last or key not in full:
+            continue
+        last[key] = "f:" + full[key] if v.startswith("f:") else v
+    return last
+
+
+def save_records(card_dir, keep, recorded, deleted, local_dir, local, quick):
+    """both records: entries kept (keys still on either side), minus deleted, plus recorded keys made from the local
+    copy (the same file as the card's, so the card is not read again)"""
+    for q, name in ((False, MANIFEST), (True, QUICK)):
+        done = {k: v for k, v in load_manifest(card_dir, name).items() if k in keep}
+        for k in deleted:
+            done.pop(k, None)
+        for k in recorded:
+            if k in local:
+                rel = local[k][0]
+                done[k] = local[k][1] if q == quick else value(os.path.join(local_dir, rel), rel, q)
+        save_manifest(card_dir, done, name)
+
+
+def plan_sync(mine, card, last, force):
+    """-> (actions [(verb, key)], notes [(text, key)])"""
+    actions, notes = [], []
+    for key in sorted(set(mine) | set(card)):
+        m = mine.get(key, (None, None))[1]
+        c = card.get(key, (None, None))[1]
+        was = last.get(key)
+        if key in KEEP_ON_CARD:
+            if c is None:
+                actions.append(("add", key))
+            elif key in mine and mine[key][0] != card[key][0]:
+                actions.append(("recase", key))     # the card's own copy, under MyCard's name
+        elif m == c:
+            if mine[key][0] != card[key][0]:
+                actions.append(("rename", key))
+        elif c is None:
+            if was is None or force:
+                actions.append(("add", key))
+            else:
+                notes.append(("deleted on the card, not copied back", key))
+        elif m is None:
+            if c == was:
+                actions.append(("delete", key))
+            else:
+                notes.append(("only on the card (made or changed on the unit), kept", key))
+        elif c == was or force:
+            actions.append(("update", key))
+        else:
+            notes.append(("changed on the card, kept" if m == was else "differs on both sides, card kept", key))
+    return actions, notes
+
+
+def plan_pull(mine, card, last):
+    """What the card changed since the last copy."""
+    actions = []
+    for key in sorted(set(mine) | set(card)):
+        m = mine.get(key, (None, None))[1]
+        c = card.get(key, (None, None))[1]
+        if key in KEEP_ON_CARD or m == c or c == last.get(key):
+            continue                    # same, or only MyCard changed: that is for sync
+        actions.append(("delete" if c is None else "add" if m is None else "update", key))
+    return actions
+
+
+def show(title, actions, names):
+    for verb, key in actions:
+        print(f"  {verb:7} {names(key)}")
+    if not actions:
+        print(f"  {title}: nothing to do")
+
+
+def ask(question, yes):
+    if not yes and input(f"{question} [y/N] ").strip().lower() != "y":
+        sys.exit("nothing changed")
+
+
+def apply(actions, source, target, src_dir, dst_dir):
+    for verb, key in sorted(actions, key=lambda a: a[0] != "delete"):      # free space first
+        if verb == "delete":
+            path = os.path.join(dst_dir, target[key][0])
+            os.remove(path)
+            folder = os.path.dirname(path)
+            while folder != dst_dir and not os.listdir(folder):
+                os.rmdir(folder)
+                folder = os.path.dirname(folder)
+            continue
+        rel = source[key][0]
+        dst = os.path.join(dst_dir, rel)
+        if verb == "recase":                                                # keep the card's contents
+            tmp = dst + ".recase"
+            os.rename(os.path.join(dst_dir, target[key][0]), tmp)
+            os.rename(tmp, dst)
+            continue
+        if key in target and target[key][0] != rel:                        # FAT ignores case
+            os.remove(os.path.join(dst_dir, target[key][0]))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(os.path.join(src_dir, rel), dst)
+        if sha(dst) != sha(os.path.join(src_dir, rel)):
+            sys.exit(f"verify failed: {rel}")
+
+
+def sync(card_dir, yes, force, dry=False, quick=True):
+    mine, card = scan(SOURCE, quick), scan(card_dir, quick)
+    last = last_of(card_dir, card, quick)
+    actions, notes = plan_sync(mine, card, last, force)
+    names = lambda k: (mine.get(k) or card[k])[0]
+    show("sync", actions, names)
+    for text, key in notes:
+        print(f"  note    {names(key)}: {text}")
+    if dry:
+        return
+    if actions:
+        ask("apply to the card?", yes)
+        apply(actions, mine, card, SOURCE, card_dir)
+    # remember what the card now got from us; files left alone keep their old entry
+    deleted = {key for verb, key in actions if verb == "delete"}
+    recorded = {key for verb, key in actions if verb != "delete"}
+    recorded |= {k for k in mine if k in card and mine[k][1] == card[k][1]}
+    save_records(card_dir, set(mine) | set(card), recorded, deleted, SOURCE, mine, quick)
+
+
+def pull(card_dir, yes, quick=True):
+    mine, card = scan(SOURCE, quick), scan(card_dir, quick)
+    if not load_manifest(card_dir) and not load_manifest(card_dir, QUICK):
+        sys.exit(f"the card has no {MANIFEST}: run sync once first")
+    last = last_of(card_dir, card, quick)
+    actions = plan_pull(mine, card, last)
+    show("pull", actions, lambda k: (card.get(k) or mine[k])[0])
+    if not actions:
+        return
+    ask("apply to MyCard/?", yes)
+    apply(actions, card, mine, card_dir, SOURCE)
+    deleted = {key for verb, key in actions if verb == "delete"}
+    pulled = {key: card[key] for verb, key in actions if verb != "delete"}      # now also in MyCard/, same file
+    keep = set(load_manifest(card_dir)) | set(load_manifest(card_dir, QUICK))
+    save_records(card_dir, keep, set(pulled), deleted, SOURCE, pulled, quick)
+
+
+# ---------- the real card ----------
+
+def run(*args, **kw):
+    try:
+        return subprocess.run(args, check=True, capture_output=True, text=True, **kw).stdout
+    except subprocess.CalledProcessError as e:
+        hint = "\n(close file manager windows and shells that are open on the card)" if "busy" in e.stderr else ""
+        sys.exit(f"{' '.join(args)} failed: {e.stderr.strip()}{hint}")
+
+
+def block_devices():
+    # NAME must be listed: without it lsblk gives a flat list and a disk's partitions are not its "children"
+    return json.loads(run("lsblk", "-J", "-b", "-o", "NAME,PATH,LABEL,TYPE,SIZE,RM,TRAN,MOUNTPOINT"))["blockdevices"]
+
+
+def flat(devices):
+    for d in devices:
+        yield d
+        yield from flat(d.get("children", []))
+
+
+def find_card():
+    found = [d for d in flat(block_devices()) if d["label"] == LABEL]
+    if len(found) != 1:
+        sys.exit(f"need exactly one volume labelled {LABEL}, found {len(found)}")
+    return found[0]["path"]
+
+
+def mount(device):
+    where = subprocess.run(["findmnt", "-S", device, "-no", "TARGET"], capture_output=True, text=True).stdout.strip()
+    if not where:
+        run("udisksctl", "mount", "-b", device)
+        where = run("findmnt", "-S", device, "-no", "TARGET").strip()
+    return where
+
+
+def unmount(device):
+    os.sync()
+    run("udisksctl", "unmount", "-b", device)
+    print("card unmounted")
+
+
+def root(*command):
+    password = os.environ.get("SUDO_PASS")
+    if password:
+        subprocess.run(["sudo", "-S", "-p", "", *command], input=password + "\n", text=True, check=True)
+    else:
+        subprocess.run(["sudo", *command], check=True)
+
+
+def check_format_target(disks, device, fat):
+    """The whole removable USB disk `device`, or exit. Returns its entry."""
+    disk = next((d for d in disks if d["path"] == device), None)
+    if not disk or disk["type"] != "disk":
+        sys.exit(f"{device} is not a whole disk (give /dev/sdX, not a partition)")
+    if not disk["rm"] or disk["tran"] != "usb":
+        sys.exit(f"{device} is not a removable USB device: refusing")
+    if not 0 < disk["size"] <= MAX_BYTES[fat]:
+        sys.exit(f"{device} has {disk['size']} bytes: FAT{fat} takes at most {MAX_BYTES[fat]}")
+    for d in flat([disk]):
+        mp = d.get("mountpoint")
+        if mp and not mp.startswith(("/media/", "/run/media/", "/mnt/")):
+            sys.exit(f"{d['path']} is mounted at {mp}: refusing")
+    return disk
+
+
+def format_card(device, yes, fat):
+    device = os.path.realpath(device)
+    disk = check_format_target(block_devices(), device, fat)
+    need = sum(os.path.getsize(os.path.join(f, n)) for f, _, names in os.walk(SOURCE) for n in names)
+    if need > disk["size"] * 0.97:
+        sys.exit(f"MyCard/ ({need >> 20} MB) does not fit on {device} ({disk['size'] >> 20} MB)")
+    labels = ", ".join(d["label"] for d in flat([disk]) if d["label"]) or "no label"
+    print(f"ERASE {device}: {disk['size'] >> 20} MB, {labels}. It becomes FAT{fat}. Everything on it is lost.")
+    if not yes and input(f"type {device} to go on: ").strip() != device:
+        sys.exit("nothing changed")
+    for d in flat([disk]):
+        if d.get("mountpoint"):
+            run("udisksctl", "unmount", "-b", d["path"])
+    root("mkfs.vfat", "-I", "-F", str(fat), "-n", LABEL, device)         # -I: no partition table, as the card has now
+    run("udevadm", "settle")
+    where = mount(device)
+    sync(where, True, False)
+    unmount(device)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["status", "sync", "pull", "format"])
+    ap.add_argument("device", nargs="?")
+    ap.add_argument("-y", "--yes", action="store_true")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--card")
+    ap.add_argument("--fat", type=int, choices=sorted(MAX_BYTES), default=32)
+    ap.add_argument("--full", action="store_true")
+    a = ap.parse_args()
+    if not os.path.isdir(SOURCE):
+        ap.error("no MyCard/ folder in %s (run it from the folder that holds MyCard/)" % os.getcwd())
+    if not os.listdir(SOURCE):
+        sys.exit("MyCard/ is empty")             # never mirror an empty folder onto a card
+    if a.command == "format":
+        if not a.device:
+            sys.exit("which device? see: lsblk -o PATH,LABEL,SIZE,RM,TRAN")
+        format_card(a.device, a.yes, a.fat)
+        return
+    device = None if a.card else find_card()
+    where = a.card or mount(device)
+    if a.command == "status":
+        sync(where, True, a.force, dry=True, quick=not a.full)
+    elif a.command == "sync":
+        sync(where, a.yes, a.force, quick=not a.full)
+    else:
+        pull(where, a.yes, quick=not a.full)
+    if device:
+        unmount(device)
+
+
+if __name__ == "__main__":
+    main()
