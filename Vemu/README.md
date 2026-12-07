@@ -1,43 +1,52 @@
 # Vemu: the VariOS on the PC
 
-Runs our synths on the PC as they run on the unit: the **SH-4 binary that goes onto the card**, built from the
-unchanged sources, on an emulated CPU, with the VariOS front panel, a MIDI port for the PC program (`../gui/`),
-the PC card as a folder, and the effects chip running Roland's own effect programs.
+Runs the VariOS on the PC: the emulated hardware boots from your unit's own flash dump and a card image, and runs the
+**SH-4 binaries that go onto the card**, with the front panel, a MIDI port for the PC program (`../GUI/`) and the
+effects chip running Roland's own effect programs.
 
 Nothing here has been compared with the unit side by side yet. What is checked, and how, is in "Accuracy".
 
 ## Quick start
 
-Needs: `g++`, `make`, `gcc-sh4-linux-gnu`, and the development packages of ALSA, GTK 4 and zlib.
+Needs: `g++`, `make`, and the development packages of ALSA, GTK 4 and zlib. The first build fetches the third-party
+code (`../Tools/fetch-deps`).
 
-    make -j8                 # build/vemu (make pgo: a somewhat faster build)
+    make -j8                 # build/vemu
+    ../Tools/setup-varios    # once: your unit's dumps into ~/.varios (../Tools/dumper/README.md)
+    ../Tools/newcard         # the card image, from ../ModCard and ../RomCard
     build/vemu run           # the unit, switched off: click keys to hold at power-on, then POWER
     build/vemu run --on      # the same, already on (scripts)
-    make -C ../gui run       # the PC program, in another terminal
+    make -C ../GUI run       # the PC program, in another terminal
 
-`run` without a synth is the unit itself: the emulated hardware (`src/board/`) resets at 0xA0000000 and boots from its
-NOR chip, `state/roland/nor.bin`, with the card image `state/roland/card.img`, `nand.img` and `eeprom.bin` beside it
-(`python3 tools/mkcard.py ../ModCard state/roland/card.img` makes a card image). It starts off, as a unit with its power
-switch off: the window marks the keys you click, POWER switches on with them held (special start-up modes); terminal:
-`power [keys]`. `render OUT.wav` and `board` always start on; use `--hold KEYS` for the key combination.
+`run` is the unit itself: the emulated hardware (`src/board/`) resets at 0xA0000000 and boots from its NOR chip. It
+starts off, as a unit with its power switch off: the window marks the keys you click, POWER switches on with them held
+(special start-up modes); terminal: `power [keys]`. `render OUT.wav` and `board` always start on; use `--hold KEYS` for
+the key combination.
 
-To run one of our own synths directly, without the real boot code (the HLE machine, `src/machine.cpp`):
+`run FILE.elf` starts one program directly, without the real boot code (the HLE machine, `src/machine.cpp`). It needs
+an instrument built for that machine; this repository does not build any.
 
-    make synths              # build/synths/<name>/instrument.elf for every synth
-    build/vemu run modcz
+## Your files: `~/.varios`
+
+`VARIOS_HOME` replaces the folder. The PC program and the card tools use it too.
+
+| File | What | Made by |
+|---|---|---|
+| `card.img` | the PC card | `Tools/newcard`; Vemu writes into it as the unit writes its card |
+| `nor.bin`, `nand.img` | the unit's flash chips | `Tools/setup-varios`; Vemu writes into them |
+| `eeprom.bin` | the unit's settings memory | Vemu |
+| `dumps/` | your dumps; `dumps/flash/` is the internal drive's files | `Tools/setup-varios` |
+| `vpd01.bin` | VariOS-8 1.20, unpacked (`run FILE.elf`) | `Tools/setup-varios` |
+| `vemu.ini` | Vemu's settings | Vemu |
+| `state/<name>/` | what `run FILE.elf` changed on the internal flash | Vemu |
 
 ## The card
 
-**A synth's `run` writes into the card folder, as the unit writes its card**: saved patches and banks land in `../ModCard`. `./mycard sync` then treats them like files edited on the PC. Switch on "Keep card
-unchanged" (Settings tab, or `--protect-card`) to send changes to `state/<name>/card` instead. Renders and tests
-never write to the card.
+What the emulated unit saves stays in `card.img`; `Tools/newcard` keeps it when it updates the image. A program holds
+the image locked while it runs, so quit Vemu before using the card tools on it.
 
-| Unit | PC | Written to |
-|---|---|---|
-| `B:` PC card | `../ModCard` (Settings, or `--card DIR`) | the same folder; protected: `state/<name>/card` |
-| `A:` internal flash | `../dumps/varioflash/files`, never modified | `state/<name>/flash` |
-
-`<name>` is `unit` for a card boot, the synth's name for a direct start. Renders use `build/render-state/`.
+With `run FILE.elf`, "Keep card unchanged" (Settings tab, or `--protect-card`) drops the changes at the end, and
+`--card DIR` uses a folder instead of an image. Renders never change the card.
 
 ## The window
 
@@ -48,9 +57,9 @@ remote protocol instead; each side shows what the other changes.
 
 Below: the Panel / Settings pages, power cycle, output volume, and the CPU load the synth would have on the unit.
 
-**Settings**: card folder, keep card unchanged, card read speed, audio output, audio buffer, effects, MIDI port name,
-cycles per instruction. "Apply and power cycle" saves them to `state/settings.ini`. Command line options override
-them. With `--state DIR` the saved settings are ignored and the card is protected (the tests run so).
+**Settings**: card image, keep card unchanged, card read speed, audio output, audio buffer, effects, MIDI port name,
+cycles per instruction. "Apply and power cycle" saves them to `~/.varios/vemu.ini`. Command line options override
+them. With `--state DIR` the saved settings are ignored and the card is protected.
 
 The MIDI port exists while a synth runs, as the unit's USB does: the boot code has none, and after a power cycle it is
 back after 1.5 seconds, long enough for the PC program to notice and reconnect.
@@ -64,26 +73,10 @@ The terminal also takes commands (`--no-window` for the terminal alone): `menu e
 
 ## Offline rendering
 
-    printf '10 90 60 100\n1378 80 60 0\n' | build/vemu render modcz out.wav
+    printf '10 90 60 100\n1378 80 60 0\n' | build/vemu render program.elf out.wav
 
 Events are `<block> <MIDI / sx / panel / key / poke / peek>` lines (1378 blocks = 1 s); `build/vemu --help` lists
-them and the options. Renders are reproducible, so two builds of a synth can be compared sample by sample.
-`poke` and `peek` take symbol names of the synth.
-
-## What it needs from the research folder
-
-Vemu's own code is all in this folder. From outside it reads (and writes only the card, above):
-
-| Path | For |
-|---|---|
-| `../instruments/`, `../sdk/` | the synths (built from here, output in `build/`); `sdk/remote_proto.h` |
-| `../re/vpd01.bin` | VariOS-8 1.20, required |
-| `../dumps/sysdump/RAM.BIN` | effects: state of a running VariOS-8. Without it the sound is dry |
-| `../ModCard`, `../dumps/varioflash/files` | card and flash contents |
-| `../gui/` | tests only |
-
-These hold Roland code and unit data. Keep them private; `state/` and `build/` may hold copies.
-`../ModCard` is the card folder of the synths; the unit uses a card image.
+them and the options. Renders are reproducible, so two builds can be compared sample by sample.
 
 ## How it works
 
@@ -93,7 +86,7 @@ These hold Roland code and unit data. Keep them private; `state/` and `build/` m
 | Memory map, firmware services, the unit's tasks and their scheduling | `src/machine.cpp` |
 | Unit start (board or synth) | `src/unit.cpp` |
 | Drives | `src/vfs.cpp` |
-| Effects chip host port | `src/esp4.cpp`, `third_party/esp`; `tools/espdis.py` disassembles chip programs, `tools/espasm.py` assembles ours (`docs/esp-programming.md`), `build/esp_lab` measures them |
+| Effects chip host port | `src/esp4.cpp`, `../third_party/esp` |
 | Real-time audio and MIDI | `src/runner.cpp` |
 | Window, terminal, settings | `src/window.cpp`, `src/live.cpp`, `src/settings.cpp`, `panel/` |
 
@@ -108,16 +101,15 @@ These hold Roland code and unit data. Keep them private; `state/` and `build/` m
 
 ## Accuracy
 
-| Subject | State | Check |
-|---|---|---|
-| CPU: integer, single and double FPU | same results as the PC for 10 test programs at 5 optimisation levels | `make test-cpu` |
-| Synth sound, dry | Mod-CZ, -D, -O within 1 LSB of the native PC build, -P too, -Y bit-exact (16-bit) | `make test-render` |
-| Panel, LCD, remote protocol | both directions agree | `make test-sync`, `make test-window` |
-| CPU load | 0.9 cycles per instruction; per-voice costs within 15 % of the figures measured on the unit (older Mod-CZ 0.5) | `make calibrate` |
-| Effects: reverb, chorus, 41 multi-effects | load their own firmware program and change the sound; **never compared with the unit** | `make test-fx` |
-| Effects chip memories: Roland's factory ESP4 check (PRAM, IRAM, GRAM, ERAM) and two variants | same results on the unit and in Vemu (2026-12-02); delay RAM 128 K words | `make esp-selftest`, `bare/espcheck.c` |
-| Effect programs fit the emulated instruction set | all 58 VariOS-8 images | `make test-images` |
-| Dry sound through the effects chip | within 1 LSB of the bypassed signal; the chip's absolute level is assumed | `docs/effects.md` |
+These checks were made with test programs that are not in this repository.
+
+| Subject | State |
+|---|---|
+| CPU: integer, single and double FPU | same results as the PC for 10 test programs at 5 optimisation levels |
+| Synth sound, dry (`run FILE.elf`) | within 1 LSB of the native PC build |
+| CPU load | 0.9 cycles per instruction; per-voice costs within 15 % of the figures measured on the unit |
+| Effects: reverb, chorus, 41 multi-effects | load their own firmware program and change the sound; **never compared with the unit** |
+| Effects chip memories: Roland's factory ESP4 check and two variants | same results on the unit and in Vemu (2026-12-02); delay RAM 128 K words |
 
 ## Known differences from the unit
 
@@ -128,16 +120,14 @@ These hold Roland code and unit data. Keep them private; `state/` and `build/` m
 - The Roland engine is silent and there is no Roland patch loaded, so an effect set to "Keep" stays off.
 - Not emulated: audio input, DIRECT and digital outputs, the DIN and "External" MIDI ports, USB drive mode, the
   flash loader, `A:` formatting.
-- The effects chip is emulated from its predecessor (see `docs/effects.md`).
-- `run SYNTH` runs only instruments built with `../sdk`. The unit's own firmware runs on the board (next section).
+- The effects chip is emulated from its predecessor.
+- `run FILE.elf` runs only instruments built for the HLE machine. The unit's own firmware runs on the board (next section).
 
 ## Roland's programs on the board
 
 `src/board/` emulates the unit's hardware (CPU peripherals, scheduler, LCD, panel processor, USB MIDI chip, PC card with
-ATA, effects chip, audio) so that Roland's own programs run unchanged. Details and findings: `docs/roland-emulation.md`;
-state and open items: `docs/HANDOFF-roland-board.md`.
+ATA, effects chip, audio) so that Roland's own programs run unchanged.
 
-    python3 tools/mkcard.py ../ModCard state/roland/card.img   # a FAT16 card image from the card folder
     build/vemu run [--card IMG.img] [--hold menu+exit]        # the unit, in the window (starts off; --on starts on)
     build/vemu render out.wav --hold menu+exit < events.txt   # headless, 1 s after the last event (--blocks N)
     build/vemu board --seconds 10 --fast --wav out.wav --events < events.txt    # the same, the diagnostic front end
@@ -164,8 +154,8 @@ copied in 2.2 s and read back identical.
 
 Audio input (board mode): `VEMU_INPUT_WAV=FILE` plays a 16-bit 44.1 kHz WAV, looped, into the analog input (chip slots
 0x11 / 0x13; `VEMU_INPUT_GAIN` scales it), and the input DMA channel then delivers the chip's slots 0x91 + 2k to the
-CPU (assumed layout). With it VC-2's vocoders speak (`../docs/re/re_dsp_usage.md`). `VEMU_ESPLOG=1` logs the chip's
-host transactions and register writes (`espreg`); `build/esp_lab log:FILE ...` replays such a transcript.
+CPU (assumed layout). With it VC-2's vocoders speak. `VEMU_ESPLOG=1` logs the chip's
+host transactions and register writes (`espreg`); 
 ## Speed
 
 The SH-4 code is translated to x86-64 blocks (`src/sh4jit.cpp`) and chained; the interpreter stays as the reference
@@ -178,22 +168,13 @@ a core). The status line counts "PC too slow" blocks and audio underruns. Use `-
 itself drops out.
 
 Board mode (the unit itself): bare synths execute `pref` to two magic addresses when idle or waiting, and Vemu skips
-the time (`docs/HANDOFF-optimization.md`); `tests/bench.py` runs the bare synths at about 20x real time with
-`--fast` and is the exactness gate for speed work (`--save/--check`).
+the time.
 
 Requests from the PC program are answered when they arrive, between two blocks (`Machine::midiNow()`), not at the next
 block: reading a synth takes about 0.05 s instead of 0.8 s. The run loop waits with `poll()` on the sound card and the
 sequencer port together.
 
-## Tests
-
-    make test        # CPU, effect images, renders, panel/PC sync, effects, window and reboot (need xvfb, xdotool)
-    make test-live   # real time with the sound card, silent
-    make calibrate   # load model
-    make esp-probe   # effects chip after start-up
-    make esp-route   # which chip input reaches which output
-
 ## License
 
-`third_party/esp` is GPL-3.0 (from gearmulator), so a distributed Vemu build is GPL-3.0. `third_party/asmjit` is
-zlib. `panel/` is copied from `../gui/ui`.
+`../third_party/esp` is GPL-3.0 (from gearmulator), so a distributed Vemu build is GPL-3.0. `../third_party/asmjit` is
+zlib. Both are fetched, not part of this repository. `panel/` is copied from `../GUI/ui`.

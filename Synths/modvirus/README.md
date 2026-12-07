@@ -7,10 +7,11 @@ engine, fitted to renders of the original (the Osirus plugin). No Access code an
 
 ## What it needs
 
-`B:\ROM\VIRUS\VIRUS.DAT`, made from your own Virus C ROM by `virusrom.py` (a research tool, not part of this
-repository; it needs numpy, g++ and the Osirus plugin). Put the file in `ModCard/ROM/VIRUS/`, then:
+`B:\ROM\VIRUS\VIRUS.DAT`, made from your own Virus C ROM ([Tools/rom/modvirus](../../Tools/rom/modvirus/README.md),
+into `RomCard/`). Then:
 
-    make -C ../../SDK modvirus                   # Mod-Virus.app into ModCard/
+    make -C ../../SDK modvirus              # Mod-Virus.app into ModCard/
+    ../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
 
 The file holds the factory patches and data measured from the original: **keep it private, never commit it**.
 

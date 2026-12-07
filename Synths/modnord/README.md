@@ -8,11 +8,11 @@ program.
 
 ## What it needs
 
-`B:\ROM\NORD\NORD.DAT`: your own factory sounds, made by `nordrom.py` (a research tool, not part of this repository;
-it reads them from the NodalRed2x patch manager). The engine needs no wave or ROM data. Put the file in
-`ModCard/ROM/NORD/`, then:
+`B:\ROM\NORD\NORD.DAT`: your own factory sounds ([Tools/rom/modnord](../../Tools/rom/modnord/README.md) makes it,
+into `RomCard/`). The engine needs no wave or ROM data. Then:
 
-    make -C ../../SDK modnord                    # Mod-Nord.app into ModCard/
+    make -C ../../SDK modnord               # Mod-Nord.app into ModCard/
+    ../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
 
 The file holds Clavia's factory sounds: **keep it private, never commit it**.
 

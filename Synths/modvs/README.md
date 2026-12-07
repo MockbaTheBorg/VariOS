@@ -6,8 +6,8 @@ two COSM processors in the patch's structure, 13 envelopes, 5 LFOs, the 8-slot m
 portamento and mono / legato, and the Time Trip pad. The effects are the VariOS's own MFX, chorus and reverb: these
 are the V-Synth's sets, so the patch's effects map 1:1 by type with their own parameters.
 
-Since 2026-12-04 it follows Roland's engine where that has been transcribed (internal use only, `TRANSCRIBE.md`). The waves and the factory patches are Roland data: they are made into card files
-from the V-Synth 2.00 update (`make rom`), kept private and not in this folder.
+Since 2026-12-04 it follows Roland's engine where that has been transcribed. The waves and the factory patches are Roland data: they are made into card files
+from the V-Synth 2.00 update ([Tools/rom/modvs](../../Tools/rom/modvs/README.md)), into `RomCard/`; keep them private.
 
 The V-Synth's VC-1 and VC-2 cards are not supported: the VariOS already plays those.
 
@@ -28,8 +28,8 @@ estimates.
     B:\VS\*.p00             user patches, V-Synth .p00 files (Save patch writes VSnnn.p00 here)
     B:\MODVS.cfg            settings (Save cfg)
 
-`make rom ORIGINALS=~/Research/V-Synth` writes `build/ROM/VS/`; copy it to `ModCard/ROM/VS/`. The RDAC wave decoder
-is ours (`tools/rdac.c`), checked bit for bit against Roland's on all 224 waves.
+The RDAC wave decoder is ours (`../../Tools/rom/modvs/rdac.c`), checked bit for bit against Roland's on all 224
+waves.
 
 ## Playing
 
@@ -43,7 +43,7 @@ is ours (`tools/rdac.c`), checked bit for bit against Roland's on all 224 waves.
 - Menu: Save patch (name, then `B:\VS\VSnnn.p00`), MIDI channel, Voices (1..24, default 8), Knob mode, Save cfg,
   Panic. MENU > MIDI also has the framework's Tempo and Tempo source: loading a patch writes its tempo there, saving a
   patch stores it. The arpeggiator, note-value times and tempo sync follow it, or the incoming MIDI clock. The effects pages are the
-  standard ones (`bare/sdk/fx.c`).
+  standard ones (`SDK/api/fx.c`).
 
 ## Voices and CPU
 
@@ -62,8 +62,6 @@ Vemu with 8 notes held (cycle counts are the emulator's, not the unit's):
 
 Costs per voice, per mille of a block: analog SAW 3, SQUARE 6, SINE 6, LA-SQUARE 15, SUPER-SAW 27, FBACK 12, X-MOD
 13; PCM plain 5, VariPhrase 24; COSM TVF 10, SBF 18, TB 17, F-SHIFT 33; envelopes, LFOs and matrix 10..13.
-`make -C ../../bare build/modvs.BIN` with `-DVS_PROFILE` and `bench.c` added (see `.tmp/vsbuild_prof.sh`) shows
-the per-stage ticks on the LCD and writes `B:\VSBENCH.TXT`. The release build has none of it.
 
 ## Estimates
 
@@ -88,21 +86,16 @@ a voice 30 s after release in the stress test (284 Sci-fi Sweep and others).
 
 ## Checks
 
-- `make test`: every factory patch renders under ASan (`build/render_san --all`), no load errors.
-- `build/render --pitch W`: plain-voice pitch by autocorrelation, within ±1 cent for analog and VariPhrase.
-- `python3 ../../bare/vemutest.py synths:modvs`: the board image in Vemu answers INFO, shows the patch on the LCD,
-  plays a note at the right pitch.
-- `make -C ../../gui test-modvs` (after `make rom`): the PC library against this code (lists, select, program
-  change, the large display, the pad controls, the arpeggio switch). `make -C ../../gui shot-modvs`: screenshots
-  against `make sim`.
-- `vsfields.h` is generated from the OS's own descriptor table (`make fields`); all 561 fields of all 512 patches
+- PC test: every factory patch renders under ASan, no load errors. Plain-voice pitch within ±1 cent for analog and
+  VariPhrase. In Vemu the patch shows on the LCD and a note plays at the right pitch.
+- `vsfields.h` is generated from the OS's own descriptor table (`../../Tools/rom/modvs/vsfields.py`); all 561 fields of all 512 patches
   decode within their limits.
 
 ## GUI
 
-`gui/looks/modvs.json`: Panel (the large display, the Time Trip pad, C1/C2, tone, tuning) and Effects. The large
-display is `gui/ui/vs_screen.c`, drawn like the V-Synth's PATCH PLAY screen from the protocol's SHOW reply
-(`bare/sdk/remote_proto.h`): twelve `key=value` lines (`name`, `bank`, `struct`, `osc1`, `osc2`, `mod`, `cosm1`,
+`GUI/looks/modvs.json`: Panel (the large display, the Time Trip pad, C1/C2, tone, tuning) and Effects. The large
+display is `GUI/ui/vs_screen.c`, drawn like the V-Synth's PATCH PLAY screen from the protocol's SHOW reply
+(`SDK/api/remote_proto.h`): twelve `key=value` lines (`name`, `bank`, `struct`, `osc1`, `osc2`, `mod`, `cosm1`,
 `cosm2`, `tempo`, `arp`, `pad`, `zones`) made by `r_show()` in `menu.c`. The pad is the Mod-WS vector pad in its
 square X-Y form (`"vector": {"x": 16, "y": 17, "square": true}`).
 
@@ -114,11 +107,6 @@ square X-Y form (`"vector": {"x": 16, "y": 17, "square": true}`).
 | `dsp.c`, `vsdsp.h` | analog waveforms, PCM and VariPhrase, the 16 COSM processors |
 | `store.c` | VS.bin / PATCH.bin / .p00 loading and saving, patch decoding (integer) |
 | `vsmeasured.h` | tables measured from Roland's engine / taken from the OS (generated, internal use only) |
-| `TRANSCRIBE.md` | the transcription: method, results, what is still estimated |
 | `menu.c` | parameters, pages, menu, settings, remote browser and SHOW, effects 1:1 |
-| `vsfields.py` / `vsfields.h` | field table from the OS's descriptors |
-| `vslib.py`, `vsrom.py` | update unpacking, patch decoding (Python), `make rom` |
-| `tools/rdac.c` | RDAC wave decoder |
-| `test/render.c` | PC render harness |
-| `bench.c` | profile build only (`-DVS_PROFILE`) |
-| `HANDOFF.md` | the reverse engineering notes (formats, descriptor table, layouts) |
+| `vsfields.h` | field table from the OS's descriptors |
+| `../../Tools/rom/modvs/` | update unpacking, patch decoding (Python), the card files, the RDAC wave decoder |

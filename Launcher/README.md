@@ -24,7 +24,7 @@ to 40 programs, file names up to 39 characters. Hidden files, folders and names 
 After power-on the cursor is on the program started last time, with a stopwatch and the seconds left. It starts
 after 5 seconds. VALUE or any button stops the countdown; ENTER starts at once.
 
-The name is kept in `launcher.cfg` (512 bytes, made by `make install`). Without that file nothing is remembered and
+The name is kept in `launcher.cfg` (512 bytes, made by `make`). Without that file nothing is remembered and
 there is no countdown. It is written only when the choice changes, after the program has loaded.
 
 The card loader has no file write, so `config.h` writes the one data sector of that file with its own ATA commands
@@ -46,21 +46,9 @@ It must be the only `VPI-NN` file on the card. With more than one, the flash loa
 
 ## Card files
 
-| Card file | Was |
-|---|---|
-| `VC-1.APP` | `VPI-01` |
-| `VC-2.APP` (patched, `mods/VC-2.APP`) | `VPI-02` |
-| `VariOS-8.APP`, `VariOS-303.APP` | `VPI-03`, `VPI-04` (`mods/VARIOS8_303_FIX.md`) |
-| `Mod-CZ.app`, `Mod-SF2.app`, `Proxy.app`, `OS-1.07.APP` | `VPI-16`, `17`, `26`, `27` |
-
-VC-2 reloads its second stage by file name, so it must stay `VC-2.APP`. To undo, rename the files back (VC-2: copy
-`mods/VPI-02 for VariOS.BIN` instead).
-
-## Copying files over USB
-
-Select `Share` (`mods/Share.APP`): the unit starts OS 1.07 with the card as USB disk. Do not use the unit's disk
-functions while the PC has the card, and unmount it on the PC before switching off. A new `.APP` can then be copied
-to the card without taking it out.
+The launcher is the card's only `VPI` file. Every other program is a `.app` file beside it. Roland's own programs are
+patched to run that way ([Roland/](../Roland/README.md)). VC-2 reloads its second stage by file name, so it must stay
+`VC-2.APP`.
 
 ## How it works
 

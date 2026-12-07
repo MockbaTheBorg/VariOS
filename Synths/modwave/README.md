@@ -8,8 +8,11 @@ unconfirmed.**
 
 ## Install
 
-    make card install      # ModCard/WAV (32 waves, 260 KB) and ModCard/Mod-Wave.APP
-    ../../mycard sync      # with the card in the PC
+    make -C ../../SDK modwave               # Mod-Wave.app into ModCard/
+    ../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
+
+The card data it needs is not in this repository: [Tools/rom/modwave](../../Tools/rom/modwave/README.md) makes it
+from files you own, into `RomCard/`. It holds other companies' data: keep it private.
 
 Boot from the card and choose **Mod-Wave**. The files load right after the start; the LCD then shows
 `Waves loaded`, or `No B:\WAV`. Notes are silent and the PC program gets no answer until then.
@@ -48,15 +51,12 @@ lack (measured by autocorrelation; `Spect` and `NoiLp` have no clear pitch).
 
 ## PC
 
-Universal editor: `gui/looks/modwave.json`. The oscillators' waves show as pictures the synth sends (WAVE in
-`sdk/remote_proto.h`, made by `waves.c` when the waves load). Without the unit: `make sim`, then `cd build/sim.d && ../sim`.
-
-    make check    # panel and loader code without FPU or libc
-    make test     # loader, pitch, aliasing, factory patches (build/wav/), random settings, damaged files
+Universal editor: `GUI/looks/modwave.json`. The oscillators' waves show as pictures the synth sends (WAVE in
+`SDK/api/remote_proto.h`, made by `waves.c` when the waves load).
 
 ## Patches and controllers (all Model-* synths, 2026-12-01)
 
-16 factory patches (P001-P016) and 128 user slots (U001-U128) in `B:\BNK\Mod-Wave.bnk` (format: `../../sdk/patch.h`);
+16 factory patches (P001-P016) and 128 user slots (U001-U128) in `B:\BNK\Mod-Wave.bnk` (format: `../../SDK/api/patch.h`);
 a bank of an older version is converted when there is no new one. Each patch also keeps 8 sequencer patterns for the PC
 program. Program change: CC 0 = 0 factory, 1 user. **Controller numbers changed: `../../docs/midi.md` replaces any
 numbers above.** PC tests only.

@@ -9,12 +9,14 @@ emulated JV-880 (see "Reference"), with the effects off; no real JV-80 was compa
 
 ## Putting it on the unit
 
-    make cards      # converts the ROMs of roland-rom-tools into build/ROM/JV (28 files, about 170 MB)
-    make install    # the program, into ModCard/ as Mod-JV80.APP
+    make -C ../../SDK modjv80               # Mod-JV80.app into ModCard/
+    ../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
 
-Copy `build/ROM/JV` into `ModCard/` as `ROM/JV/`, then `./mycard sync`. A 237 MB card is too small for it next to the other
-files. On 2026-11-29 it was put on a 969 MB card (FAT16), not yet tried on the unit.
-`make cards ROMTOOLS=folder` takes the ROMs from elsewhere. The card files (`.bin`) hold Roland data: keep them private.
+The card data it needs is not in this repository: [Tools/rom/modjv80](../../Tools/rom/modjv80/README.md) makes it
+from files you own, into `RomCard/`. It holds other companies' data: keep it private.
+
+The ROM files take about 170 MB: a 237 MB card is too small for them next to the other files. On 2026-11-29
+they were put on a 969 MB card (FAT16), not yet tried on the unit.
 
 Boot the VariOS from the card and choose **Mod-JV80**. About 4 s after the boot screen it loads the first patch.
 Play over USB MIDI (port "VariOS MIDI").
@@ -59,7 +61,7 @@ Another patch drops the changes, and puts the PERFORM knobs back to 0. Volume, t
 Controllers sent after a program change apply to the new patch.
 
 Our own patches are on top of the sources: 16 factory patches (P001-P016) and 128 user slots (U001-U128) in
-`B:\BNK\Mod-JV80.bnk` (`../../sdk/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
+`B:\BNK\Mod-JV80.bnk` (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
 `Name patch`, `Save patch`, `Init patch`. Program change: CC 0 = 126 factory, 127 user. The PC program lists them under
 `Patches`, next to `Files`. PC tests only.
 
@@ -103,10 +105,9 @@ full cards need 2). Patch parameters have no controller numbers.
 
 ## PC program
 
-`make -C ../../gui run` (see `gui/README.md`): banks and patches with search, all patch parameters, writing
-user patches, the unit's front panel, on-screen keyboard. It talks to the unit over USB MIDI (`sdk/remote.c`; the "folder" of
-the protocol is `B:\ROM\JV\`). Checked against this code on the PC (`make -C ../../gui test-modjv80`) and with the
-simulated unit (`make sim`), not against the hardware.
+`make -C ../../GUI run`: banks and patches with search, all patch parameters, writing
+user patches, the unit's front panel, on-screen keyboard. It talks to the unit over USB MIDI (`SDK/api/remote.c`; the "folder" of
+the protocol is `B:\ROM\JV\`). Checked against this code on the PC and with a simulated unit, not against the hardware.
 
 ## Engine
 
@@ -155,9 +156,6 @@ that much.
 frontend), which emulates the JV-880. The patch goes in as SysEx, a card as the expansion or PCM board. The set-up
 is in the docstring of `jvref.py`; the emulator lives in `.tmp/nuked`.
 
-    ./jvref.py ~/Coding/VCV/roland-rom-tools/roms/"SR-JV80-01 Pop.bin" 1 out.wav
-    test/compare.py -n 300             # Mod-JV80 against the emulator: needs make cards build/render
-
 `compare.py`, 300 patches drawn from all banks, three notes each, effect sends off. Differences are mean dB after
 removing the overall level. The second set was not used while tuning.
 
@@ -203,11 +201,6 @@ sample is flat. The attack takes the fine tune; inside the loop the two add up (
 | `params.c` | the parameter table: pages, values, edits into the patch |
 | `menu.c` | panel menu, effects, settings, remote control |
 | `test/` | PC harness and tests |
-
-    make check      # build; panel and loader code must not use the FPU or libc
-    make test       # PC: synthetic card under ASan/UBSan, damaged files, then every patch in build/ROM/JV
-    make sim        # a simulated unit for the PC program
-    VA_ROOT=build build/render BANK PATCH out.wav BLOCKS < events      # events: block status-hex data1 data2
 
 PC result: 28 banks, 4333 patches and 53 rhythm sets, no load error, also under ASan/UBSan (`build/render_san --all`). 48 patches stay
 near silent on the test's three keys (an earlier version's cases were empty zones in drum maps, slow attacks,

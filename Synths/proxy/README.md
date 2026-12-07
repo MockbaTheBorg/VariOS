@@ -1,10 +1,9 @@
 # Proxy
 
 The unit as a target for the PC: the file service (the PC program's file manager and card sync, `vsput`) on USB MIDI
-and on the unit's own USB device "VariOS Proxy" (bulk, about 240 KB/s), and the monitor for `tools/vmon.py`.
+and on the unit's own USB device "VariOS Proxy" (bulk, about 240 KB/s), and the monitor for a monitor on the PC.
 
-Build (framework): `make -C bare build/proxy.BIN`, copy to `ModCard/Proxy.app`. Vemu:
-`python3 bare/vemutest.py proxy`. Details: `docs/bare/framework.md`, "Proxy".
+Build: `make -C ../../SDK proxy`.
 
 | File | What |
 |---|---|

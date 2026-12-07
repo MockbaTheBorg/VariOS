@@ -7,7 +7,7 @@ and drums, and pipe organ. Patches are in `B:\BNK\Mod-Phys.bnk`, as in every Mod
 
 ## Running on the hardware
 
-1. `make -C instruments/modphys install`, put the PC card in the PC, then `./mycard sync` (project root).
+1. `make -C ../../SDK modphys`, put the PC card in the PC, then `../../Tools/mycard sync`.
 2. Boot the VariOS from the card and choose **Mod-Phys**. About 4 s after the boot screen it loads the patch of the
    last saved settings, else the first one.
 3. Play over USB MIDI (port "VariOS MIDI").
@@ -59,7 +59,7 @@ that line of the file was not understood or out of range (ENTER hides the messag
 
 ## PC program
 
-`gui/build/varios` finds Mod-Phys over USB; its layout is `gui/looks/modphys.json` (see `gui/README.md`). A new
+`GUI/build/varios` finds Mod-Phys over USB; its layout is `GUI/looks/modphys.json` (see `GUI/looks/README.md`). A new
 parameter needs a place in that file's pages, labels and, if its meaning depends on the exciter, live labels.
 
 ## MIDI
@@ -107,7 +107,7 @@ noise for the chiff (`hardness`) and the wind (`noise`).
 ## Patches
 
 16 factory patches (P001 Init, then strings, winds, bars, bells, organ and drums) and 128 user slots in
-`B:\BNK\Mod-Phys.bnk` (`../../sdk/patch.h`), each with 8 sequencer patterns for the PC program. VALUE on the patch screen
+`B:\BNK\Mod-Phys.bnk` (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. VALUE on the patch screen
 browses, ENTER loads. MENU: `Load patch`, `Name patch`, `Save patch`, `Init patch`, `MIDI Ch`, `Knob mode`,
 `Save cfg` (`B:\MODPHYS.cfg`: channel, knob mode, patch), `Panic`, `Load`, `About`. Program change: CC 0 = 0 factory,
 1 user. The text patch files and the `PHY` folder of earlier versions are gone; four of them that are not factory
@@ -116,11 +116,8 @@ patches are in user slots U001-U004 of the card copy's bank. Controllers: `../..
 ## Development
 
 ```sh
-make check      # build; panel and loader code must not use the FPU or libc
-make test       # PC: pitch, tails, voice limits, random settings, damaged files, panel (needs numpy)
-make install    # card, Mod-Phys.APP
-make sim        # simulated unit for the PC program: cd build/sim.d && ../sim (no sound)
-VA_ROOT=../../ModCard build/render 0 out.wav 2000 [key=value] < events     # events: block status data1 data2
+make -C ../../SDK modphys               # Mod-Phys.app into ModCard/
+../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
 ```
 
 | File | Role |

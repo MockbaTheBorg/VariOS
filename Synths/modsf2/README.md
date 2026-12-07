@@ -4,16 +4,15 @@ A sample player for the VariOS: SoundFont 2 (`.sf2`) and SFZ (`.sfz`) files from
 Only the selected preset is held in memory (up to 40 MB), so the file itself may be larger.
 
 **Status: Mod-SF2 loads .sf2 files from the card and plays on hardware (unit 2, 2026-11-29, with the PB6 card
-fix that `sdk/build.py` now applies to every instrument). File functions and the 40 MB allocation were proven
-earlier by the FSPROBE test (removed; results in `docs/log.md`).**
+fix that the build now applies to every instrument). File functions and the 40 MB allocation were proven
+earlier by the FSPROBE test (removed; results not kept here).**
 
 Loading runs at about 1 MB per second from the PC card: a 5 MB preset takes about 5 s.
 
 ## Running on the hardware
 
-1. Run `instruments/modsf2/card.sh`, put the PC card in the PC, then run `./mycard sync` (project root).
-   It installs Mod-SF2 (`Mod-SF2.APP`) and copies a General MIDI soundfont (5.7 MB) into `SF2/`.
-   To copy your own files instead: `card.sh file1.sf2 file2.sf2`.
+1. Copy your SoundFonts into `RomCard/SF2/`. Run `make -C ../../SDK modsf2`, put the PC card in the PC, then run
+   `../../Tools/mycard sync`.
 2. Boot the VariOS from the card and choose **MOD-SF2**. About 4 s after the boot screen it loads the first
    soundfont in `\SF2` (by name), or in the card root if `\SF2` has none.
 3. Play over USB MIDI (port "VariOS MIDI").
@@ -65,7 +64,7 @@ The VariOS's own reverb, chorus and multi-effects (42 types), as in MOD-CZ; they
 
 ## PC program
 
-`make -C gui` then `gui/build/varios` (see `gui/README.md`): files and presets of the unit with search, every
+`make -C ../../GUI run`: files and presets of the unit with search, every
 sound and effect setting, load progress, settings files on the PC, "Save on unit", on-screen keyboard.
 
 MENU: `Load patch`, `Name patch`, `Save patch`, `Init patch`, `Load file` (folders and files; VALUE, then ENTER), `Drive` (B: card, A: internal flash), `MIDI Ch`,
@@ -87,7 +86,7 @@ Program Change selects the preset:
 ## Patches
 
 Our own patches are on top of the sources: 16 factory patches (P001-P016) and 128 user slots (U001-U128) in
-`B:\BNK\Mod-SF2.bnk` (`../../sdk/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
+`B:\BNK\Mod-SF2.bnk` (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
 `Name patch`, `Save patch`, `Init patch`. Program change: CC 0 = 126 factory, 127 user. The PC program lists them under
 `Patches`, next to `Files`. PC tests only.
 
@@ -119,13 +118,8 @@ Not supported: FLAC / OGG, built-in oscillators (`*sine`), curves, effects. Othe
 ## Development
 
 ```sh
-make check                      # build; panel and loader code must not use the FPU or libc
-make test                       # PC: generated SFZ, damaged files under ASan/UBSan
-make -C ../../gui test-modsf2   # PC program's library against this firmware code
-make sim                        # a simulated unit for the PC program
-python3 -I test/compare.py /path/to/font.sf2      # pitch and level against FluidSynth
-VA_ROOT=folder build/render font.sf2 3 out.wav 2000 < events
-make install                    # card, Mod-SF2.APP
+make -C ../../SDK modsf2                # Mod-SF2.app into ModCard/
+../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
 ```
 
 PC comparison with FluidSynth 2.4.8 (GeneralUser GS and TimGM6mb, 16 notes each): spectrum similarity 0.86-1.00,
@@ -137,7 +131,7 @@ loudness envelope 0.94-1.00. Every preset of five soundfonts loads and renders (
 | `store.c` | memory, folders, requests, loading |
 | `sf2.c`, `sfz.c` | file formats |
 | `menu.c`, `params.c` | panel |
-| `../../sdk/fs.h` | firmware file functions |
+| `../../SDK/api/fs.h` | firmware file functions |
 
 **Controller numbers changed on 2026-12-01: `../../docs/midi.md` replaces any numbers above.**
 

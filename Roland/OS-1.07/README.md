@@ -1,9 +1,8 @@
 # OS 1.07 with a remote front panel
 
-Roland's OS 1.07 (VariOS mode, `original.BIN`) with one addition: the PC program (`GUI/`, look `os107.json`) shows the
+Roland's OS 1.07 (VariOS mode; [you provide it](../README.md)) with one addition: the PC program (`GUI/`, look `os107.json`) shows the
 unit's LCD and LEDs and works its keys, VALUE and knobs C1-C3, as it does with our own synths. Everything else is the
-plain OS. `make` builds `build/OS-1.07.APP` (about 0.5 MB, the same size as Roland's); it replaced Roland's `ModCard/OS-1.07.APP`
-on 2026-12-05 (the plain image is `original.BIN`).
+plain OS. `make` builds `build/OS-1.07.APP` (about 0.5 MB, the same size as Roland's); `make` puts it in `ModCard/`.
 
 ## What changes
 

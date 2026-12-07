@@ -20,9 +20,10 @@ the port is GPL v3. Private use only: the built image contains Roland code and m
 
 ## Install
 
-    instruments/moddx7/card.sh              # Mod-DX7.APP and Dexed's banks into ModCard/SYX/DX7
-    instruments/moddx7/card.sh my.syx ...   # or your own banks
-    ./mycard sync
+    make -C ../../SDK moddx7                # Mod-DX7.app into ModCard/
+    ../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
+
+Copy your DX7 SysEx banks into `RomCard/SYX/DX7/` first.
 
 Boot from the card and choose **MOD-DX7**.
 
@@ -40,7 +41,7 @@ Boot from the card and choose **MOD-DX7**.
 ## Patches
 
 Our own patches are on top of the sources: 16 factory patches (P001-P016) and 128 user slots (U001-U128) in
-`B:\BNK\Mod-DX7.bnk` (`../../sdk/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
+`B:\BNK\Mod-DX7.bnk` (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
 `Name patch`, `Save patch`, `Init patch`. Program change: CC 0 = 126 factory, 127 user. The PC program lists them under
 `Patches`, next to `Files`. PC tests only.
 
@@ -88,13 +89,9 @@ controllers as in the other instruments. Voice parameters have controller number
 
 ## PC program
 
-`make -C gui` then `gui/build/varios`.
+`make -C ../../GUI run`.
 
 ## Tests
-
-    make check          # SH-4 build; no FPU or library calls in task code
-    make test           # engine against Dexed, and the instrument on the PC
-    make -C ../../gui test-moddx7
 
 ## CPU
 

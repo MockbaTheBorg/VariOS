@@ -24,9 +24,11 @@ keyboard tracking and the effects are estimates (see "Estimates").**
     B:\PCG\TRITON\FACTORY.PCG  the factory programs, combinations, kits and patterns (from the TRITON Extreme editor)
     B:\PCG\TRITON\*.PCG        user files: each one is a list entry, loaded over the factory data
 
-    make rom             # build/ROM/TRITON and build/PCG/TRITON, from ~/Research/Korg/TritonEx (RESEARCH=...)
-    make -C ../../bare build/modtrex.BIN && ../../sdk/install.sh ../../bare/build/modtrex.BIN Mod-TRex
-                         # the bare-runtime build (slot 46); copy build/ROM/TRITON and build/PCG/TRITON to ModCard
+    make -C ../../SDK modtrex               # Mod-TRex.app into ModCard/
+    ../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
+
+The card data it needs is not in this repository: [Tools/rom/modtrex](../../Tools/rom/modtrex/README.md) makes it
+from files you own, into `RomCard/`. It holds other companies' data: keep it private.
 
 Installed in `ModCard/` on 2026-12-04 (all nine ROM files, 213 MB, and FACTORY.PCG); the card itself was not synced.
 `ModCard` is then 863 MB: on a FAT16 card (2 GB at most) it still fits.
@@ -75,7 +77,7 @@ The AMS sources read their controllers: CC1 (JS+Y), CC2 (JS-Y), CC4 (pedal), CC1
 1-4), CC18 (slider), CC64-67, CC80-83, tempo.
 Program Change selects the sound: CC0 = list entry (from 0), CC32 = 0 programs, 1 combinations.
 CC 74 / 71 / 79 cutoff, resonance, EG intensity; 73 / 75 / 72 attack, decay, release; 22 / 24 arp mode,
-gate; 14 / 15 / 25 volume, transpose, tune; the effect CCs as the other synths (`sdk/fx.h`).
+gate; 14 / 15 / 25 volume, transpose, tune; the effect CCs as the other synths (`SDK/api/fx.h`).
 With a MIDI channel set, a combination plays each timbre on its own channel, and timbres set to the global channel on
 the set channel; omni plays all timbres from every channel.
 
@@ -160,16 +162,14 @@ number in the program is 10 bits: TABLE 1 says bits 0-6 of byte 230, but bit 6 i
 
 - Rendered A4 (440 Hz) of 11 programs across banks A, B, C, D, E, G, J: within 3 cents (pianos stretched up to +9).
 - The sample rate read from the pitch word matches the period measured by autocorrelation on 400 samples.
-- `make test`: every sound of the 13 factory entries and of a user PCG (`test/mkpcg.py`, bank A renamed): 3328
+- PC test: every sound of the 13 factory entries and of a user PCG (bank A renamed): 3328
   sounds, 4 notes each with controllers, under ASan/UBSan; no NaN, no load errors. 8 are quiet (with the plugin's
   filter, 2026-12-04): 7 slow-attack choirs and pads (the test notes are 116 ms) and Reverse Cymbal. The other 6
   quiet sounds of the earlier runs were in factory bank E, no longer listed.
 - The arpeggiator: programs with the arpeggiator on step at the set tempo (16ths at 132 and 181 BPM, 8ths of the
   drum pattern at 89), the UP preset plays C-E-G-C.
 - The sample cache: the full test cycles the 49 MB cache many times (dropping the oldest sounds, compacting).
-- `panelcheck.py` on `store.c` and `menu.c` (unit compiler, bare flags): no FPU code; the one `memcpy` (a struct copy)
-  is the runtime's integer one (board.c).
-- Vemu (`bare/vemutest.py synths:modtrex`, 2026-12-04): boots from ModCard's INT.bin and FACTORY.PCG, the remote names
+- Vemu (2026-12-04): boots from ModCard's INT.bin and FACTORY.PCG, the remote names
   it, CC0/CC32/Program Change select A008 "70's E. Grand", a C4 is heard at its pitch. Loader state over the remote
   BROWSE request: 50,411 KB cache.
 
@@ -193,5 +193,4 @@ as sample-and-hold).
 | `test/pitch.py` | f0 of a rendered note against its MIDI note |
 | `test/mkpcg.py` | a user PCG for the tests |
 
-PC program: `gui/looks/modtrex.json` (tabs Panel and Effects; file-player sidebar). `make sim` builds the simulated
-unit (links `build/ROM` and `build/PCG`).
+PC program: `GUI/looks/modtrex.json` (tabs Panel and Effects; file-player sidebar). 

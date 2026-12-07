@@ -22,12 +22,11 @@ estimates.
     B:\SYX\WS\*.syx         Wavestation SysEx files (also *.mid with the dumps in it)
     B:\MODWS.cfg            settings (Save cfg)
 
-    make rom        # build/ROM/WS: WS.bin and CARD1-6.bin from ~/Research/Korg/Wavestation/data/wsdatex.dec and the curve tables of
-                    # data/engine/WAVESTATION.dll (Korg's plugin), FACTORY.syx from the downloads in
-                    # ~/Research/Korg/Wavestation/data/syx (ORIGINALS=...)
-    make -C ../../bare build/modws.BIN && ../../bare/tools/install.sh ../../bare/build/modws.BIN Mod-WS
-                    # the bare-runtime build (bare/Makefile, SRC_modws, menu slot 44); copy build/ROM/WS to
-                    # ModCard/ROM/WS
+    make -C ../../SDK modws                 # Mod-WS.app into ModCard/
+    ../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
+
+The card data it needs is not in this repository: [Tools/rom/modws](../../Tools/rom/modws/README.md) makes it
+from files you own, into `RomCard/`. It holds other companies' data: keep it private.
 
 `ModCard/Mod-WS.app`, `ModCard/ROM/WS/WS.bin` and `FACTORY.syx` are in place (2026-12-03), the card files too
 (2026-12-04). The card has not been synced. The ROM, the factory file and every `.syx` hold Korg data: keep them private.
@@ -78,14 +77,14 @@ after ROM11 are the cards there, so the file numbers move up when card files are
 | 120, 121, 123 | as usual |
 
 Channel pressure is the aftertouch source; pitch bend uses each oscillator's bend range (−1, "global" = 2
-semitones). The effects knobs have the standard CCs (`sdk/fxstd.h`).
+semitones). The effects knobs have the standard CCs (`SDK/api/fxstd.h`).
 
 **Panel.** Pages: SOUND (the sound screen), VECTOR (joystick X, Y, volume), PERFORM, TUNING, then the standard
 effects pages. Menu: Bank, Perf/Patch, MIDI Ch, Voices, Knob mode, Save cfg, Panic.
 
-**PC program.** `gui/looks/modws.json`. Like Mod-M1, the instrument is a file player, with a new **vector pad**: a
+**PC program.** `GUI/looks/modws.json`. Like Mod-M1, the instrument is a file player, with a new **vector pad**: a
 diamond with A, B, C and D at its corners. Drag it to move the joystick (CC16 / 17); double click to centre it.
-`gui/ui/vs_vector.c` draws the pad, and any look can use it (option `vector`, `gui/README.md`).
+`GUI/ui/vs_vector.c` draws the pad, and any look can use it (option `vector`, `GUI/looks/README.md`).
 
 ## Engine
 
@@ -125,7 +124,7 @@ retrigger.
 
 ## From the plugin
 
-Korg's WAVESTATION.dll (`~/Research/Korg/Wavestation/data/engine/`; decompiles in `.tmp/ida/` there) shows its
+Korg's WAVESTATION.dll shows its
 voice engine. It runs at 31.25 kHz. `wsrom.py` copies five of its tables into WS.bin ("CRV1"); the rest are rules.
 
 - **Envelopes.** Every 434 samples (13.9 ms) a stage's phase gains 1 / ticks[t]. ticks[t] = t for 1..36, then
@@ -169,7 +168,7 @@ edited on the Effects pages, and Save cfg keeps it.
 
 ## Checks
 
-- 2026-12-04, the plugin's cards: `make test` plays every sound of the 20 entries (11 factory banks, 6 cards, 3 test
+- 2026-12-04, the plugin's cards: the PC test plays every sound of the 20 entries (11 factory banks, 6 cards, 3 test
   files): 1700 sounds, no load errors, no NaN, one silent (ROM7 Air Choir, as before). Patch 0 of each card sounds;
   C4 on CARD1 Piano measures 262.5 Hz and on CARD3 Ghostie 260.9 Hz (CARD6 Koto 1: 131.2 Hz, its coarse is -12).
   Card zones against their loop periods: within 50 cents for most tonal zones of cards 1, 3, 5 and 6. In CARD4,
@@ -182,18 +181,15 @@ edited on the Effects pages, and Save cfg keeps it.
 
 - 2026-12-04, with the plugin's envelopes, LFOs, filter and amp modulation: the same result (1190 sounds, one
   silent), and the Vemu test passes.
-- `make test`: every sound of every bank and the test files (`test/mkdumps.py`: single 49 / 40 messages, an
+- PC test: every sound of every bank and the test files (single 49 / 40 messages, an
   all-data 50 dump, a RAM3-only file) play under ASan. Result: 14 entries, 1190 sounds, no load errors, no NaN.
   One sound is silent: ROM7 patch 2 (Air Choir), which is in none of the repacked files, so its slot is empty.
 - Pitch (render, autocorrelation, A4): Soft EP +1.0, Mr.Alto −0.5, Clarinet −0.9, SynOrch +1.7, SlowSaw (single
   cycle) +0.3 cents.
 - Wave names match Edisyn's list for all 484 waves, apart from 3 spelling differences in that list.
 - wsfactory.py: every part and oscillator reference in all 11 banks resolves.
-- `bare/vemutest.py synths:modws`: on the emulated board it boots, the remote protocol names it, the LCD shows
+- Vemu: on the emulated board it boots, the remote protocol names it, the LCD shows
   "P27 Mr.Alto / RAM2" after a program change, and a note plays at its pitch.
-- `make check`: the SDK (VariOS-8) link currently fails for every synth, Mod-M1 too. The fxlib objects lack
-  `fxl_ours_*`; that is effects work in progress elsewhere. `panelcheck.py` on store.c and menu.c passes: no FPU
-  instructions, no library calls.
 
 ## Factory banks (wsfactory.py)
 
@@ -201,7 +197,7 @@ RAM1 and RAM2 are Korg's factory RAM. RAM3 is the SR's (the same as the EX RAM3 
 Wavestation's ROM bank) comes from a dump sent as RAM1. ROM4-ROM10 come from Ben Hall's repacks of the SR ROM
 into RAM banks (sr_01 ... sr_18). Each performance, patch and wave sequence goes back to its ROM slot by name
 (Edisyn's per-bank lists). Its references are then rewritten, and the sequences' steps are renumbered into each
-bank's pool. Sources and their URLs: `~/Research/Korg/Wavestation/data/syx/README.md`.
+bank's pool.
 
 ## Not done
 

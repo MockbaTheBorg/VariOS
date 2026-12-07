@@ -5,7 +5,7 @@ separate engine (`engine.c`, oscillators in `odyosc.h`); panel, menu, bank, effe
 guard work as in MOD-CZ (`../modcz/README.md`), so only the differences are listed here.
 
 **Status: version 0.1, tested on the PC only. Not yet run on hardware; CPU load not measured.**
-Card file `Mod-ARP.APP`. User patches in `B:\BNK\Mod-ARP.bnk` (an older `B:\BNK\Mod-ARP.bnk` still loads and moves there at the next save). PC program: `make -C ../../gui run`.
+Card file `Mod-ARP.APP`. User patches in `B:\BNK\Mod-ARP.bnk` (an older `B:\BNK\Mod-ARP.bnk` still loads and moves there at the next save). PC program: `make -C ../../GUI run`.
 
 ## Sources
 
@@ -135,22 +135,19 @@ P007 Rev1 Squelch (mono, 2-pole at high resonance), P008 Repeat Pluck (both enve
 wrapped. Aliasing below 16 kHz relative to the signal, naive / MOD-ARP, at 1047 Hz: saw −17 / −93 dB, pulse 5 %
 −11 / −90 dB, sync saw −14 / −89 dB. The ring modulator is a pulse of its own: it flips at every pulse edge of either
 VCO and gets its own BLEP there, sized by the other pulse at that moment. −16 / −91 dB (VCOs at 1047 and 1675 Hz),
-−9 / −83 dB at 4186 and 6698 Hz, −14 / −90 dB with sync (`make test` prints the whole table).
+−9 / −83 dB at 4186 and 6698 Hz, −14 / −90 dB with sync.
 
 ## Build, test, install
 
 ```sh
-make check      # build + no FPU / library calls in panel code
-make test       # PC: aliasing, every switch on every filter and voice mode, each control audible, filter
-                # self-oscillation, duophonic pitches, sync period, panel table, bank, preset renders (build/wav/)
-make sim        # simulated unit for the PC program
-make install    # into ModCard/; then ./mycard sync
+make -C ../../SDK modarp                # Mod-ARP.app into ModCard/
+../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
 ```
 
 ## Hardware test
 
 1. Boot from the card, choose Mod-ARP: splash "MOD-ARP / Ver 0.1", then "VCF 1/29".
-2. Play P001–P008 (`tools/vplay.py demo`). P003: hold two keys, both pitches sound.
+2. Play P001–P008. P003: hold two keys, both pitches sound.
 3. Hold 8 notes with P001 and with P005, then MENU > Load: note CPU % and voice limit. Repeat with Sync on and
    with VCO 2 FM 1 from the S/H mixer (the per-sample paths).
 4. Rev on page VCF: Rev1, Rev2, Rev3 at resonance 100.
@@ -159,7 +156,7 @@ make install    # into ModCard/; then ./mycard sync
 
 ## Patches and controllers (all Model-* synths, 2026-12-01)
 
-16 factory patches (P001-P016) and 128 user slots (U001-U128) in `B:\BNK\Mod-ARP.bnk` (format: `../../sdk/patch.h`);
+16 factory patches (P001-P016) and 128 user slots (U001-U128) in `B:\BNK\Mod-ARP.bnk` (format: `../../SDK/api/patch.h`);
 a bank of an older version is converted when there is no new one. Each patch also keeps 8 sequencer patterns for the PC
 program. Program change: CC 0 = 0 factory, 1 user. **Controller numbers changed: `../../docs/midi.md` replaces any
 numbers above.** PC tests only.
