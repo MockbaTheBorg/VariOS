@@ -13,7 +13,7 @@ CFLAGS     := -m4-nofpu -ml -Os -ffreestanding -fno-pic -fno-pie -fno-builtin -f
               -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -Wextra -Wno-missing-field-initializers
 LDFLAGS    := -nostdlib -static -no-pie -T link.ld -Wl,--build-id=none -Wl,--no-warn-rwx-segments
 
-SYNTHS     := modphys modcz modmoog modarp modjv80 moddx7 modsf2 modwave modm1 modws modvs modtrex modvirus usbaudio proxy
+SYNTHS     := modphys modcz modmoog modarp modjv80 moddx7 modsf2 modwave modm1 modws modvs modtrex modvirus modnord usbaudio proxy
 APP_modphys := Mod-Phys
 APP_modcz := Mod-CZ
 APP_modmoog := Mod-Moog
@@ -27,6 +27,7 @@ APP_modws := Mod-WS
 APP_modvs := Mod-VS
 APP_modtrex := Mod-TRex
 APP_modvirus := Mod-Virus
+APP_modnord := Mod-Nord
 APP_usbaudio := USBAudio
 APP_proxy := Proxy
 $(foreach s,$(SYNTHS),$(eval VERSION_$(s) := $(shell cat ../Synths/$(s)/VERSION)))
@@ -67,6 +68,7 @@ MWS        := ../Synths/modws
 MVS        := ../Synths/modvs
 MTX        := ../Synths/modtrex
 MVI        := ../Synths/modvirus
+MN         := ../Synths/modnord
 MU         := ../Synths/usbaudio
 MPX        := ../Synths/proxy
 CFLAGS_modphys := $(INST_FLAGS) -I$(MP) -DINSTRUMENT_NAME='"MOD-PHYS"' '-DINSTRUMENT_VERSION="$(VERSION_modphys)"'
@@ -95,6 +97,8 @@ CFLAGS_modtrex := $(INST_FLAGS) -I$(MTX) -DNO_START_LOAD -DBARE_CFG='"B:\\MODTRE
 SRC_modtrex := $(RT) $(MTX)/engine.c $(MTX)/store.c $(MTX)/menu.c $(SDK_UI)
 CFLAGS_modvirus := $(INST_FLAGS) -I$(MVI) -DNO_START_LOAD -DBARE_CFG='"B:\\MODVIRUS.CFG"' -DINSTRUMENT_NAME='"MOD-VIRUS"' '-DINSTRUMENT_VERSION="$(VERSION_modvirus)"'
 SRC_modvirus := $(RT) $(MVI)/engine.c $(MVI)/store.c $(MVI)/menu.c $(SDK_UI)
+CFLAGS_modnord := $(INST_FLAGS) -I$(MN) -DNO_START_LOAD -DBARE_CFG='"B:\\MODNORD.CFG"' -DINSTRUMENT_NAME='"MOD-NORD"' '-DINSTRUMENT_VERSION="$(VERSION_modnord)"'
+SRC_modnord := $(RT) $(MN)/engine.c $(MN)/store.c $(MN)/menu.c $(SDK_UI)
 CFLAGS_usbaudio := $(INST_FLAGS) -I$(MU) -I. -DNO_START_LOAD -DBARE_CFG='"B:\\USBAUDIO.CFG"' -DINSTRUMENT_NAME='"USBAUDIO"' '-DINSTRUMENT_VERSION="$(VERSION_usbaudio)"'
 SRC_usbaudio := $(RT) uac.c $(MU)/engine.c $(MU)/menu.c $(SDK_UI)
 CFLAGS_proxy := $(INST_FLAGS) -I$(MPX) -I. -DNO_START_LOAD -DBARE_CFG='"B:\\PROXY.CFG"' -DINSTRUMENT_NAME='"PROXY"' '-DINSTRUMENT_VERSION="$(VERSION_proxy)"'

@@ -1,0 +1,287 @@
+{
+ "format": 1,
+ "synth": "MOD-NORD",
+ "driver": "vsr",
+ "match": {
+  "vsr": "MOD-NORD"
+ },
+ "accent": "#c8102e",
+ "tabs": [
+  "Sound",
+  "Modulation",
+  "Morph"
+ ],
+ "options": {
+  "once": true,
+  "no_sound_files": true,
+  "card_only": true,
+  "patch_bank": 0
+ },
+ "sections": [
+  {
+   "tab": 0,
+   "column": 0,
+   "title": "OSCILLATORS",
+   "pages": [
+    "OSC"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 0,
+   "title": "MIXER",
+   "pages": [
+    "MIXER"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 1,
+   "title": "FILTER",
+   "pages": [
+    "FILTER"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 1,
+   "title": "FILTER ENVELOPE",
+   "pages": [
+    "FILT ENV"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 2,
+   "title": "AMP ENVELOPE",
+   "pages": [
+    "AMP ENV"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 2,
+   "title": "VOICE",
+   "pages": [
+    "VOICE"
+   ]
+  },
+  {
+   "tab": 1,
+   "column": 0,
+   "title": "MOD ENVELOPE",
+   "pages": [
+    "MOD ENV"
+   ]
+  },
+  {
+   "tab": 1,
+   "column": 1,
+   "title": "LFO 1",
+   "pages": [
+    "LFO 1"
+   ]
+  },
+  {
+   "tab": 1,
+   "column": 2,
+   "title": "LFO 2 / ARPEGGIATOR",
+   "pages": [
+    "LFO2/ARP"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 0,
+   "title": "OSCILLATORS",
+   "pages": [
+    "MORPH OSC"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 0,
+   "title": "LFOS",
+   "pages": [
+    "MORPH LFO"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 1,
+   "title": "FILTER",
+   "pages": [
+    "MORPH FILT"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 2,
+   "title": "ENVELOPES",
+   "pages": [
+    "MORPH ENV"
+   ]
+  },
+  {
+   "tab": "settings",
+   "column": 0,
+   "title": "TUNING",
+   "pages": [
+    "TUNING"
+   ]
+  }
+ ],
+ "labels": {
+  "20": "Osc 2 semitone",
+  "21": "Osc 2 fine",
+  "22": "Osc mix",
+  "23": "Cutoff",
+  "24": "Resonance",
+  "25": "Env amount",
+  "26": "Pulse width",
+  "27": "FM amount",
+  "28": "Attack",
+  "29": "Decay",
+  "30": "Sustain",
+  "31": "Release",
+  "32": "Attack",
+  "33": "Decay",
+  "34": "Sustain",
+  "35": "Release",
+  "36": "Portamento",
+  "37": "Gain",
+  "38": "Attack",
+  "39": "Decay",
+  "40": "Amount",
+  "41": "Rate",
+  "42": "Amount",
+  "43": "Rate",
+  "44": "LFO 2 amount / range",
+  "45": "Osc 2 semitone",
+  "46": "Osc 2 fine",
+  "47": "Osc mix",
+  "48": "Cutoff",
+  "49": "Resonance",
+  "50": "Env amount",
+  "51": "Pulse width",
+  "52": "FM amount",
+  "53": "Filter attack",
+  "54": "Filter decay",
+  "55": "Filter sustain",
+  "56": "Filter release",
+  "57": "Amp attack",
+  "58": "Amp decay",
+  "59": "Amp sustain",
+  "60": "Amp release",
+  "61": "Portamento",
+  "62": "Gain",
+  "63": "Mod env attack",
+  "64": "Mod env decay",
+  "65": "Mod env amount",
+  "66": "LFO 1 rate",
+  "67": "LFO 1 amount",
+  "68": "LFO 2 rate",
+  "69": "LFO 2 amount / range",
+  "70": "Osc 1 wave",
+  "71": "Osc 2 wave",
+  "73": "Filter type",
+  "74": "Osc 2 key track",
+  "75": "Filter key track",
+  "76": "Wave",
+  "77": "Destination",
+  "78": "Voice mode",
+  "79": "Mod wheel to",
+  "80": "Unison",
+  "81": "Destination",
+  "82": "Auto portamento",
+  "83": "Filter velocity",
+  "84": "Octave",
+  "85": "Mode",
+  "120": "Sync",
+  "121": "Ring mod",
+  "122": "Distortion",
+  "14": "Volume",
+  "15": "Transpose",
+  "16": "Bend range"
+ },
+ "choices": {
+  "70": [
+   "Pulse",
+   "Saw",
+   "Triangle",
+   "Sine"
+  ],
+  "71": [
+   "Pulse",
+   "Saw",
+   "Triangle",
+   "Noise"
+  ],
+  "73": [
+   "Low pass 12",
+   "Low pass 24",
+   "High pass 24",
+   "Band pass",
+   "Notch + low pass",
+   "Notch"
+  ],
+  "75": [
+   "Off",
+   "1/3",
+   "2/3",
+   "Full"
+  ],
+  "76": [
+   "Random steps",
+   "Saw",
+   "Triangle",
+   "Square",
+   "Random smooth"
+  ],
+  "77": [
+   "Pulse width",
+   "Filter",
+   "Osc 2 pitch",
+   "Osc 1+2 pitch",
+   "FM"
+  ],
+  "78": [
+   "Mono",
+   "Legato",
+   "Poly"
+  ],
+  "79": [
+   "Filter",
+   "FM",
+   "Osc 2 pitch",
+   "LFO 1 amount",
+   "Morph",
+   "-",
+   "-"
+  ],
+  "81": [
+   "Osc 2 pitch",
+   "FM",
+   "Pulse width",
+   "Off"
+  ],
+  "84": [
+   "-2",
+   "-1",
+   "0",
+   "+1",
+   "+2"
+  ],
+  "85": [
+   "Arp down",
+   "Arp up",
+   "Arp up & down",
+   "Amp LFO",
+   "Pitch LFO",
+   "Arp random",
+   "-",
+   "Filter LFO",
+   "-"
+  ]
+ }
+}
