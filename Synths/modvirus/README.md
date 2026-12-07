@@ -1,0 +1,89 @@
+# Mod-Virus
+
+An Access Virus C on the VariOS: its 768 factory patches and its single-mode SysEx and controllers, on our own SH-4
+engine, fitted to renders of the original (the Osirus plugin). No Access code and no emulator code is in the program.
+
+**Status: version 0.1, tested in Vemu only. Not yet run on hardware.**
+
+## What it needs
+
+`B:\ROM\VIRUS\VIRUS.DAT`, made from your own Virus C ROM by `virusrom.py` (a research tool, not part of this
+repository; it needs numpy, g++ and the Osirus plugin). Put the file in `MyCard/ROM/VIRUS/`, then:
+
+    make -C ../../SDK modvirus                   # Mod-Virus.app into MyCard/
+
+The file holds the factory patches and data measured from the original: **keep it private, never commit it**.
+
+## Using it
+
+| Control | Action |
+|---|---|
+| VALUE on the patch screen | browse the 768 patches (banks of 128), ENTER loads |
+| C1-C3 on the patch screen | cutoff, resonance, filter envelope amount |
+| `<CURSOR` / `CURSOR>` | knob pages |
+| MENU > Edit | all parameter pages |
+| MENU > MIDI, System | channel, knob mode, voices, save settings |
+
+Settings (channel, voices, knob mode, volume, transpose, current patch) are saved to `B:\MODVIRUS.cfg`.
+
+MIDI follows the Virus: CC 32 + Program Change select bank 0-5 and patch; controllers 5-119 write page A of the
+patch; polyphonic pressure writes page B; SysEx single dumps (to the edit buffer) and parameter changes
+(`F0 00 20 33 01 dd 70|71 pp nn vv F7`) are taken. One part only (no multi mode).
+
+## What is and is not there
+
+| Part | State |
+|---|---|
+| Oscillators 1 and 2: spectral waves, saw, pulse, sync, FM; sub, osc 3, noise, ring | there |
+| Filters: both 2-pole multimode, serial 4 / 6, parallel, split; balance, keyboard follow, envelopes | there |
+| Saturation curves 1-9, distortion curves 1-11 | there; saturation 7-9 and distortion 6-11 approximate |
+| Saturation curves 10-14 (filters), 23 factory patches | missing |
+| Envelopes (with sustain time), 3 LFOs including the wave shapes, modulation matrix, velocity, punch | there |
+| Arpeggiator: 64 patterns, modes, octaves, hold, length, swing | there; it runs at the patch's tempo, not MIDI clock |
+| Unison | the original has up to 16 voices a note; here up to 6, from the same pool, at the same level |
+| Chorus, delay, phaser, analog boost | ours, approximate |
+| Reverb | the VariOS's own hall on the effects chip; the room types differ in level only |
+| Three-band EQ | there |
+| Vocoder, input processing, filter 1 "analog" modes | missing |
+| Multi mode (16 parts) | missing |
+
+In split mode filter 1 (oscillator 1 and the sub) plays on the left and filter 2 (oscillator 2, oscillator 3 and the
+noise) on the right.
+
+## How close it is
+
+Measured in Vemu against the original on 2026-12-07: the same patch by SysEx, the same notes, arpeggiator off.
+"Spectrum" is the difference between the two sounds in third-octave bands over time, "envelope" the difference between
+their loudness curves. Lower is better. Level and spectrum are medians over the patches, envelope is the mean.
+
+| Test | Level | Spectrum | Envelope |
+|---|---|---|---|
+| One feature at a time on a plain patch (all means) | 0.8 dB | 2.3 dB | 0.6 dB |
+| 96 factory patches, effects off | 0.9 dB | 5.0 dB | 2.0 dB |
+| 96 factory patches, effects on | 1.1 dB | 5.8 dB | 3.2 dB |
+| 96 other factory patches, effects off | 1.4 dB | 5.1 dB | 1.9 dB |
+| 96 other factory patches, effects on | 2.0 dB | 6.1 dB | 2.9 dB |
+
+Read this as: many patches sound very near, most are recognisably the same sound, and some are clearly different.
+Single patches can be 10 dB or more off in level or in some band (096 Rezzer2 is one). Repeated runs move by a few
+tenths of a dB, because free-running oscillator and LFO phases are random on both sides.
+
+## CPU and voices
+
+Load as Vemu counts it (an estimate; hardware may differ). The synth lowers its own voice limit to stay under 85 %.
+
+| Patch, 8 keys held | Load | Voices |
+|---|---|---|
+| Init (one oscillator) | 41 % | 8 |
+| 000 AutoBendBC | 74 % | 7 |
+| 259 AmbientFXJ | 77 % | 9 |
+
+Expect about 7 to 11 voices on heavy patches, far fewer than the original has.
+
+## Hardware test
+
+1. Boot from the card, choose Mod-Virus: patch screen `000:000 AutoBendBC`.
+2. Play a few patches. Note MENU > Load: CPU %, voices and voice limit with 8 held notes.
+3. Reverb patches: audible, level sensible, no dropout on patch changes.
+4. An arpeggiator patch, with one key and with a chord.
+5. Save cfg, power off and on: same patch, channel, voice count.
