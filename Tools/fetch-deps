@@ -11,6 +11,9 @@ FATFS_SHA=74737b1cafa1a67a3f722dd0d1a44767c5b54d37b6300ad3825a904cbe88fc3c
 GEARMULATOR=2c4c242016ebe66e86ea9afe1bf3b5f1a811f7e0
 ASMJIT=3577608cab0bc509f856ebf6e41b2f9d9f71acc4
 mkdir -p "$OUT"
+# builds running side by side: one fetches, the others wait
+exec 9<"$OUT"
+flock 9
 WORK=$(mktemp -d "$OUT/.fetch.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
