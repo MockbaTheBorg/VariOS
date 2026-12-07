@@ -129,6 +129,17 @@ $(SYNTHS): %: build/%.BIN
 	cp $< $(CARD)/$(APP_$*).app
 	@echo "put in $(CARD)/: $(APP_$*).app"
 
+# ---- for Vemu's "run SYNTH": the same sources on top of a running VariOS-8 (hle/) instead of the bare runtime ----
+HLE_SYNTHS := $(filter-out usbaudio proxy,$(SYNTHS))
+HLE_RT     := hle/hook.S hle/hook.c hle/glue.c esp.c fxchip.c $(FXLIB_OBJS)
+HLE_CFLAGS  = $(subst -m4-nofpu,,$(CFLAGS)) $(filter-out -DVA_BARE -DVA_HOST -DIRQ_VECTOR,$(CFLAGS_$*))
+hle: $(HLE_SYNTHS:%=build/hle/%.elf)
+
+$(HLE_SYNTHS:%=build/hle/%.elf): build/hle/%.elf: $$(SRC_$$*) hle/hook.S hle/hook.c hle/glue.c hle/link.ld $$(wildcard $$(addsuffix *.h,$$(sort $$(dir $$(SRC_$$*))))) $(HEADERS) Makefile ../Synths/$$*/VERSION
+	@mkdir -p build/hle
+	$(CC) $(HLE_CFLAGS) -nostdlib -static -no-pie -T hle/link.ld -Wl,--build-id=none -Wl,--no-warn-rwx-segments \
+	  -Wl,--wrap=va_service -o $@ $(HLE_RT) $(filter-out $(RT),$(SRC_$*)) -lgcc
+
 check: bins
 	for p in $(SYNTHS); do python3 check.py build/$$p.elf build/$$p.raw build/$$p.BIN || exit 1; done
 

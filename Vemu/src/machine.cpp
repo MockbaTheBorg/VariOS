@@ -34,7 +34,7 @@ constexpr uint8_t ESP_IN[8] = { 0x21, 0x23, 0x25, 0x27, 0x29, 0x2B, 0x2D, 0x2F }
 constexpr int ESP_IN_SHIFT = 11, ESP_OUT_SHIFT = 8;
 
 // SDRAM the emulator uses for itself and for the sample memory of va_fw_malloc
-constexpr uint32_t HEAP_FIRST = 0x8D000000, HEAP_END = 0x8FE00000;     // 46 MB, as the unit's wave memory
+constexpr uint32_t HEAP_FIRST = 0x8D000000, HEAP_END = 0x8FC00000;     // 44 MB, as the unit's wave memory; above it the synth (SDK/hle/link.ld)
 constexpr uint32_t SCRATCH = 0x8FF80000;
 constexpr uint32_t SYSEX_IN = SCRATCH, SYSEX_MAX = 0x8000;
 constexpr uint32_t MSG_WORD = SCRATCH + 0x9000, PORT_WORD = MSG_WORD + 4, DIR_ENTRY = SCRATCH + 0xA000,

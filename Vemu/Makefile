@@ -67,6 +67,16 @@ build/vemu: $(OBJS)
 run: build/vemu
 	./build/vemu run
 
+# the synths for "run SYNTH": built by the SDK, kept in build/synths/
+synths:
+	@$(MAKE) --no-print-directory -C ../SDK hle
+	@for e in ../SDK/build/hle/*.elf; do n=$$(basename $$e .elf); mkdir -p build/synths/$$n; cp $$e build/synths/$$n/instrument.elf; done
+
+synth-%:
+	@$(MAKE) --no-print-directory -C ../SDK build/hle/$*.elf
+	@mkdir -p build/synths/$*
+	@cp ../SDK/build/hle/$*.elf build/synths/$*/instrument.elf
+
 clean:
 	rm -rf build
 
