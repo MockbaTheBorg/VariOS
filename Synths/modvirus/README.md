@@ -21,10 +21,15 @@ The file holds the factory patches and data measured from the original: **keep i
 | VALUE on the patch screen | browse the 768 patches (banks of 128), ENTER loads |
 | C1-C3 on the patch screen | cutoff, resonance, filter envelope amount |
 | `<CURSOR` / `CURSOR>` | knob pages |
-| MENU > Edit | all parameter pages |
+| MENU > Edit | all parameter pages: every patch byte the engine reads (174), grouped as FILTER, OSC 1-3, LFO 1-3, VELOCITY, DELAY, CHORUS, PHASER, DIST, EQ, ARP and the six matrix SLOTs |
 | MENU > MIDI, System | channel, knob mode, voices, save settings |
 
 Settings (channel, voices, knob mode, volume, transpose, current patch) are saved to `B:\MODVIRUS.cfg`.
+
+The PC program shows the same parameters with `GUI/looks/modvirus.json` (tabs: Oscillators, Filters,
+Modulation, Matrix, Effects, Arp). Each parameter's id is its patch byte (page A 0..127, page B 128..255). Modulation destinations show as short
+names on the unit and in the program; the engine's numbers are the Virus's. Edits change the playing sound only: they
+are not stored, and loading a patch discards them. Saturation curves marked `*` are not in the engine.
 
 MIDI follows the Virus: CC 32 + Program Change select bank 0-5 and patch; controllers 5-119 write page A of the
 patch; polyphonic pressure writes page B; SysEx single dumps (to the edit buffer) and parameter changes
@@ -58,11 +63,12 @@ their loudness curves. Lower is better. Level and spectrum are medians over the 
 
 | Test | Level | Spectrum | Envelope |
 |---|---|---|---|
-| One feature at a time on a plain patch (all means) | 0.8 dB | 2.3 dB | 0.6 dB |
-| 96 factory patches, effects off | 0.9 dB | 5.0 dB | 2.0 dB |
-| 96 factory patches, effects on | 1.1 dB | 5.8 dB | 3.2 dB |
-| 96 other factory patches, effects off | 1.4 dB | 5.1 dB | 1.9 dB |
-| 96 other factory patches, effects on | 2.0 dB | 6.1 dB | 2.9 dB |
+| 96 factory patches, effects off | 0.9 dB | 5.1 dB | 2.0 dB |
+| 96 factory patches, effects on | 1.0 dB | 5.9 dB | 3.0 dB |
+
+The output has a small high shelf that makes up for about 2 dB lost at the top in the VariOS's output path as Vemu
+models it; whether the unit loses the same is not yet known. Duller than the original still: 096 Rezzer2, 177 HissPad,
+327 Plead, 435 HarmonixJS, 450 MajorityJS, 615 Stratus.
 
 Read this as: many patches sound very near, most are recognisably the same sound, and some are clearly different.
 Single patches can be 10 dB or more off in level or in some band (096 Rezzer2 is one). Repeated runs move by a few

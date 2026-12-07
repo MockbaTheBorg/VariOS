@@ -18,60 +18,283 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 static void wake(void) { va_service_wake = 1; }
 
 /* ---------- parameters ---------- */
-enum { F_PLAIN, F_SIGNED, F_TRANSPOSE, F_NAMES };
+enum { F_PLAIN, F_SIGNED, F_TRANSPOSE, F_NAMES, F_LFOSHAPE, F_OSC3, F_DEST, F_BPM, F_ONE };
 
 static const char *const routing_names[4] = { "Ser4", "Ser6", "Par4", "Split" };
-static const char *const sat_names[10] = { "Off", "Light", "Soft", "Mid", "Hard", "Digi", "Shape", "Rect", "BitRd",
-                                           "RateR" };
+/* 10..14 (marked *) are not in the engine: they play as Off */
+static const char *const sat_names[15] = { "Off", "Light", "Soft", "Mid", "Hard", "Digi", "Shape", "Rect", "BitRd",
+                                           "RateR", "RtFl*", "LowP*", "LPFl*", "HiP*", "HPFl*" };
 static const char *const onoff_names[2] = { "Off", "On" };
 static const char *const keymode_names[6] = { "Poly", "Mono1", "Mono2", "Mono3", "Mono4", "Hold" };
+static const char *const subshape_names[2] = { "Squar", "Tri" };
+static const char *const pol_names[2] = { "Neg", "Pos" };
+static const char *const lfomode_names[2] = { "Poly", "Mono" };
+static const char *const lfo3dest_names[6] = { "Osc1", "O1+2", "Osc2", "PW1", "PW1+2", "PW2" };
+static const char *const f1mode_names[8] = { "LP", "HP", "BP", "BS", "An1P", "An2P", "An3P", "An4P" };
+static const char *const f2mode_names[4] = { "LP", "HP", "BP", "BS" };
+static const char *const fmmode_names[13] = { "Tri", "Wave", "Noise", "In L", "In L+R", "In R", "Aux1L", "Aux1+", "Aux1R",
+                                              "Aux2L", "Aux2+", "Aux2R", "Ring" };
+static const char *const dist_names[12] = { "Off", "Light", "Soft", "Mid", "Hard", "Digi", "Shape", "Rect", "BitRd", "RateR",
+                                            "LowP", "HighP" };
+/* note lengths of the clock settings (clock_len and the arpeggiator's table in engine.c) */
+static const char *const clock_names[22] = {
+    "Off", "1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "3/64", "3/32", "3/16", "3/8", "1/24", "1/12", "1/6", "1/3",
+    "2/3", "3/4", "1/1", "2/1", "4/1", "8/1", "16/1" };
+static const char *const arpclock_names[18] = {
+    "1/16", "1/128", "1/64", "1/32", "1/16", "1/8", "1/4", "3/128", "3/64", "3/32", "3/16", "1/48", "1/24", "1/12",
+    "1/6", "1/3", "3/8", "1/2" };
+static const char *const arpmode_names[7] = { "Off", "Up", "Down", "U&D", "AsPl", "Rand", "Chord" };
+static const char *const dlymode_names[27] = {
+    "Off", "Delay", "Rev", "RevF1", "RevF2", "2:1", "4:3", "4:1", "8:7", "P1+1", "P2+1", "P3+1", "P4+1", "P5+1", "P2+3",
+    "P2+5", "P3+2", "P3+3", "P3+4", "P3+5", "P4+3", "P4+5", "P5+2", "P5+3", "P5+4", "P5+5", "PX+Y" };
+static const char *const source_names[28] = {
+    "Off", "Bend", "ChPr", "ModWh", "Breth", "Ct3", "Foot", "Data", "Bal", "Ct9", "Expr", "Ct12", "Ct13", "Ct14", "Ct15",
+    "Ct16", "Hold", "Porta", "Sost", "AEnv", "FEnv", "LFO1", "LFO2", "LFO3", "VelOn", "VelOf", "KeyFl", "Rand" };
+/* modulation destinations: the engine's own numbers (mod[] in engine.c) */
+static const char *const dest_names[123] = {
+    "Off", "PVol", "ChVol", "Pan", "Trans", "Porta", "O1Shp", "O1PW", "O1Wav", "O1Ptc", "O1Key", "O2Shp", "O2PW", "O2Wav",
+    "O2Ptc", "O2Det", "FMAmt", "O2Env", "FMEnv", "O2Key", "OscBl", "Sub", "OscVl", "Noise", "Cut1", "Cut2", "Res1", "Res2",
+    "EAm1", "EAm2", "KFl1", "KFl2", "FBal", "FAtk", "FDec", "FSus", "FSusT", "FRel", "AAtk", "ADec", "ASus", "ASusT",
+    "ARel", "L1Rt", "L1Ct", "L1>O1", "L1>O2", "L1>PW", "L1>Rs", "L1>FG", "L2Rt", "L2Ct", "L2>Sh", "L2>FM", "L2>C1",
+    "L2>C2", "L2>Pn", "L3Rt", "L3Am", "UDet", "USpr", "UPhs", "ChMix", "ChRt", "ChDp", "ChDl", "ChFb", "Send", "DlyTm",
+    "DlyFb", "DlyRt", "DlyDp", "O1ShV", "O2ShV", "PWVel", "FMVel", "E1Vel", "E2Vel", "R1Vel", "R2Vel", "AmpV", "PanV",
+    "A1Am1", "A2Am1", "A2Am2", "A3Am1", "A3Am2", "A3Am3", "Phase", "Punch", "Ring", "NzCol", "DlyCl", "ABInt", "ABTun",
+    "Dist", "RngMx", "O3Vol", "O3Sem", "O3Det", "L1AAm", "L2AAm", "PhMix", "PhRt", "PhDp", "PhFrq", "PhFb", "PhSpr",
+    "RvDec", "RvDmp", "RvCol", "RvPre", "RvFb", "2ndBl", "ArpLn", "ArpSw", "ArpPt", "MidGn", "MidFq", "MidQ", "A4Am",
+    "A5Am", "A6Am" };
+
 
 const uint8_t mv_where[P_NPATCHBYTES] = {
-    A_CUT1, A_RES1, A_ENVAMT1, A_CUT2, A_RES2, A_FILTBAL, A_ROUTING, A_SATCURVE,
-    A_FATK, A_FDEC, A_FSUS, A_FREL, A_AATK, A_ADEC, A_ASUS, A_AREL,
-    A_O1SHAPE, A_O1PW, A_O1WAVE, A_O1SEMI, A_O2SHAPE, A_O2PW, A_O2SEMI, A_O2DETUNE,
-    A_BALANCE, A_SUBVOL, A_NOISEVOL, A_RINGVOL, A_MAINVOL, A_FMAMT, A_SYNC, A_PORTA,
-    A_LFO1RATE, A_L1OSC1, A_LFO2RATE, A_L2CUT1, A_UNIMODE, A_UNIDET, A_KEYMODE, A_PVOL,
-    A_CHMIX, A_SEND, A_DLYTIME, A_DLYFB, B_DISTINT, B_PHMIX,
+    A_CUT1, A_RES1, A_ENVAMT1, A_CUT2, A_RES2, A_FILTBAL, A_ROUTING, A_SATCURVE, A_FATK, A_FDEC, A_FSUS, A_FREL,
+    A_AATK, A_ADEC, A_ASUS, A_AREL, A_O1SHAPE, A_O1PW, A_O1WAVE, A_O1SEMI, A_O2SHAPE, A_O2PW, A_O2SEMI, A_O2DETUNE,
+    A_BALANCE, A_SUBVOL, A_NOISEVOL, A_RINGVOL, A_MAINVOL, A_FMAMT, A_SYNC, A_PORTA, A_LFO1RATE, A_L1OSC1, A_LFO2RATE,
+    A_L2CUT1, A_UNIMODE, A_UNIDET, A_KEYMODE, A_PVOL, A_CHMIX, A_SEND, A_DLYTIME, A_DLYFB, B_DISTINT, B_PHMIX,
+    A_O1KEY, A_O2WAVE, A_O2KEY, A_O2ENVAMT, A_FMENVAMT, B_FMMODE, B_INITPHASE, B_OSC3MODE, B_OSC3VOL, B_OSC3SEMI,
+    B_OSC3DETUNE, A_SUBSHAPE, A_NOISECOL, A_ENVAMT2, A_KEYF1, A_KEYF2, A_F1MODE, A_F2MODE, B_F1POL, B_F2POL, B_F2LINK,
+    B_KEYBASE, A_FSUST, A_ASUST, A_LFO1SHAPE, A_LFO1ENV, A_LFO1SYM, A_LFO1TRIG, A_LFO2SHAPE, A_LFO2ENV, A_LFO2SYM,
+    A_LFO2TRIG, A_L1OSC2, A_L1PW, A_L1RESO, A_L1GAIN, A_L2SHAPE, A_L2FM, A_L2CUT2, A_L2PAN, B_LFO1CLOCK, B_LFO2CLOCK,
+    B_LFO3RATE, B_LFO3SHAPE, B_LFO3MODE, B_LFO3DEST, B_LFO3AMT, B_LFO3FADE, B_LFO3CLOCK, A_UNISPREAD, A_PAN,
+    A_TRANSPOSE, B_BENDUP, B_BENDDOWN, B_PUNCH, B_VEL_O1SHAPE, B_VEL_O2SHAPE, B_VEL_PW, B_VEL_FM, B_VEL_ENV1,
+    B_VEL_ENV2, B_VEL_RES1, B_VEL_RES2, B_VEL_AMP, B_VEL_PAN, A_DLYMODE, A_DLYRATE, A_DLYDEPTH, A_DLYCOLOR,
+    B_DLYCLOCK, A_CHRATE, A_CHDEPTH, A_CHDELAY, A_CHFB, A_CHSHAPE, B_PHMODE, B_PHRATE, B_PHDEPTH, B_PHFREQ, B_PHFB,
+    B_PHSPREAD, B_DISTCURVE, B_BASS, B_BASSTUNE, B_LOWEQGAIN, B_LOWEQFREQ, B_MIDEQGAIN, B_MIDEQFREQ, B_MIDEQQ,
+    B_HIGHEQGAIN, B_HIGHEQFREQ, B_SECOND, B_ARPMODE, B_ARPPATTERN, B_ARPRANGE, B_ARPHOLD, B_ARPLEN, B_ARPSWING,
+    B_ARPCLOCK, B_TEMPO, B_ + 64, B_ + 65, B_ + 66, B_ + 67, B_ + 68, B_ + 69, B_ + 70, B_ + 71, B_ + 72, B_ + 73,
+    B_ + 74, B_ + 75, B_ + 76, B_ + 77, B_ + 78, B_ + 103, B_ + 104, B_ + 105, B_ + 106, B_ + 107, B_ + 108, B_ + 109,
+    B_ + 110, B_ + 111, B_ + 79, B_ + 80, B_ + 81, B_ + 82,
 };
 
-/* controller numbers 0: the Virus's own controllers reach the patch directly (engine.c) */
-#define NUM(i, l, d)        [i] = { l, 0, 0, d, F_PLAIN, 0, 0, 0 }
-#define SGN(i, l)           [i] = { l, 0, 0, 64, F_SIGNED, 0, 0, 0 }
-#define SEL(i, l, n, names) [i] = { l, 0, n, 0, F_NAMES, names, 0, 0 }
+/* each parameter's id (cc) is its patch byte, for the PC program's look file; the MIDI side of the Virus is in engine.c */
 const struct va_param mv_params[NPARAM] = {
-    NUM(P_CUTOFF, "Cutof", 127), NUM(P_RESO, "Reso", 0), NUM(P_ENVAMT, "EnvAm", 0), NUM(P_CUT2, "Cut2", 64),
-    NUM(P_RESO2, "Res2", 0), SGN(P_FILTBAL, "FBal"), SEL(P_ROUTING, "Route", 4, routing_names),
-    SEL(P_SATCURVE, "Satur", 10, sat_names),
-    NUM(P_FATK, "F Atk", 0), NUM(P_FDEC, "F Dec", 64), NUM(P_FSUS, "F Sus", 64), NUM(P_FREL, "F Rel", 32),
-    NUM(P_AATK, "Attck", 0), NUM(P_ADEC, "Decay", 64), NUM(P_ASUS, "Sustn", 127), NUM(P_AREL, "Relea", 32),
-    NUM(P_O1SHAPE, "Shp1", 64), NUM(P_O1PW, "PW1", 0), NUM(P_O1WAVE, "Wave1", 1), SGN(P_O1SEMI, "Semi1"),
-    NUM(P_O2SHAPE, "Shp2", 64), NUM(P_O2PW, "PW2", 0), SGN(P_O2SEMI, "Semi2"), NUM(P_O2DETUNE, "Detun", 0),
-    SGN(P_BALANCE, "OscBl"), NUM(P_SUBVOL, "Sub", 0), NUM(P_NOISEVOL, "Noise", 0), NUM(P_RINGVOL, "Ring", 0),
-    NUM(P_MAINVOL, "OscVl", 64), NUM(P_FMAMT, "FM", 0), SEL(P_SYNC, "Sync", 2, onoff_names), NUM(P_PORTA, "Porta", 0),
-    NUM(P_LFO1RATE, "LFO1", 64), SGN(P_L1OSC1, "L1>O1"), NUM(P_LFO2RATE, "LFO2", 64), SGN(P_L2CUT1, "L2>Ct"),
-    NUM(P_UNIMODE, "Unisn", 0), NUM(P_UNIDET, "UDet", 32), SEL(P_KEYMODE, "KeyMd", 6, keymode_names),
-    NUM(P_PVOL, "PVol", 100),
-    NUM(P_CHMIX, "Chors", 0), NUM(P_SEND, "FxSnd", 0), NUM(P_DLYTIME, "DlyTm", 64), NUM(P_DLYFB, "DlyFb", 0),
-    NUM(P_DISTINT, "Dist", 0), NUM(P_PHMIX, "Phasr", 0),
+    [P_CUTOFF] = { "Cutof", A_CUT1, 0, 127, F_PLAIN, 0, 0, 0 },
+    [P_RESO] = { "Reso", A_RES1, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_ENVAMT] = { "EnvAm", A_ENVAMT1, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_CUT2] = { "Cut2", A_CUT2, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_RESO2] = { "Res2", A_RES2, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_FILTBAL] = { "FBal", A_FILTBAL, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_ROUTING] = { "Route", A_ROUTING, 4, 0, F_NAMES, routing_names, 0, 0 },
+    [P_SATCURVE] = { "Satur", A_SATCURVE, 15, 0, F_NAMES, sat_names, 0, 0 },
+    [P_FATK] = { "F Atk", A_FATK, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_FDEC] = { "F Dec", A_FDEC, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_FSUS] = { "F Sus", A_FSUS, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_FREL] = { "F Rel", A_FREL, 0, 32, F_PLAIN, 0, 0, 0 },
+    [P_AATK] = { "Attck", A_AATK, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_ADEC] = { "Decay", A_ADEC, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_ASUS] = { "Sustn", A_ASUS, 0, 127, F_PLAIN, 0, 0, 0 },
+    [P_AREL] = { "Relea", A_AREL, 0, 32, F_PLAIN, 0, 0, 0 },
+    [P_O1SHAPE] = { "Shp1", A_O1SHAPE, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_O1PW] = { "PW1", A_O1PW, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_O1WAVE] = { "Wave1", A_O1WAVE, 0, 1, F_PLAIN, 0, 0, 0 },
+    [P_O1SEMI] = { "Semi1", A_O1SEMI, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_O2SHAPE] = { "Shp2", A_O2SHAPE, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_O2PW] = { "PW2", A_O2PW, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_O2SEMI] = { "Semi2", A_O2SEMI, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_O2DETUNE] = { "Detun", A_O2DETUNE, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_BALANCE] = { "OscBl", A_BALANCE, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_SUBVOL] = { "Sub", A_SUBVOL, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_NOISEVOL] = { "Noise", A_NOISEVOL, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_RINGVOL] = { "Ring", A_RINGVOL, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_MAINVOL] = { "OscVl", A_MAINVOL, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_FMAMT] = { "FM", A_FMAMT, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_SYNC] = { "Sync", A_SYNC, 2, 0, F_NAMES, onoff_names, 0, 0 },
+    [P_PORTA] = { "Porta", A_PORTA, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_LFO1RATE] = { "LFO1", A_LFO1RATE, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_L1OSC1] = { "L1>O1", A_L1OSC1, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_LFO2RATE] = { "LFO2", A_LFO2RATE, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_L2CUT1] = { "L2>Ct", A_L2CUT1, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_UNIMODE] = { "Unisn", A_UNIMODE, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_UNIDET] = { "UDet", A_UNIDET, 0, 32, F_PLAIN, 0, 0, 0 },
+    [P_KEYMODE] = { "KeyMd", A_KEYMODE, 6, 0, F_NAMES, keymode_names, 0, 0 },
+    [P_PVOL] = { "PVol", A_PVOL, 0, 100, F_PLAIN, 0, 0, 0 },
+    [P_CHMIX] = { "Chors", A_CHMIX, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_SEND] = { "FxSnd", A_SEND, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_DLYTIME] = { "DlyTm", A_DLYTIME, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_DLYFB] = { "DlyFb", A_DLYFB, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_DISTINT] = { "Dist", B_DISTINT, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_PHMIX] = { "Phasr", B_PHMIX, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_O1KEY] = { "Kbd1", A_O1KEY, 0, 96, F_SIGNED, 0, 0, 0 },
+    [P_O2WAVE] = { "Wave2", A_O2WAVE, 0, 1, F_PLAIN, 0, 0, 0 },
+    [P_O2KEY] = { "Kbd2", A_O2KEY, 0, 96, F_SIGNED, 0, 0, 0 },
+    [P_O2ENVAMT] = { "Env>2", A_O2ENVAMT, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_FMENVAMT] = { "Env>F", A_FMENVAMT, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_FMMODE] = { "FMMod", B_FMMODE, 13, 0, F_NAMES, fmmode_names, 0, 0 },
+    [P_INITPHASE] = { "Phase", B_INITPHASE, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_OSC3MODE] = { "O3Mod", B_OSC3MODE, 68, 0, F_OSC3, 0, 0, 0 },
+    [P_OSC3VOL] = { "O3Vol", B_OSC3VOL, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_OSC3SEMI] = { "Semi3", B_OSC3SEMI, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_OSC3DETUNE] = { "Det3", B_OSC3DETUNE, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_SUBSHAPE] = { "SubSh", A_SUBSHAPE, 2, 0, F_NAMES, subshape_names, 0, 0 },
+    [P_NOISECOL] = { "NzCol", A_NOISECOL, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_ENVAMT2] = { "EnvA2", A_ENVAMT2, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_KEYF1] = { "KFol1", A_KEYF1, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_KEYF2] = { "KFol2", A_KEYF2, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_F1MODE] = { "F1Mod", A_F1MODE, 8, 0, F_NAMES, f1mode_names, 0, 0 },
+    [P_F2MODE] = { "F2Mod", A_F2MODE, 4, 0, F_NAMES, f2mode_names, 0, 0 },
+    [P_F1POL] = { "F1Pol", B_F1POL, 2, 1, F_NAMES, pol_names, 0, 0 },
+    [P_F2POL] = { "F2Pol", B_F2POL, 2, 1, F_NAMES, pol_names, 0, 0 },
+    [P_F2LINK] = { "F2Lnk", B_F2LINK, 2, 0, F_NAMES, onoff_names, 0, 0 },
+    [P_KEYBASE] = { "KBase", B_KEYBASE, 0, 60, F_PLAIN, 0, 0, 0 },
+    [P_FSUST] = { "F SuT", A_FSUST, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_ASUST] = { "A SuT", A_ASUST, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_LFO1SHAPE] = { "Shape", A_LFO1SHAPE, 68, 0, F_LFOSHAPE, 0, 0, 0 },
+    [P_LFO1ENV] = { "EnvMd", A_LFO1ENV, 2, 0, F_NAMES, onoff_names, 0, 0 },
+    [P_LFO1SYM] = { "Symm", A_LFO1SYM, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_LFO1TRIG] = { "Trig", A_LFO1TRIG, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_LFO2SHAPE] = { "Shape", A_LFO2SHAPE, 68, 0, F_LFOSHAPE, 0, 0, 0 },
+    [P_LFO2ENV] = { "EnvMd", A_LFO2ENV, 2, 0, F_NAMES, onoff_names, 0, 0 },
+    [P_LFO2SYM] = { "Symm", A_LFO2SYM, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_LFO2TRIG] = { "Trig", A_LFO2TRIG, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_L1OSC2] = { "L1>O2", A_L1OSC2, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_L1PW] = { "L1>PW", A_L1PW, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_L1RESO] = { "L1>Rs", A_L1RESO, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_L1GAIN] = { "L1>FG", A_L1GAIN, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_L2SHAPE] = { "L2>Sh", A_L2SHAPE, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_L2FM] = { "L2>FM", A_L2FM, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_L2CUT2] = { "L2>C2", A_L2CUT2, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_L2PAN] = { "L2>Pn", A_L2PAN, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_LFO1CLOCK] = { "Clock", B_LFO1CLOCK, 22, 0, F_NAMES, clock_names, 0, 0 },
+    [P_LFO2CLOCK] = { "Clock", B_LFO2CLOCK, 22, 0, F_NAMES, clock_names, 0, 0 },
+    [P_LFO3RATE] = { "LFO3", B_LFO3RATE, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_LFO3SHAPE] = { "Shape", B_LFO3SHAPE, 68, 0, F_LFOSHAPE, 0, 0, 0 },
+    [P_LFO3MODE] = { "Mode", B_LFO3MODE, 2, 0, F_NAMES, lfomode_names, 0, 0 },
+    [P_LFO3DEST] = { "Dest", B_LFO3DEST, 6, 0, F_NAMES, lfo3dest_names, 0, 0 },
+    [P_LFO3AMT] = { "Amoun", B_LFO3AMT, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_LFO3FADE] = { "Fade", B_LFO3FADE, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_LFO3CLOCK] = { "Clock", B_LFO3CLOCK, 22, 0, F_NAMES, clock_names, 0, 0 },
+    [P_UNISPREAD] = { "USprd", A_UNISPREAD, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_PAN] = { "Pan", A_PAN, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_XPOSE] = { "XPose", A_TRANSPOSE, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_BENDUP] = { "BndUp", B_BENDUP, 0, 66, F_SIGNED, 0, 0, 0 },
+    [P_BENDDOWN] = { "BndDn", B_BENDDOWN, 0, 62, F_SIGNED, 0, 0, 0 },
+    [P_PUNCH] = { "Punch", B_PUNCH, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_VEL_O1SHAPE] = { "Shp1", B_VEL_O1SHAPE, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_VEL_O2SHAPE] = { "Shp2", B_VEL_O2SHAPE, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_VEL_PW] = { "PW", B_VEL_PW, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_VEL_FM] = { "FM", B_VEL_FM, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_VEL_ENV1] = { "EnvA1", B_VEL_ENV1, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_VEL_ENV2] = { "EnvA2", B_VEL_ENV2, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_VEL_RES1] = { "Res1", B_VEL_RES1, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_VEL_RES2] = { "Res2", B_VEL_RES2, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_VEL_AMP] = { "Amp", B_VEL_AMP, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_VEL_PAN] = { "Pan", B_VEL_PAN, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_DLYMODE] = { "DlyMd", A_DLYMODE, 27, 0, F_NAMES, dlymode_names, 0, 0 },
+    [P_DLYRATE] = { "DlyRt", A_DLYRATE, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_DLYDEPTH] = { "DlyDp", A_DLYDEPTH, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_DLYCOLOR] = { "DlyCl", A_DLYCOLOR, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_DLYCLOCK] = { "Clock", B_DLYCLOCK, 17, 0, F_NAMES, clock_names, 0, 0 },
+    [P_CHRATE] = { "ChRat", A_CHRATE, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_CHDEPTH] = { "ChDep", A_CHDEPTH, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_CHDELAY] = { "ChDly", A_CHDELAY, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_CHFB] = { "ChFb", A_CHFB, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_CHSHAPE] = { "ChShp", A_CHSHAPE, 68, 0, F_LFOSHAPE, 0, 0, 0 },
+    [P_PHMODE] = { "PhMod", B_PHMODE, 7, 0, F_PLAIN, 0, 0, 0 },
+    [P_PHRATE] = { "PhRat", B_PHRATE, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_PHDEPTH] = { "PhDep", B_PHDEPTH, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_PHFREQ] = { "PhFrq", B_PHFREQ, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_PHFB] = { "PhFb", B_PHFB, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_PHSPREAD] = { "PhSpr", B_PHSPREAD, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_DISTCURVE] = { "DstCv", B_DISTCURVE, 12, 0, F_NAMES, dist_names, 0, 0 },
+    [P_BASS] = { "Boost", B_BASS, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_BASSTUNE] = { "BstTn", B_BASSTUNE, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_LOWEQGAIN] = { "LoGn", B_LOWEQGAIN, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_LOWEQFREQ] = { "LoFrq", B_LOWEQFREQ, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_MIDEQGAIN] = { "MidGn", B_MIDEQGAIN, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_MIDEQFREQ] = { "MidFq", B_MIDEQFREQ, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_MIDEQQ] = { "MidQ", B_MIDEQQ, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_HIGHEQGAIN] = { "HiGn", B_HIGHEQGAIN, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_HIGHEQFREQ] = { "HiFrq", B_HIGHEQFREQ, 0, 64, F_PLAIN, 0, 0, 0 },
+    [P_SECOND] = { "2ndBl", B_SECOND, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_ARPMODE] = { "ArpMd", B_ARPMODE, 7, 0, F_NAMES, arpmode_names, 0, 0 },
+    [P_ARPPATTERN] = { "Patrn", B_ARPPATTERN, 64, 0, F_ONE, 0, 0, 0 },
+    [P_ARPRANGE] = { "Octvs", B_ARPRANGE, 4, 0, F_ONE, 0, 0, 0 },
+    [P_ARPHOLD] = { "Hold", B_ARPHOLD, 2, 0, F_NAMES, onoff_names, 0, 0 },
+    [P_ARPLEN] = { "NoteL", B_ARPLEN, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_ARPSWING] = { "Swing", B_ARPSWING, 0, 0, F_PLAIN, 0, 0, 0 },
+    [P_ARPCLOCK] = { "Clock", B_ARPCLOCK, 18, 0, F_NAMES, arpclock_names, 0, 0 },
+    [P_TEMPO] = { "Tempo", B_TEMPO, 128, 57, F_BPM, 0, 0, 0 },
+    [P_M1_SRC] = { "Src", B_ + 64, 28, 0, F_NAMES, source_names, 0, 0 },
+    [P_M1_DST1] = { "Dst", B_ + 65, 123, 0, F_DEST, 0, 0, 0 },
+    [P_M1_AMT1] = { "Amt", B_ + 66, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_M2_SRC] = { "Src", B_ + 67, 28, 0, F_NAMES, source_names, 0, 0 },
+    [P_M2_DST1] = { "Dst1", B_ + 68, 123, 0, F_DEST, 0, 0, 0 },
+    [P_M2_AMT1] = { "Amt1", B_ + 69, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_M2_DST2] = { "Dst2", B_ + 70, 123, 0, F_DEST, 0, 0, 0 },
+    [P_M2_AMT2] = { "Amt2", B_ + 71, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_M3_SRC] = { "Src", B_ + 72, 28, 0, F_NAMES, source_names, 0, 0 },
+    [P_M3_DST1] = { "Dst1", B_ + 73, 123, 0, F_DEST, 0, 0, 0 },
+    [P_M3_AMT1] = { "Amt1", B_ + 74, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_M3_DST2] = { "Dst2", B_ + 75, 123, 0, F_DEST, 0, 0, 0 },
+    [P_M3_AMT2] = { "Amt2", B_ + 76, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_M3_DST3] = { "Dst3", B_ + 77, 123, 0, F_DEST, 0, 0, 0 },
+    [P_M3_AMT3] = { "Amt3", B_ + 78, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_M4_SRC] = { "Src", B_ + 103, 28, 0, F_NAMES, source_names, 0, 0 },
+    [P_M4_DST1] = { "Dst", B_ + 104, 123, 0, F_DEST, 0, 0, 0 },
+    [P_M4_AMT1] = { "Amt", B_ + 105, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_M5_SRC] = { "Src", B_ + 106, 28, 0, F_NAMES, source_names, 0, 0 },
+    [P_M5_DST1] = { "Dst", B_ + 107, 123, 0, F_DEST, 0, 0, 0 },
+    [P_M5_AMT1] = { "Amt", B_ + 108, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_M6_SRC] = { "Src", B_ + 109, 28, 0, F_NAMES, source_names, 0, 0 },
+    [P_M6_DST1] = { "Dst", B_ + 110, 123, 0, F_DEST, 0, 0, 0 },
+    [P_M6_AMT1] = { "Amt", B_ + 111, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_LA1_DST] = { "Dst1", B_ + 79, 123, 0, F_DEST, 0, 0, 0 },
+    [P_LA1_AMT] = { "Amt1", B_ + 80, 0, 64, F_SIGNED, 0, 0, 0 },
+    [P_LA2_DST] = { "Dst2", B_ + 81, 123, 0, F_DEST, 0, 0, 0 },
+    [P_LA2_AMT] = { "Amt2", B_ + 82, 0, 64, F_SIGNED, 0, 0, 0 },
     [P_VOLUME] = { "Vol", 14, 0, 100, F_PLAIN, 0, 0, 0 },
     [P_TRANSPOSE] = { "Trans", 15, 49, 24, F_TRANSPOSE, 0, 0, 0 },
 };
 
-#define NPAGES 13
+#define NPAGES 30
 static const struct va_page pages[NPAGES] = {
     VA_PAGE("SOUND", VA_PAGE_HOME),
     VA_PAGE("FILTER", P_CUTOFF, P_RESO, P_ENVAMT, P_CUT2, P_RESO2, P_FILTBAL, P_ROUTING, P_SATCURVE),
-    VA_PAGE("FILT ENV", P_FATK, P_FDEC, P_FSUS, P_FREL),
-    VA_PAGE("AMP ENV", P_AATK, P_ADEC, P_ASUS, P_AREL),
-    VA_PAGE("OSC 1", P_O1SHAPE, P_O1PW, P_O1WAVE, P_O1SEMI),
-    VA_PAGE("OSC 2", P_O2SHAPE, P_O2PW, P_O2SEMI, P_O2DETUNE),
-    VA_PAGE("MIXER", P_BALANCE, P_SUBVOL, P_NOISEVOL, P_RINGVOL, P_MAINVOL),
-    VA_PAGE("FM/SYNC", P_FMAMT, P_SYNC, P_PORTA),
-    VA_PAGE("LFO", P_LFO1RATE, P_L1OSC1, P_LFO2RATE, P_L2CUT1),
-    VA_PAGE("VOICE", P_UNIMODE, P_UNIDET, P_KEYMODE, P_PVOL),
+    VA_PAGE("FILTER 2", P_F1MODE, P_F2MODE, P_ENVAMT2, P_KEYF1, P_KEYF2, P_KEYBASE, P_F1POL, P_F2POL, P_F2LINK),
+    VA_PAGE("FILT ENV", P_FATK, P_FDEC, P_FSUS, P_FSUST, P_FREL),
+    VA_PAGE("AMP ENV", P_AATK, P_ADEC, P_ASUS, P_ASUST, P_AREL),
+    VA_PAGE("OSC 1", P_O1SHAPE, P_O1PW, P_O1WAVE, P_O1SEMI, P_O1KEY),
+    VA_PAGE("OSC 2", P_O2SHAPE, P_O2PW, P_O2WAVE, P_O2SEMI, P_O2DETUNE, P_O2KEY, P_O2ENVAMT, P_FMENVAMT),
+    VA_PAGE("OSC 3", P_OSC3MODE, P_OSC3VOL, P_OSC3SEMI, P_OSC3DETUNE),
+    VA_PAGE("MIXER", P_BALANCE, P_SUBVOL, P_SUBSHAPE, P_NOISEVOL, P_NOISECOL, P_RINGVOL, P_MAINVOL),
+    VA_PAGE("FM/SYNC", P_FMAMT, P_FMMODE, P_SYNC, P_INITPHASE, P_PORTA),
+    VA_PAGE("LFO 1", P_LFO1RATE, P_LFO1SHAPE, P_LFO1ENV, P_LFO1SYM, P_LFO1TRIG, P_LFO1CLOCK, P_L1OSC1, P_L1OSC2, P_L1PW, P_L1RESO, P_L1GAIN),
+    VA_PAGE("LFO 2", P_LFO2RATE, P_LFO2SHAPE, P_LFO2ENV, P_LFO2SYM, P_LFO2TRIG, P_LFO2CLOCK, P_L2SHAPE, P_L2FM, P_L2CUT1, P_L2CUT2, P_L2PAN),
+    VA_PAGE("LFO 3", P_LFO3RATE, P_LFO3SHAPE, P_LFO3MODE, P_LFO3DEST, P_LFO3AMT, P_LFO3FADE, P_LFO3CLOCK),
+    VA_PAGE("VOICE", P_UNIMODE, P_UNIDET, P_UNISPREAD, P_KEYMODE, P_PVOL, P_PAN, P_XPOSE, P_BENDUP, P_BENDDOWN, P_PUNCH),
+    VA_PAGE("VELOCITY", P_VEL_O1SHAPE, P_VEL_O2SHAPE, P_VEL_PW, P_VEL_FM, P_VEL_ENV1, P_VEL_ENV2, P_VEL_RES1, P_VEL_RES2, P_VEL_AMP, P_VEL_PAN),
     VA_PAGE("EFFECTS", P_CHMIX, P_SEND, P_DLYTIME, P_DLYFB),
-    VA_PAGE("DIST", P_DISTINT, P_PHMIX),
+    VA_PAGE("DELAY", P_DLYMODE, P_SEND, P_DLYTIME, P_DLYFB, P_DLYRATE, P_DLYDEPTH, P_DLYCOLOR, P_DLYCLOCK, P_SECOND),
+    VA_PAGE("CHORUS", P_CHMIX, P_CHRATE, P_CHDEPTH, P_CHDELAY, P_CHFB, P_CHSHAPE),
+    VA_PAGE("PHASER", P_PHMODE, P_PHMIX, P_PHRATE, P_PHDEPTH, P_PHFREQ, P_PHFB, P_PHSPREAD),
+    VA_PAGE("DIST", P_DISTCURVE, P_DISTINT, P_BASS, P_BASSTUNE),
+    VA_PAGE("EQ", P_LOWEQGAIN, P_LOWEQFREQ, P_MIDEQGAIN, P_MIDEQFREQ, P_MIDEQQ, P_HIGHEQGAIN, P_HIGHEQFREQ),
+    VA_PAGE("ARP", P_ARPMODE, P_ARPPATTERN, P_ARPRANGE, P_ARPHOLD, P_ARPLEN, P_ARPSWING, P_ARPCLOCK, P_TEMPO),
+    VA_PAGE("SLOT 1", P_M1_SRC, P_M1_DST1, P_M1_AMT1),
+    VA_PAGE("SLOT 2", P_M2_SRC, P_M2_DST1, P_M2_AMT1, P_M2_DST2, P_M2_AMT2),
+    VA_PAGE("SLOT 3", P_M3_SRC, P_M3_DST1, P_M3_AMT1, P_M3_DST2, P_M3_AMT2, P_M3_DST3, P_M3_AMT3),
+    VA_PAGE("SLOT 4", P_M4_SRC, P_M4_DST1, P_M4_AMT1),
+    VA_PAGE("SLOT 5", P_M5_SRC, P_M5_DST1, P_M5_AMT1),
+    VA_PAGE("SLOT 6", P_M6_SRC, P_M6_DST1, P_M6_AMT1),
+    VA_PAGE("LFO ASSIGN", P_LA1_DST, P_LA1_AMT, P_LA2_DST, P_LA2_AMT),
     VA_PAGE("TUNING", P_VOLUME, P_TRANSPOSE),
 };
 
@@ -117,6 +340,24 @@ static void format(int p, int v, char *out)
     case F_NAMES:
         *va_str(out, mv_params[p].names[v]) = 0;
         return;
+    case F_LFOSHAPE:                    /* sine, triangle, saw, square, S&H, S&G, then the waves 3.. */
+    case F_OSC3: {                      /* off, slave, saw, pulse, sine, triangle, then the waves 3.. */
+        static const char *const lfo[6] = { "Sine", "Tri", "Saw", "Squar", "S&H", "S&G" };
+        static const char *const o3[6] = { "Off", "Slave", "Saw", "Pulse", "Sine", "Tri" };
+        if (v < 6) { *va_str(out, (mv_params[p].fmt == F_OSC3 ? o3 : lfo)[v]) = 0; return; }
+        *out++ = 'W';
+        v -= 3;
+        break;
+    }
+    case F_DEST:
+        *va_str(out, dest_names[v < 123 ? v : 122]) = 0;
+        return;
+    case F_BPM:
+        v += 63;
+        break;
+    case F_ONE:
+        v += 1;
+        break;
     }
     *va_dec(out, (uint32_t)v) = 0;
 }

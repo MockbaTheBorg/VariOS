@@ -1,0 +1,711 @@
+{
+ "format": 1,
+ "synth": "MOD-VIRUS",
+ "driver": "vsr",
+ "match": {
+  "vsr": "MOD-VIRUS"
+ },
+ "accent": "#e0453a",
+ "tabs": [
+  "Oscillators",
+  "Filters",
+  "Modulation",
+  "Matrix",
+  "Effects",
+  "Arp"
+ ],
+ "options": {
+  "once": true,
+  "no_sound_files": true,
+  "card_only": true,
+  "patch_bank": 0
+ },
+ "sections": [
+  {
+   "tab": 0,
+   "column": 0,
+   "title": "OSCILLATOR 1",
+   "pages": [
+    "OSC 1"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 0,
+   "title": "OSCILLATOR 2",
+   "pages": [
+    "OSC 2"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 0,
+   "title": "FM / SYNC",
+   "pages": [
+    "FM/SYNC"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 1,
+   "title": "OSCILLATOR 3",
+   "pages": [
+    "OSC 3"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 1,
+   "title": "MIXER",
+   "pages": [
+    "MIXER"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 2,
+   "title": "VOICE",
+   "pages": [
+    "VOICE"
+   ]
+  },
+  {
+   "tab": 1,
+   "column": 0,
+   "title": "FILTERS",
+   "pages": [
+    "FILTER"
+   ]
+  },
+  {
+   "tab": 1,
+   "column": 1,
+   "title": "FILTER MODES / FOLLOW",
+   "pages": [
+    "FILTER 2"
+   ]
+  },
+  {
+   "tab": 1,
+   "column": 0,
+   "title": "FILTER ENVELOPE",
+   "pages": [
+    "FILT ENV"
+   ]
+  },
+  {
+   "tab": 1,
+   "column": 0,
+   "title": "AMP ENVELOPE",
+   "pages": [
+    "AMP ENV"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 0,
+   "title": "LFO 1",
+   "pages": [
+    "LFO 1"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 1,
+   "title": "LFO 2",
+   "pages": [
+    "LFO 2"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 2,
+   "title": "LFO 3",
+   "pages": [
+    "LFO 3"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 2,
+   "title": "LFO ASSIGN",
+   "pages": [
+    "LFO ASSIGN"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 2,
+   "title": "VELOCITY",
+   "pages": [
+    "VELOCITY"
+   ]
+  },
+  {
+   "tab": 3,
+   "column": 0,
+   "title": "SLOT 1",
+   "pages": [
+    "SLOT 1"
+   ]
+  },
+  {
+   "tab": 3,
+   "column": 0,
+   "title": "SLOT 2",
+   "pages": [
+    "SLOT 2"
+   ]
+  },
+  {
+   "tab": 3,
+   "column": 0,
+   "title": "SLOT 3",
+   "pages": [
+    "SLOT 3"
+   ]
+  },
+  {
+   "tab": 3,
+   "column": 1,
+   "title": "SLOT 4",
+   "pages": [
+    "SLOT 4"
+   ]
+  },
+  {
+   "tab": 3,
+   "column": 1,
+   "title": "SLOT 5",
+   "pages": [
+    "SLOT 5"
+   ]
+  },
+  {
+   "tab": 3,
+   "column": 1,
+   "title": "SLOT 6",
+   "pages": [
+    "SLOT 6"
+   ]
+  },
+  {
+   "tab": 4,
+   "column": 0,
+   "title": "DELAY / REVERB",
+   "pages": [
+    "DELAY"
+   ]
+  },
+  {
+   "tab": 4,
+   "column": 1,
+   "title": "CHORUS",
+   "pages": [
+    "CHORUS"
+   ]
+  },
+  {
+   "tab": 4,
+   "column": 1,
+   "title": "PHASER",
+   "pages": [
+    "PHASER"
+   ]
+  },
+  {
+   "tab": 4,
+   "column": 0,
+   "title": "DISTORTION",
+   "pages": [
+    "DIST"
+   ]
+  },
+  {
+   "tab": 4,
+   "column": 0,
+   "title": "EQUALIZER",
+   "pages": [
+    "EQ"
+   ]
+  },
+  {
+   "tab": 5,
+   "column": 0,
+   "title": "ARPEGGIATOR",
+   "pages": [
+    "ARP"
+   ]
+  },
+  {
+   "tab": "settings",
+   "column": 0,
+   "title": "TUNING",
+   "pages": [
+    "TUNING"
+   ]
+  }
+ ],
+ "labels": {
+  "40": "Cutoff 1",
+  "42": "Resonance 1",
+  "44": "Env amount 1",
+  "41": "Cutoff 2 offset",
+  "43": "Resonance 2",
+  "48": "Filter balance",
+  "53": "Routing",
+  "49": "Saturation",
+  "54": "Attack",
+  "55": "Decay",
+  "56": "Sustain",
+  "58": "Release",
+  "59": "Attack",
+  "60": "Decay",
+  "61": "Sustain",
+  "63": "Release",
+  "17": "Shape",
+  "18": "Pulse width",
+  "19": "Wave",
+  "20": "Semitone",
+  "22": "Shape",
+  "23": "Pulse width",
+  "25": "Semitone",
+  "26": "Detune",
+  "33": "Osc balance",
+  "34": "Sub volume",
+  "37": "Noise volume",
+  "38": "Ring mod volume",
+  "36": "Osc volume",
+  "27": "FM amount",
+  "28": "Osc 2 sync",
+  "5": "Portamento",
+  "67": "Rate",
+  "74": "> Osc 1",
+  "79": "Rate",
+  "88": "> Cutoff 1",
+  "97": "Unison",
+  "98": "Unison detune",
+  "94": "Key mode",
+  "91": "Patch volume",
+  "105": "Mix",
+  "113": "Send",
+  "114": "Time",
+  "115": "Feedback",
+  "229": "Intensity",
+  "213": "Mix",
+  "21": "Key follow",
+  "24": "Wave",
+  "31": "Key follow",
+  "29": "Env > pitch",
+  "30": "Env > FM",
+  "162": "FM mode",
+  "163": "Init phase",
+  "169": "Mode",
+  "170": "Volume",
+  "171": "Semitone",
+  "172": "Detune",
+  "35": "Sub shape",
+  "39": "Noise color",
+  "45": "Env amount 2",
+  "46": "Key follow 1",
+  "47": "Key follow 2",
+  "51": "Filter 1 mode",
+  "52": "Filter 2 mode",
+  "158": "Env polarity 1",
+  "159": "Env polarity 2",
+  "160": "Cutoff 2 link",
+  "161": "Key follow base",
+  "57": "Sustain time",
+  "62": "Sustain time",
+  "68": "Shape",
+  "69": "One shot",
+  "71": "Symmetry",
+  "73": "Trigger phase",
+  "80": "Shape",
+  "81": "One shot",
+  "83": "Symmetry",
+  "85": "Trigger phase",
+  "75": "> Osc 2",
+  "76": "> Pulse width",
+  "77": "> Resonance",
+  "78": "> Filter gain",
+  "86": "> Shape",
+  "87": "> FM",
+  "89": "> Cutoff 2",
+  "90": "> Panorama",
+  "146": "Clock",
+  "147": "Clock",
+  "135": "Rate",
+  "136": "Shape",
+  "137": "Mode",
+  "139": "Destination",
+  "140": "Amount",
+  "141": "Fade in",
+  "149": "Clock",
+  "99": "Unison spread",
+  "10": "Panorama",
+  "93": "Transpose",
+  "154": "Bend up",
+  "155": "Bend down",
+  "164": "Punch",
+  "175": "Osc 1 shape",
+  "176": "Osc 2 shape",
+  "177": "Pulse width",
+  "178": "FM amount",
+  "182": "Env amount 1",
+  "183": "Env amount 2",
+  "184": "Resonance 1",
+  "185": "Resonance 2",
+  "188": "Volume",
+  "189": "Panorama",
+  "112": "Mode",
+  "116": "Rev decay / rate",
+  "117": "Room / depth",
+  "119": "Color",
+  "148": "Clock",
+  "106": "Rate",
+  "107": "Depth",
+  "108": "Delay",
+  "109": "Feedback",
+  "110": "LFO shape",
+  "212": "Stages",
+  "214": "Rate",
+  "215": "Depth",
+  "216": "Frequency",
+  "217": "Feedback",
+  "218": "Spread",
+  "228": "Curve",
+  "225": "Analog boost",
+  "226": "Boost tune",
+  "223": "Low gain",
+  "173": "Low frequency",
+  "220": "Mid gain",
+  "221": "Mid frequency",
+  "222": "Mid Q",
+  "224": "High gain",
+  "174": "High frequency",
+  "186": "Main / 2nd output",
+  "129": "Mode",
+  "130": "Pattern",
+  "131": "Octaves",
+  "132": "Hold",
+  "133": "Note length",
+  "134": "Swing",
+  "145": "Clock",
+  "144": "Tempo",
+  "192": "Source",
+  "193": "Destination",
+  "194": "Amount",
+  "195": "Source",
+  "196": "Destination 1",
+  "197": "Amount 1",
+  "198": "Destination 2",
+  "199": "Amount 2",
+  "200": "Source",
+  "201": "Destination 1",
+  "202": "Amount 1",
+  "203": "Destination 2",
+  "204": "Amount 2",
+  "205": "Destination 3",
+  "206": "Amount 3",
+  "231": "Source",
+  "232": "Destination",
+  "233": "Amount",
+  "234": "Source",
+  "235": "Destination",
+  "236": "Amount",
+  "237": "Source",
+  "238": "Destination",
+  "239": "Amount",
+  "207": "LFO 1 destination",
+  "208": "LFO 1 amount",
+  "209": "LFO 2 destination",
+  "210": "LFO 2 amount",
+  "14": "Volume",
+  "15": "Transpose"
+ },
+ "choices": {
+  "112": [
+   "Off",
+   "Delay",
+   "Reverb",
+   "Reverb + feedback 1",
+   "Reverb + feedback 2",
+   "Delay 2:1",
+   "Delay 4:3",
+   "Delay 4:1",
+   "Delay 8:7",
+   "Pattern 1+1",
+   "Pattern 2+1",
+   "Pattern 3+1",
+   "Pattern 4+1",
+   "Pattern 5+1",
+   "Pattern 2+3",
+   "Pattern 2+5",
+   "Pattern 3+2",
+   "Pattern 3+3",
+   "Pattern 3+4",
+   "Pattern 3+5",
+   "Pattern 4+3",
+   "Pattern 4+5",
+   "Pattern 5+2",
+   "Pattern 5+3",
+   "Pattern 5+4",
+   "Pattern 5+5",
+   "Pattern X+Y"
+  ],
+  "129": [
+   "Off",
+   "Up",
+   "Down",
+   "Up & down",
+   "As played",
+   "Random",
+   "Chord"
+  ],
+  "228": [
+   "Off",
+   "Light",
+   "Soft",
+   "Middle",
+   "Hard",
+   "Digital",
+   "Shaper",
+   "Rectifier",
+   "Bit reducer",
+   "Rate reducer",
+   "Low pass",
+   "High pass"
+  ],
+  "49": [
+   "Off",
+   "Light",
+   "Soft",
+   "Middle",
+   "Hard",
+   "Digital",
+   "Shaper",
+   "Rectifier",
+   "Bit reducer",
+   "Rate reducer"
+  ],
+  "51": [
+   "Low pass",
+   "High pass",
+   "Band pass",
+   "Band stop",
+   "Analog 1 pole",
+   "Analog 2 pole",
+   "Analog 3 pole",
+   "Analog 4 pole"
+  ],
+  "52": [
+   "Low pass",
+   "High pass",
+   "Band pass",
+   "Band stop"
+  ],
+  "53": [
+   "Serial 4",
+   "Serial 6",
+   "Parallel 4",
+   "Split"
+  ],
+  "139": [
+   "Osc 1",
+   "Osc 1+2",
+   "Osc 2",
+   "PW 1",
+   "PW 1+2",
+   "PW 2"
+  ],
+  "94": [
+   "Poly",
+   "Mono 1",
+   "Mono 2",
+   "Mono 3",
+   "Mono 4",
+   "Hold"
+  ],
+  "192": [
+   "Off",
+   "Pitch bend",
+   "Channel pressure",
+   "Mod wheel",
+   "Breath",
+   "Controller 3",
+   "Foot",
+   "Data slider",
+   "Balance",
+   "Controller 9",
+   "Expression",
+   "Controller 12",
+   "Controller 13",
+   "Controller 14",
+   "Controller 15",
+   "Controller 16",
+   "Hold pedal",
+   "Portamento switch",
+   "Sostenuto pedal",
+   "Amp envelope",
+   "Filter envelope",
+   "LFO 1",
+   "LFO 2",
+   "LFO 3",
+   "Velocity on",
+   "Velocity off",
+   "Key follow",
+   "Random"
+  ],
+  "195": [
+   "Off",
+   "Pitch bend",
+   "Channel pressure",
+   "Mod wheel",
+   "Breath",
+   "Controller 3",
+   "Foot",
+   "Data slider",
+   "Balance",
+   "Controller 9",
+   "Expression",
+   "Controller 12",
+   "Controller 13",
+   "Controller 14",
+   "Controller 15",
+   "Controller 16",
+   "Hold pedal",
+   "Portamento switch",
+   "Sostenuto pedal",
+   "Amp envelope",
+   "Filter envelope",
+   "LFO 1",
+   "LFO 2",
+   "LFO 3",
+   "Velocity on",
+   "Velocity off",
+   "Key follow",
+   "Random"
+  ],
+  "200": [
+   "Off",
+   "Pitch bend",
+   "Channel pressure",
+   "Mod wheel",
+   "Breath",
+   "Controller 3",
+   "Foot",
+   "Data slider",
+   "Balance",
+   "Controller 9",
+   "Expression",
+   "Controller 12",
+   "Controller 13",
+   "Controller 14",
+   "Controller 15",
+   "Controller 16",
+   "Hold pedal",
+   "Portamento switch",
+   "Sostenuto pedal",
+   "Amp envelope",
+   "Filter envelope",
+   "LFO 1",
+   "LFO 2",
+   "LFO 3",
+   "Velocity on",
+   "Velocity off",
+   "Key follow",
+   "Random"
+  ],
+  "231": [
+   "Off",
+   "Pitch bend",
+   "Channel pressure",
+   "Mod wheel",
+   "Breath",
+   "Controller 3",
+   "Foot",
+   "Data slider",
+   "Balance",
+   "Controller 9",
+   "Expression",
+   "Controller 12",
+   "Controller 13",
+   "Controller 14",
+   "Controller 15",
+   "Controller 16",
+   "Hold pedal",
+   "Portamento switch",
+   "Sostenuto pedal",
+   "Amp envelope",
+   "Filter envelope",
+   "LFO 1",
+   "LFO 2",
+   "LFO 3",
+   "Velocity on",
+   "Velocity off",
+   "Key follow",
+   "Random"
+  ],
+  "234": [
+   "Off",
+   "Pitch bend",
+   "Channel pressure",
+   "Mod wheel",
+   "Breath",
+   "Controller 3",
+   "Foot",
+   "Data slider",
+   "Balance",
+   "Controller 9",
+   "Expression",
+   "Controller 12",
+   "Controller 13",
+   "Controller 14",
+   "Controller 15",
+   "Controller 16",
+   "Hold pedal",
+   "Portamento switch",
+   "Sostenuto pedal",
+   "Amp envelope",
+   "Filter envelope",
+   "LFO 1",
+   "LFO 2",
+   "LFO 3",
+   "Velocity on",
+   "Velocity off",
+   "Key follow",
+   "Random"
+  ],
+  "237": [
+   "Off",
+   "Pitch bend",
+   "Channel pressure",
+   "Mod wheel",
+   "Breath",
+   "Controller 3",
+   "Foot",
+   "Data slider",
+   "Balance",
+   "Controller 9",
+   "Expression",
+   "Controller 12",
+   "Controller 13",
+   "Controller 14",
+   "Controller 15",
+   "Controller 16",
+   "Hold pedal",
+   "Portamento switch",
+   "Sostenuto pedal",
+   "Amp envelope",
+   "Filter envelope",
+   "LFO 1",
+   "LFO 2",
+   "LFO 3",
+   "Velocity on",
+   "Velocity off",
+   "Key follow",
+   "Random"
+  ]
+ }
+}
