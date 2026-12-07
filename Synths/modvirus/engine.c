@@ -881,11 +881,29 @@ static void effects(float *l, float *r, float *rvb)
     equalize(ch);
 
     float bass = PF(B_BASS, 93) * (1.0f / 127.0f);
-    if (bass > 0.0f) {                  /* analog bass boost: a low shelf */
-        float k = 6.2831853f / SR * 40.0f * exp2_(PF(B_BASSTUNE, 94) * (1.0f / 40.0f));
+    if (bass > 0.0f) {
+        /* analog boost: a first-order shelf, up below its corner and down above it (measured, linear). Gains of
+         * the two sides by intensity 0, 32, 64, 127 and tune 0, 32, 64, 96, 127 */
+        static const float low[4][5] = { {1,1,1,1,1}, {1.33f,1.30f,1.22f,1.135f,1.06f},
+                                         {1.78f,1.70f,1.48f,1.27f,1.11f}, {2.02f,2.0f,2.0f,1.64f,1.23f} };
+        static const float high[4][5] = { {1,1,1,1,1}, {1,.977f,.871f,.776f,.692f},
+                                          {1,.944f,.75f,.596f,.473f}, {1,.891f,.562f,.363f,.237f} };
+        float x = clampf(bass * 127.0f, 0.0f, 127.0f), tune = clampf(PF(B_BASSTUNE, 94), 0.0f, 127.0f);
+        int i0 = x < 32.0f ? 0 : x < 64.0f ? 1 : 2, j0 = clampi((int)tune >> 5, 0, 3);
+        float u = i0 < 2 ? (x - 32.0f * (float)i0) * (1.0f / 32.0f) : (x - 64.0f) * (1.0f / 63.0f);
+        float w = (tune - 32.0f * (float)j0) * (j0 < 3 ? 1.0f / 32.0f : 1.0f / 31.0f);
+#define AT(t) ((t[i0][j0] * (1 - w) + t[i0][j0 + 1] * w) * (1 - u) + (t[i0 + 1][j0] * (1 - w) + t[i0 + 1][j0 + 1] * w) * u)
+        float lo = AT(low), hi = AT(high);
+#undef AT
+        float g = tan_(3.14159265f / SR * 98.0f * exp2_(tune * (1.0f / 23.8f)));
+        float k = g / (1.0f + g);
         for (int c = 0; c < 2; c++) {
             float z = bass_z[c];
-            for (int i = 0; i < N; i++) { z += (ch[c][i] - z) * k; ch[c][i] += z * bass; }
+            for (int i = 0; i < N; i++) {
+                float y = (ch[c][i] - z) * k, lp = y + z;
+                z = lp + y;
+                ch[c][i] = ch[c][i] * hi + lp * (lo - hi);
+            }
             bass_z[c] = z;
         }
     }
@@ -962,15 +980,18 @@ static void effects(float *l, float *r, float *rvb)
     dry *= direct;
     float t = PF(A_DLYTIME, 68) * (5.4625f * SR / 1000.0f), tl = t, tr = t;
     if (mv_patch[B_DLYCLOCK]) t = tl = tr = clock_seconds(mv_patch[B_DLYCLOCK]) * SR;
-    if (mode >= 5) {                            /* left and right length by mode, in delay times */
-        static const float len[22][2] = {
-            {1, .5f}, {1, .75f}, {1, .25f}, {1, .875f}, {.681f, .681f}, {1.362f, .681f}, {1.021f, .34f},
-            {1.362f, .34f}, {1.703f, .34f}, {.681f, 1.021f}, {.681f, 1.703f}, {1.021f, .681f}, {1.021f, 1.021f},
-            {1.021f, 1.362f}, {1.021f, 1.703f}, {1.362f, 1.021f}, {1.362f, 1.703f}, {1.703f, .681f},
-            {1.703f, 1.021f}, {1.703f, 1.362f}, {1.703f, 1.703f}, {1, 1} };
-        int m = clampi(mode - 5, 0, 21);
-        tl = t * len[m][0];
-        tr = t * len[m][1];
+    if (mode >= 9 && mode <= 25) {
+        /* the pattern modes: left and right in sixteenths of the patch's tempo, the set time plays no part; both
+         * are halved while one is longer than the delay can be (measured) */
+        static const uint8_t pat[17][2] = { {1,1}, {2,1}, {3,1}, {4,1}, {5,1}, {2,3}, {2,5}, {3,2}, {3,3}, {3,4},
+                                            {3,5}, {4,3}, {4,5}, {5,2}, {5,3}, {5,4}, {5,5} };
+        float step = 15.0f / (63.0f + PB(B_TEMPO)) * SR;
+        tl = step * (float)pat[mode - 9][0];
+        tr = step * (float)pat[mode - 9][1];
+        while (tl > .7f * SR || tr > .7f * SR) { tl *= .5f; tr *= .5f; }
+    } else if (mode >= 5 && mode <= 8) {        /* the right side shorter, in delay times */
+        static const float right[4] = { .5f, .75f, .25f, .875f };
+        tr = t * right[mode - 5];
     }
     /* the delay time swings below its set value: 0.4 ms a step of depth, at the LFOs' speeds */
     float swing = 0.0f;
@@ -1011,20 +1032,19 @@ static void effects(float *l, float *r, float *rvb)
         }
         for (int i = 0; i < N; i++) { l[i] *= direct; r[i] *= direct; }
     } else if (mode >= 5) {
-        /* one loop, as long as the longer side; left and right tap it at their own lengths */
-        float loop = tl > tr ? tl : tr, d = dly_time_l;
-        float tap_l = tl / loop, tap_r = tr / loop;
+        /* one loop, as long as the left side; the right side taps it at its own length, which may be longer */
+        float loop = tl, d = dly_time_l;
+        float tap_r = tr / loop;
         float dd = (loop - d) * (.02f / N), z = dly_lp[0];
         for (int i = 0; i < N; i++) {
             uint32_t p = dly_pos + (uint32_t)i;
             float w = line_read(dly[0], DLY_LEN - 1, p, d > swing + 16.0f ? d - swing : d);
-            float wl = tap_l == 1.0f ? w : line_read(dly[0], DLY_LEN - 1, p, d * tap_l);
             float wr = tap_r == 1.0f ? w : line_read(dly[0], DLY_LEN - 1, p, d * tap_r);
             float x = w;
             if (color < 0.0f) { z += (w - z) * damp; x = z; }
             else if (color > 0.0f) { z += (w - z) * damp; x = w - z; }
             dly[0][p & (DLY_LEN - 1)] = (l[i] + r[i]) * .5f + x * fb;
-            l[i] = l[i] * dry + wl * send;
+            l[i] = l[i] * dry + w * send;
             r[i] = r[i] * dry + wr * send;
             d += dd;
         }
@@ -1502,6 +1522,10 @@ void instrument_render(va_bus_t bus)
         fx_tail--;
         float rvb[N];
         effects(l, r, rvb);
+        /* the VariOS's output path loses about 2 dB at the top against the original (measured in Vemu) */
+        static float air[2];
+        shelf(l, &air[0], 4500.0f, 1.33f, 1);
+        shelf(r, &air[1], 4500.0f, 1.33f, 1);
         float gain = OUT_LEVEL * (float)mv_value[P_VOLUME] * (1.0f / 100.0f) * ctl.volume;
         for (int i = 0; i < N; i++) {
             float xl = clampf(l[i] * gain, -VA_LEVEL_MAX, VA_LEVEL_MAX);
