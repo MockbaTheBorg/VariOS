@@ -51,7 +51,7 @@ static inline float noise_(void)       /* -1..1 */
 /* ---------- state ---------- */
 struct env { float level; uint8_t stage; };
 enum { E_OFF, E_ATTACK, E_DECAY, E_SUSTAIN, E_RELEASE };
-struct lfo { float phase, held, next, value; uint8_t done; };
+struct lfo { float phase, held, next, value, start, travel; uint8_t done; };
 struct svf { float s1, s2; };
 
 struct voice {
@@ -89,11 +89,16 @@ static int ntouched;
 #define PB(i) ((float)mv_patch[i])
 
 /* ---------- envelopes ---------- */
+/* Attack times in ms to full level. The two envelopes of the original differ (measured): the amplifier's doubles every
+ * 8 steps, the filter's follows the decay table */
+static float amp_attack(float v)    { return v < .5f ? 0.0f : 87.5f * exp2_((v - 64.0f) * .125f); }
+static float filter_attack(float v) { return v < .5f ? 0.0f : .436f * CURVE(c_fall, v); }
+
 static float env_run(struct env *e, float atk, float dec, float sus, float sust, float rel)
 {
     switch (e->stage) {
     case E_ATTACK: {
-        float ms = atk < .5f ? 0.0f : 87.5f * exp2_((atk - 64.0f) * .125f);
+        float ms = atk;
         e->level += ms > .7f ? BLOCK_S * 1000.0f / ms : 1.0f;
         if (e->level >= 1.0f) { e->level = 1.0f; e->stage = E_DECAY; }
         break;
@@ -172,14 +177,22 @@ static float lfo_run(struct lfo *l, float step, int shape, int oneshot, float sy
         v = (float)t[(int)(at * MV_TSIZE) & (MV_TSIZE - 1)] * (1.0f / 16383.0f);
     }
     }
-    if (oneshot) {                      /* envelope mode: once, twice as fast, from 0 upwards */
-        v = l->done ? 0.0f : v + 1.0f;
-        step *= 2.0f;
-    }
-    p += step;
-    if (p >= 1.0f) {
-        if (oneshot) { p = .9999f; l->done = 1; }
-        else {
+    if (oneshot) {
+        /* envelope mode: one cycle from the key trigger phase, 1.83 times as fast, upwards from 0; then it stays just
+         * short of where it began (measured) */
+        v += 1.0f;
+        step = l->done ? 0.0f : step * 1.83f;
+        l->travel += step;
+        if (l->travel >= 1.0f) {
+            l->done = 1;
+            p = l->start > 0.0f ? l->start - .0001f : .9999f;
+        } else {
+            p += step;
+            if (p >= 1.0f) p -= 1.0f;
+        }
+    } else {
+        p += step;
+        if (p >= 1.0f) {
             p -= (float)ifloor(p);
             l->held = l->next;
             l->next = noise_();
@@ -191,7 +204,8 @@ static float lfo_run(struct lfo *l, float step, int shape, int oneshot, float sy
 
 static void lfo_start(struct lfo *l, float trig)      /* trig: start phase 0..1 */
 {
-    l->phase = trig;
+    l->phase = l->start = trig;
+    l->travel = 0.0f;
     l->done = 0;
     l->held = noise_();
     l->next = noise_();
@@ -456,16 +470,17 @@ static void voice_block(struct voice *v, float *outl, float *outr)
 #define VEL(i, d) (PB(i) + mod[d] - 64.0f)
 
     /* envelopes */
-    float fenv = env_run(&v->fenv, PM(A_FATK, 33), PM(A_FDEC, 34), clampf(PM(A_FSUS, 35) * (1.0f / 127.0f), 0, 1),
+    float fenv = env_run(&v->fenv, filter_attack(PM(A_FATK, 33)), PM(A_FDEC, 34), clampf(PM(A_FSUS, 35) * (1.0f / 127.0f), 0, 1),
                          PM(A_FSUST, 36), PM(A_FREL, 37));
-    float aenv = env_run(&v->aenv, PM(A_AATK, 38), PM(A_ADEC, 39), CURVE(c_level, PM(A_ASUS, 40)),
+    float aenv = env_run(&v->aenv, amp_attack(PM(A_AATK, 38)), PM(A_ADEC, 39), CURVE(c_level, PM(A_ASUS, 40)),
                          PM(A_ASUST, 41), PM(A_AREL, 42));
 
     /* LFOs */
     float l[3];
     for (int i = 0; i < 2; i++) {
         int base = i ? A_LFO2RATE : A_LFO1RATE;
-        struct lfo *s = mv_patch[base + 3] ? &mono_lfo[i] : &v->lfo[i];
+        /* a key triggered LFO is the voice's own even in "mono" mode (measured) */
+        struct lfo *s = mv_patch[base + 3] && !mv_patch[base + 6] ? &mono_lfo[i] : &v->lfo[i];
         l[i] = s == &mono_lfo[i] ? s->value
              : lfo_run(s, lfo_step(PM(base, i ? 50 : 43), mv_patch[i ? B_LFO2CLOCK : B_LFO1CLOCK]), mv_patch[base + 1],
                        mv_patch[base + 2], PM(base + 4, i ? 51 : 44));
@@ -786,10 +801,12 @@ static void voice_block(struct voice *v, float *outl, float *outr)
 
 /* ---------- part effects ---------- */
 #define DLY_LEN  32768                  /* 0.74 s a side */
+#define DLY_MAX  (.697f * SR)            /* the longest the original delays */
 #define CHO_LEN  2048
 static float dly[2][DLY_LEN], cho[2][CHO_LEN];
 static uint32_t dly_pos, cho_pos;
-static float dly_phase;
+static struct lfo dly_lfo;
+static float dly_swing;
 static float cho_phase, ph_phase, dly_lp[2], dly_time_l = 4000, dly_time_r = 4000, bass_z[2];
 static float eq_low[2], eq_high[2], eq_mid[2][2];
 static float ph_z[2][6], ph_fb[2];
@@ -979,7 +996,11 @@ static void effects(float *l, float *r, float *rvb)
     float direct = CURVE(c_pan, PB(B_SECOND));
     dry *= direct;
     float t = PF(A_DLYTIME, 68) * (5.4625f * SR / 1000.0f), tl = t, tr = t;
-    if (mv_patch[B_DLYCLOCK]) t = tl = tr = clock_seconds(mv_patch[B_DLYCLOCK]) * SR;
+    if (mv_patch[B_DLYCLOCK]) {
+        t = clock_seconds(mv_patch[B_DLYCLOCK]) * SR;
+        while (t > DLY_MAX) t *= .5f;           /* a note length the delay cannot hold is halved (measured) */
+        tl = tr = t;
+    }
     if (mode >= 9 && mode <= 25) {
         /* the pattern modes: left and right in sixteenths of the patch's tempo, the set time plays no part; both
          * are halved while one is longer than the delay can be (measured) */
@@ -988,18 +1009,20 @@ static void effects(float *l, float *r, float *rvb)
         float step = 15.0f / (63.0f + PB(B_TEMPO)) * SR;
         tl = step * (float)pat[mode - 9][0];
         tr = step * (float)pat[mode - 9][1];
-        while (tl > .7f * SR || tr > .7f * SR) { tl *= .5f; tr *= .5f; }
+        while (tl > DLY_MAX || tr > DLY_MAX) { tl *= .5f; tr *= .5f; }
     } else if (mode >= 5 && mode <= 8) {        /* the right side shorter, in delay times */
         static const float right[4] = { .5f, .75f, .25f, .875f };
         tr = t * right[mode - 5];
     }
-    /* the delay time swings below its set value: 0.4 ms a step of depth, at the LFOs' speeds */
-    float swing = 0.0f;
+    /* the delay time swings below its set value by up to 24.5 samples a step of depth, at half an LFO's speed and in
+     * the LFOs' shapes (measured) */
+    float swing = dly_swing, target = 0.0f;
     if (on && mv_patch[A_DLYDEPTH]) {
-        dly_phase += exp2_(CURVE(c_lfo, PF(A_DLYRATE, 70))) * BLOCK_S;
-        dly_phase -= (float)ifloor(dly_phase);
-        swing = PF(A_DLYDEPTH, 71) * 17.8f * (1.0f - 2.0f * absf(dly_phase - .5f));
+        float v = lfo_run(&dly_lfo, exp2_(CURVE(c_lfo, PF(A_DLYRATE, 70)) - 1.0f) * BLOCK_S, mv_patch[A_DLYSHAPE], 0, 64.0f);
+        target = PF(A_DLYDEPTH, 71) * 24.5f * (.5f + .5f * v);
     }
+    float dswing = (target - swing) * (1.0f / N);
+    dly_swing = target;
     int reverb = mode >= 2 && mode <= 4;
     static const float of_type[4] = { 1.0f, .75f, .95f, .75f };      /* room types, measured levels */
     float rvsend = reverb ? (mode == 2 ? 15.0f : 19.0f) * of_type[mv_patch[A_DLYDEPTH] & 3] * CURVE(c_square, PF(A_SEND, 67)) *
@@ -1038,7 +1061,8 @@ static void effects(float *l, float *r, float *rvb)
         float dd = (loop - d) * (.02f / N), z = dly_lp[0];
         for (int i = 0; i < N; i++) {
             uint32_t p = dly_pos + (uint32_t)i;
-            float w = line_read(dly[0], DLY_LEN - 1, p, d > swing + 16.0f ? d - swing : d);
+            float sw = swing + dswing * (float)i;
+            float w = line_read(dly[0], DLY_LEN - 1, p, d > sw + 16.0f ? d - sw : d);
             float wr = tap_r == 1.0f ? w : line_read(dly[0], DLY_LEN - 1, p, d * tap_r);
             float x = w;
             if (color < 0.0f) { z += (w - z) * damp; x = z; }
@@ -1059,7 +1083,8 @@ static void effects(float *l, float *r, float *rvb)
             float z = dly_lp[c];
             for (int i = 0; i < N; i++) {
                 uint32_t p = dly_pos + (uint32_t)i;
-                float w = line_read(dly[c], DLY_LEN - 1, p, d > swing + 16.0f ? d - swing : d);
+                float sw = swing + dswing * (float)i;
+                float w = line_read(dly[c], DLY_LEN - 1, p, d > sw + 16.0f ? d - sw : d);
                 float x = w;
                 if (color < 0.0f) { z += (w - z) * damp; x = z; }
                 else if (color > 0.0f) { z += (w - z) * damp; x = w - z; }
@@ -1278,7 +1303,7 @@ static void start_voice(struct voice *v, int key, int vel, int uni, int nuni, fl
         int trig = i == 0 ? mv_patch[A_LFO1TRIG] : i == 1 ? mv_patch[A_LFO2TRIG] : 1;
         int once = i < 2 && mv_patch[i ? A_LFO2ENV : A_LFO1ENV];
         /* key trigger 0: the LFO runs free, so a new voice takes the phase of the common one */
-        lfo_start(&v->lfo[i], once ? 0.0f : trig ? (float)(trig - 1) / 127.0f : mono_lfo[i].phase);
+        lfo_start(&v->lfo[i], trig ? (float)(trig - 1) / 127.0f : once ? 0.0f : mono_lfo[i].phase);
         v->lfo[i].value = 0.0f;
     }
     v->rnd = noise_();
@@ -1325,7 +1350,13 @@ static void sound_on(int key, int vel)
             v->held = 1;
             v->sustained = 0;
             if (!mv_patch[A_PORTA]) v->pitch = (float)key;
-            if (mode <= 2) v->aenv.stage = v->fenv.stage = E_ATTACK;      /* Mono 1, 2 retrigger */
+            if (mode <= 2) {                                              /* Mono 1, 2 retrigger */
+                v->aenv.stage = v->fenv.stage = E_ATTACK;
+                for (int l = 0; l < 2; l++) {                             /* key triggered LFOs too (measured) */
+                    int trig = mv_patch[l ? A_LFO2TRIG : A_LFO1TRIG];
+                    if (trig) lfo_start(&v->lfo[l], (float)(trig - 1) / 127.0f);
+                }
+            }
         }
         if (found && legato) return;
         for (int i = 0; i < MV_MAX_VOICES; i++)
@@ -1486,7 +1517,7 @@ void instrument_render(va_bus_t bus)
     }
     if (mv_loads != seen_loads) {       /* a new sound: what the old one set up does not carry over */
         seen_loads = mv_loads;
-        for (int i = 0; i < 3; i++) { mono_lfo[i].phase = 0.0f; mono_lfo[i].done = 0; }
+        for (int i = 0; i < 3; i++) { mono_lfo[i].phase = 0.0f; mono_lfo[i].done = 0; mono_lfo[i].travel = 0.0f; }
         for (int d = 0; d < NDEST; d++) fxmod[d] = 0.0f;
     }
     static uint8_t arp_was;
