@@ -1,10 +1,11 @@
-# Dumps of unit 1
+# Dumps of your unit
 
-**Private, not tracked by git** (only this file is). Roland's firmware and the unit's own data.
+**Not tracked by git** (only this file is): Roland's firmware and your unit's own data.
 
-| File | What | md5 | Used by |
-|---|---|---|---|
-| `FLASH.BIN` | the 4 MB boot flash (NOR) | `e0e68736cc69dafc0fd01bb0ffbf064a` | `make -C Vemu state` -> `Vemu/state/roland/nor.bin` |
-| `DEV2.BIN` | the 32 MB internal drive (NAND) | `56faab3c85721fe6a358c2b0b8d57b35` | `make -C Vemu state` -> `Vemu/state/roland/nand.img` |
+| File | What | Where it comes from |
+|---|---|---|
+| `FLASH.BIN` | the 4 MB boot flash (NOR) | [Tools/dumper](../../Tools/dumper/README.md) |
+| `DEV2.BIN` | the 32 MB internal drive (NAND) | [Tools/dumper](../../Tools/dumper/README.md) |
+| `RAM.BIN` | optional: 64 MB of memory while VariOS-8 runs, for effects in `vemu run SYNTH` | no tool here makes it |
 
-Both come from the SYSDUMP of unit 1 (2026-11-26, VariOS-8 running). Copy them here by hand on a new machine.
+Copy them here, then run `Tools/setup-varios`.
