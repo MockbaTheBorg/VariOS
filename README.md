@@ -9,6 +9,14 @@ each one's README before relying on it. Use at your own risk.**
 This repository holds no ROMs, no sample data, no factory sounds and none of Roland's programs. Where a part needs
 them, you provide your own.
 
+Vemu running Mod-Moog:
+
+![Vemu: the front panel of the emulated VariOS](docs/images/vemu.png)
+
+The PC program connected to it:
+
+![The PC program: front panel, patch list and Mod-Moog's controls](docs/images/gui.png)
+
 | Folder | What | |
 |---|---|---|
 | `Synths/` | the synths, on our own bare-metal runtime | one README each |
@@ -18,7 +26,7 @@ them, you provide your own.
 | `GUI/` | PC program: panel, patch librarian, card file manager | [looks](GUI/looks/README.md) |
 | `Vemu/` | the VariOS emulated on the PC | [README](Vemu/README.md) |
 | `Tools/` | card tools, [ROM converters](Tools/rom/README.md) | |
-| `docs/` | [MIDI controller map](docs/midi.md) | |
+| `docs/` | [MIDI controller map](docs/midi.md), screenshots | |
 
 ## Tests
 
@@ -79,6 +87,11 @@ folders is taken from `ModCard/`. Updates never overwrite a file the unit change
 | `Tools/mycard format /dev/sdX` | **erase** a card and fill it |
 
 The real card is the volume labelled `VARIOS`. Its image is 2 GB. `VARIOS_HOME` replaces `~/.varios`.
+
+## Acknowledgments
+
+Thank you to [The Usual Suspects](https://github.com/dsp56300/gearmulator). Vemu's effects chip is their ESP emulator,
+and without their research on this DSP, Vemu would have been much harder to develop.
 
 ## License and credits
 
