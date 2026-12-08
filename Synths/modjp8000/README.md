@@ -17,7 +17,7 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 
 | Part | State |
 |---|---|
-| Patches | the 128 presets; Program Change 0-127 |
+| Patches | the 128 presets and 128 user patches (below) |
 | Oscillators | OSC 1 Super Saw, pulse, saw, triangle, noise, Triangle Mod; OSC 2 pulse, saw, triangle; width and shape modulation; sync, cross and ring modulation; balance, range, fine, octave shift |
 | Filter | high, band and low pass, -12 and -24 dB, its envelope and key follow |
 | Amplifier | envelope and level |
@@ -26,16 +26,33 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 | Modulation | LFO 1 (four waves, fade) and LFO 2 to pitch, filter and amplifier; pitch envelope to pitch, OSC 2 or cross modulation; mod wheel |
 | Effects | chorus, flanger and delay on the effects chip, with the SDK's effects (see below) |
 | Playing | 6 voices, velocity and the patch's velocity assignments, pitch bend, sustain pedal, mono, legato, portamento |
-| MIDI | the JP-8000's controller numbers for the patch (CC 4-95), CC 1, 64, 65, 120, 123 |
-| Panel and PC program | the parameters the engine plays (`GUI/looks/modjp8000.json`); edits are not stored |
+| MIDI | the JP-8000's controller numbers for the patch (CC 4-95), CC 1, 64, 65, 120, 123; bank select and Program Change; SysEx (below) |
+| Panel and PC program | the parameters the engine plays (`GUI/looks/modjp8000.json`); a patch is stored to a user slot from the menu (Store) or the PC program |
 
 ## What is not there yet
 
 A preset whose name ends in `~` uses the Feedback oscillator, which is not written: it plays with
 what is there instead and **does not sound as the original**. 123 of the 128 presets have no `~`.
 
-Every preset also misses: the phasers and the distortion of the multi-effect. Not there at all: user patches, SysEx, the arpeggiator, dual and split, RPS, motion
+Every preset also misses: the phasers and the distortion of the multi-effect. Not there at all: the arpeggiator, dual and split, RPS, motion
 control, the controller assignments of the ribbon and pedal.
+
+## Patches and SysEx
+
+Program Change 0-127 picks a preset; after bank select MSB 80 (CC 0) it picks a user patch.
+
+The user patches are in `B:\SYX\JP8000\USER.syx`, in the JP-8000's own dump format. A dump of your unit's user
+patches can be copied there. **When the synth writes the file, only user patches are kept**: keep a copy of a file that
+holds performances or system data.
+
+SysEx, as the original's (model `00 06`):
+
+* data set (`12`) to the playing patch (`01 00 40 00`, whole or single parameters) and to user patches
+  (`02 00 00 00`, then every `02 00`); user patches received this way are saved;
+* data request (`11`) for the playing patch or user patches; the replies go to USB.
+
+The performance, the system settings and the lower part are not there: their messages are ignored. Whole dumps and the
+replies are byte exact against JE-8086's.
 
 ## Effects
 
@@ -75,6 +92,7 @@ and the engine, which drops a voice at 85 %, then plays about five.
 | `control.h`, `control_tables.h` | envelopes, cutoff, level and note setup, as the original computes them |
 | `engine.c` | voices, MIDI, render |
 | `store.c` | the data file and the patch that plays |
+| `sysex.c` | user patches and SysEx |
 | `effects.c` | the patch's effects on the effects chip |
 | `menu.c` | front panel, settings, remote control |
 

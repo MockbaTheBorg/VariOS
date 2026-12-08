@@ -15,7 +15,8 @@
   "once": true,
   "no_sound_files": true,
   "card_only": true,
-  "patch_bank": 0
+  "patch_bank": 0,
+  "user_slots": 128
  },
  "sections": [
   {

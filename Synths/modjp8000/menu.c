@@ -154,14 +154,20 @@ static void format(int p, int v, char *out)
     *va_dec(out, (uint32_t)v) = 0;
 }
 
-/* ---------- sound screen: the 128 preset patches, as Program Change selects them ---------- */
-static int l_end(int l) { (void)l; return jp_ready ? JP_NPATCHES : 0; }
-static int l_ok(int l, int i) { (void)l; (void)i; return 1; }
-static int l_current(int *l) { *l = 0; return jp_sound; }
-static void l_play(int l, int i) { (void)l; jp_panic = 1; jp_select(i); wake(); }
-static void l_name(int l, int i, char *out) { (void)l; jp_sound_name(i, out); }
-static int l_number(int l, int i, int *bank) { (void)l; *bank = 0; return i; }
-static const struct va_lists lists = { 1, l_end, l_ok, l_current, l_play, l_name, l_number };
+/* ---------- sound screen: the preset and the user patches, as bank select and Program Change pick them ---------- */
+enum { L_PRESET, L_USER, NLISTS };
+static int l_sound(int l, int i) { return (l == L_USER ? JP_NPATCHES : 0) + i; }
+static int l_end(int l) { return !jp_ready ? 0 : l == L_USER ? JP_NUSER : JP_NPATCHES; }
+static int l_ok(int l, int i) { return jp_sound_used(l_sound(l, i)); }
+static int l_current(int *l)
+{
+    *l = jp_sound >= JP_NPATCHES ? L_USER : L_PRESET;
+    return jp_sound >= JP_NPATCHES ? jp_sound - JP_NPATCHES : jp_sound;
+}
+static void l_play(int l, int i) { jp_panic = 1; jp_select(l_sound(l, i)); wake(); }
+static void l_name(int l, int i, char *out) { jp_sound_name(l_sound(l, i), out); }
+static int l_number(int l, int i, int *bank) { *bank = l == L_USER ? 80 : 0; return i; }
+static const struct va_lists lists = { NLISTS, l_end, l_ok, l_current, l_play, l_name, l_number };
 
 static int busy(void) { return jp_busy(); }
 static const char *error(void) { return jp_state == JP_ERROR ? jp_error : 0; }
@@ -184,7 +190,8 @@ static void knob_turn(int d) { jp_jump = d > 0; }
 static volatile uint8_t save_req, save_state;
 static const char *volatile save_msg = "";
 static void save_show(char *r, int done) { va_str(r, done ? save_msg : "ENTER: save"); }
-static void request_save(void) { save_msg = "Saving..."; save_state = VSR_SAVE_BUSY; save_req = 1; wake(); }
+static uint8_t last_was_write;
+static void request_save(void) { last_was_write = 0; save_msg = "Saving..."; save_state = VSR_SAVE_BUSY; save_req = 1; wake(); }
 static int save_enter(void) { request_save(); return VA_STAY; }
 static void panic(void) { jp_panic = 1; }
 static void preview(int down) { jp_preview = (uint8_t)down; }
@@ -196,7 +203,25 @@ static void load_read(int *cpu, int *voices, int *limit)
     *limit = jp_voice_limit;
 }
 
+static int store_slot;
+static void store_show(char *r, int done)
+{
+    if (done) {
+        va_str(r, jp_store_state == VSR_SAVE_BUSY ? "Storing..." : jp_store_state == VSR_SAVE_OK ? "Stored" : "Error");
+        return;
+    }
+    *r++ = 'U';
+    r = va_dec(r, (uint32_t)store_slot + 1) + 1;
+    if (!jp_sound_used(JP_NPATCHES + store_slot)) { va_str(r, "(empty)"); return; }
+    char n[JP_NAME + 3];
+    jp_sound_name(JP_NPATCHES + store_slot, n);
+    for (int i = 0; i < 10 && n[i]; i++) r[i] = n[i];
+}
+static void store_turn(int d) { store_slot = clampi(store_slot + d, 0, JP_NUSER - 1); }
+static int store_enter(void) { jp_user_store(store_slot, 0); return VA_STAY; }
+
 static const struct va_item patch_items[] = {
+    { "Store",      store_show,  store_turn,  "Store? ENTER/EXIT", store_enter },
     { "Revert",     revert_show, 0,           0,                  revert_enter },
 };
 static const struct va_item midi_items[] = {
@@ -241,6 +266,37 @@ static void r_none_load(int slot) { (void)slot; }
 static void r_none_get(int slot, char *name, uint8_t *values) { (void)slot; (void)name; (void)values; }
 static void r_none_put(int user, const char *name, const uint8_t *values) { (void)user; (void)name; (void)values; }
 static void r_none_store(int user, const char *name) { (void)user; (void)name; }
+/* the PC program's list: the presets, then the user patches that exist */
+static int r_count(void)
+{
+    int n = l_end(L_PRESET);
+    for (int i = 0; n && i < JP_NUSER; i++) n += jp_used[i];
+    return n;
+}
+static int r_sound(int k)
+{
+    if (k < JP_NPATCHES) return k;
+    k -= JP_NPATCHES;
+    for (int i = 0; i < JP_NUSER; i++)
+        if (jp_used[i] && !k--) return JP_NPATCHES + i;
+    return -1;
+}
+static int r_index(int sound)
+{
+    if (sound < JP_NPATCHES) return sound;
+    int k = JP_NPATCHES;
+    for (int i = 0; i < sound - JP_NPATCHES; i++) k += jp_used[i];
+    return k;
+}
+static void r_write(int slot, const char *name)
+{
+    char n[JP_NAME];
+    int i = 0;
+    for (; i < JP_NAME && i < VSR_NAME_LEN; i++) n[i] = name[i];
+    for (; i < JP_NAME; i++) n[i] = ' ';
+    last_was_write = 1;
+    jp_user_store(slot, n);
+}
 static void r_status(struct va_remote_status *s)
 {
     s->cpu = jp_cpu > 16383u ? 16383u : jp_cpu;
@@ -248,14 +304,14 @@ static void r_status(struct va_remote_status *s)
     s->active = jp_active;
     s->voices = jp_voices;
     s->channel = jp_channel;
-    s->save = save_state;
+    s->save = last_was_write ? jp_store_state : save_state;
 }
 static void r_browse(struct va_remote_browse *b)
 {
-    b->rev = jp_ready;
+    b->rev = jp_ready + jp_user_rev;
     b->nentries = 1;
-    b->npresets = l_end(0);
-    b->preset = jp_sound;
+    b->npresets = r_count();
+    b->preset = r_index(jp_sound);
     b->state = jp_state;                        /* JP_* = VSR_LOAD_* */
     b->percent = jp_state == JP_LOADING ? 50 : 100;
     b->used_kb = b->total_kb = 25;
@@ -271,15 +327,16 @@ static const char *r_entry(int i, int *is_dir)
 }
 static void r_preset(int i, char *name, int *bank, int *program)
 {
-    jp_sound_name(i, name);
-    *bank = 0;
-    *program = i;
+    const int s = r_sound(i);
+    jp_sound_name(s, name);
+    *bank = s >= JP_NPATCHES ? 80 : 0;
+    *program = s & 127;
 }
 static void r_open(int entry) { (void)entry; }
-static void r_select(int preset) { jp_panic = 1; jp_select(preset); wake(); }
+static void r_select(int preset) { jp_panic = 1; jp_select(r_sound(preset)); wake(); }
 static void r_drive(int d) { (void)d; }
 static const struct va_remote_browser browser = {
-    r_browse, r_entry, r_preset, r_open, r_select, r_drive, request_save, 0,
+    r_browse, r_entry, r_preset, r_open, r_select, r_drive, request_save, r_write,
 };
 static const struct va_remote_def remote = {
     "MOD-JP8000", INSTRUMENT_VERSION, &ui, NPARAM, 0, 0,
@@ -295,12 +352,13 @@ void jp_panel_init(void)
 }
 void instrument_panel(uint32_t raw) { if (ready) va_ui_event(raw); }
 
-static uint32_t seen_loads;
+static uint32_t seen_loads, seen_stored;
 static void poll(void)
 {
     if (!jp_ready) return;
-    if (jp_loads != seen_loads) {
+    if (jp_loads != seen_loads || jp_stored != seen_stored) {
         seen_loads = jp_loads;
+        seen_stored = jp_stored;
         va_ui_loaded();
     }
 }
@@ -358,6 +416,7 @@ void va_service(void)
         if (!save_req) save_state = failed ? VSR_SAVE_ERROR : VSR_SAVE_OK;
         jp_edited = 0;
     }
+    if (booted) jp_service();           /* user patches: stores, file, data requests */
     poll();
     jp_fx_poll();
     if (now - last_tick >= TICK_MS) { last_tick = now; va_ui_tick(); }

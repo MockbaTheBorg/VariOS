@@ -45,15 +45,29 @@ static void load(void)
     }
     jp_tab = (const struct jp_tables *)(const void *)(buf + HEAD);
     presets = buf + HEAD + sizeof(struct jp_tables);
+    jp_user_load(presets + (JP_NPATCHES - 1) * JP_PATCH);
     jp_state = JP_OK;
+}
+
+static const uint8_t *stored(int sound)
+{
+    return sound < JP_NPATCHES ? presets + (uint32_t)sound * JP_PATCH : jp_user + (uint32_t)(sound - JP_NPATCHES) * JP_PATCH;
+}
+
+int jp_sound_used(int sound)
+{
+    if (sound < 0 || sound >= JP_NPATCHES + JP_NUSER || !presets) return 0;
+    return sound < JP_NPATCHES || (jp_user && jp_used[sound - JP_NPATCHES]);
 }
 
 void jp_select(int sound)
 {
-    if (sound < 0 || sound >= JP_NPATCHES) return;
+    if (sound < 0 || sound >= JP_NPATCHES + JP_NUSER) return;
     if (!presets) { want = sound; return; }
+    if (!jp_sound_used(sound)) return;
+    const uint8_t *from = stored(sound);
     jp_sound = sound;
-    for (int i = 0; i < JP_PATCH; i++) jp_patch[i] = presets[(uint32_t)sound * JP_PATCH + i];
+    for (int i = 0; i < JP_PATCH; i++) jp_patch[i] = from[i];
     jp_from_patch();
     jp_edited = 0;
     jp_loads++;
@@ -66,22 +80,24 @@ void jp_service(void)
         tried = 1;
         load();
         if (jp_state == JP_OK) {
-            jp_select(want);
+            jp_select(jp_sound_used(want) ? want : 0);
             jp_ready = 1;
         }
     }
+    if (jp_ready) jp_user_service();
 }
 
 int jp_busy(void) { return jp_state == JP_IDLE || jp_state == JP_LOADING; }
 
 void jp_sound_name(int sound, char *out)
 {
-    if (sound < 0 || sound >= JP_NPATCHES || !presets) {
+    if (sound != jp_sound && !jp_sound_used(sound)) {
         const char *s = "---";
         while ((*out++ = *s++)) { }
         return;
     }
-    const uint8_t *p = presets + (uint32_t)sound * JP_PATCH;
+    /* the playing sound by its own bytes: an edit or a dump may have changed them */
+    const uint8_t *p = sound == jp_sound ? (const uint8_t *)jp_patch : stored(sound);
     int n = JP_NAME;
     for (int i = 0; i < JP_NAME; i++) out[i] = (char)p[i];
     while (n && out[n - 1] == ' ') n--;

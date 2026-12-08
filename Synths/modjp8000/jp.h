@@ -42,11 +42,26 @@ extern const char *volatile jp_error;
 
 /* ---------- the patch that plays ---------- */
 extern volatile uint8_t jp_patch[JP_PATCH];
-extern volatile int jp_sound;           /* preset 0..127, -1 none */
+extern volatile int jp_sound;           /* preset 0..127, user patch 128..255, -1 none */
 extern volatile uint32_t jp_loads;      /* counts new patches */
 extern volatile uint32_t jp_edits;      /* counts changed bytes */
 void jp_select(int sound);              /* any context */
-void jp_service(void);                  /* loads the data file; from va_service only */
+void jp_service(void);                  /* loads the data and user files, saves, sends; from va_service only */
+int jp_sound_used(int sound);           /* there is a patch under this number */
+
+/* ---------- user patches and SysEx (sysex.c) ---------- */
+#define JP_NUSER        128
+#define JP_SX_PATCH     240             /* a patch as SysEx carries it */
+#define JP_SX_MESSAGE   (12 + JP_SX_PATCH)
+extern uint8_t *jp_user;                /* JP_NUSER patches of JP_PATCH bytes */
+extern volatile uint8_t jp_used[JP_NUSER];
+extern volatile uint32_t jp_user_rev;   /* counts changes of the user bank */
+extern volatile uint8_t jp_store_state; /* VSR_SAVE_* of the last store */
+extern volatile uint32_t jp_stored;     /* counts stores */
+void jp_user_load(const uint8_t *init);         /* init: the patch an empty slot starts from */
+void jp_user_service(void);
+void jp_user_store(int user, const char *name); /* the patch that plays -> a user slot; name may be 0; any context */
+void jp_sysex(const uint8_t *m, uint32_t n);    /* one message from the MIDI input */
 void jp_sound_name(int sound, char *out);       /* JP_NAME + 2 bytes; "~" marks a patch using what is not written yet */
 int jp_busy(void);
 

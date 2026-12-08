@@ -1,0 +1,233 @@
+/* Mod-JP8000 user patches and SysEx, in the JP-8000's own format. Integer code only.
+ *
+ * A message: F0 41 dev 00 06 cmd a a a a data... sum F7, cmd 12 = data set, 11 = data request (then four size bytes
+ * instead of data). Addresses count 7 bits to the byte. 01 00 40 00 is the patch of the upper part, the one that plays
+ * here; 02 00 00 00 is user patch 1 and each further one lies 02 00 higher. A patch is 240 bytes: the 160 bytes of the
+ * patch image, of which the depths of the controller and velocity assignments take two bytes, high bit first.
+ *
+ * The user bank is B:\SYX\JP8000\USER.syx, those data set messages one after another, so a dump of the original's user
+ * patches can be put there. Only user patches are kept when the file is written again. */
+#include "jp.h"
+#include "fs.h"
+#include "remote_proto.h"
+#include "varios.h"
+
+#define USER_DIR    "B:\\SYX\\JP8000"
+#define USER_PATH   USER_DIR "\\USER.syx"
+#define SAVE_MS     1500                /* after the last data set of a dump */
+
+uint8_t *jp_user;
+volatile uint8_t jp_used[JP_NUSER];
+volatile uint32_t jp_user_rev;
+volatile uint8_t jp_store_state;
+volatile uint32_t jp_stored;
+
+static const uint8_t *empty;
+static volatile uint8_t dirty, store_req, send_patch;
+static volatile uint32_t dirty_ms;
+static volatile int user_slot, send_next, send_left;
+static char store_name[JP_NAME];
+static volatile uint8_t store_named;
+
+/* image byte i is one byte of the message (the others are two) */
+static int single(int i) { return i < 0x4A || i == 0x71 || i == 0x73 || i >= 0x9C; }
+
+/* write n message bytes from offset at into a patch image */
+static void unpack(volatile uint8_t *image, uint32_t at, const uint8_t *data, uint32_t n)
+{
+    uint32_t pos = 0;
+    for (int i = 0; i < JP_PATCH; i++)
+        for (int k = single(i); k < 2; k++, pos++) {        /* k 0 = high bit, 1 = the low seven (or all) */
+            if (pos < at || pos - at >= n) continue;
+            const uint8_t v = data[pos - at];
+            if (single(i)) image[i] = v;
+            else if (!k) image[i] = (uint8_t)((image[i] & 0x7F) | (v & 1) << 7);
+            else image[i] = (uint8_t)((image[i] & 0x80) | v);
+        }
+}
+
+/* the data set message of a patch image */
+static void message(uint8_t m[JP_SX_MESSAGE], uint32_t address, const volatile uint8_t *image)
+{
+    static const uint8_t head[6] = { 0xF0, 0x41, 0x10, 0x00, 0x06, 0x12 };
+    uint8_t *p = m;
+    for (int i = 0; i < 6; i++) *p++ = head[i];
+    for (int s = 21; s >= 0; s -= 7) *p++ = (uint8_t)(address >> s & 127);
+    for (int i = 0; i < JP_PATCH; i++) {
+        const uint8_t v = image[i];
+        if (!single(i)) *p++ = v >> 7;
+        *p++ = v & 127;
+    }
+    uint32_t sum = 0;
+    for (const uint8_t *q = m + 6; q < p; q++) sum += *q;
+    *p++ = (uint8_t)(-sum & 127);
+    *p = 0xF7;
+}
+
+/* linear addresses: 7 bits to the byte */
+#define ADDRESS(a, b, c, d) ((uint32_t)(a) << 21 | (uint32_t)(b) << 14 | (uint32_t)(c) << 7 | (uint32_t)(d))
+#define AT_TEMP     ADDRESS(1, 0, 0x40, 0)
+#define AT_USER     ADDRESS(2, 0, 0, 0)
+#define STRIDE      ADDRESS(0, 0, 2, 0)
+
+static void user_write(uint32_t address, const uint8_t *data, uint32_t n)
+{
+    const uint32_t slot = (address - AT_USER) / STRIDE, at = (address - AT_USER) % STRIDE;
+    if (slot >= JP_NUSER || !jp_user) return;
+    uint8_t *image = jp_user + slot * JP_PATCH;
+    if (!jp_used[slot])
+        for (int i = 0; i < JP_PATCH; i++) image[i] = empty[i];
+    unpack(image, at, data, n);
+    jp_used[slot] = 1;
+    jp_user_rev++;
+}
+
+/* a whole, correct message of the JP-8000 -> its command, address and data; 0 = not one */
+static int parse(const uint8_t *m, uint32_t n, int *cmd, uint32_t *address, const uint8_t **data, uint32_t *len)
+{
+    if (n < 13 || m[0] != 0xF0 || m[1] != 0x41 || m[3] != 0 || m[4] != 0x06 || m[n - 1] != 0xF7) return 0;
+    uint32_t sum = 0;
+    for (uint32_t i = 6; i < n - 1; i++) {
+        if (m[i] > 127) return 0;
+        sum += m[i];
+    }
+    if (sum & 127) return 0;
+    *cmd = m[5];
+    *address = ADDRESS(m[6], m[7], m[8], m[9]);
+    *data = m + 10;
+    *len = n - 12;
+    return 1;
+}
+
+void jp_sysex(const uint8_t *m, uint32_t n)
+{
+    int cmd;
+    uint32_t address, len;
+    const uint8_t *data;
+    if (!jp_ready || !parse(m, n, &cmd, &address, &data, &len)) return;
+    if (cmd == 0x12) {
+        if (address >= AT_TEMP && address < AT_TEMP + JP_SX_PATCH) {
+            unpack(jp_patch, address - AT_TEMP, data, len);
+            jp_from_patch();
+            jp_edited = 1;
+            jp_edits++;
+        } else if (address >= AT_USER && address < AT_USER + JP_NUSER * STRIDE) {
+            user_write(address, data, len);
+            dirty = 1;
+            dirty_ms = va_ms();
+        }
+    } else if (cmd == 0x11 && len == 4) {
+        const uint32_t size = ADDRESS(data[0], data[1], data[2], data[3]);
+        if (address == AT_TEMP) send_patch = 1;
+        else if (address >= AT_USER && address < AT_USER + JP_NUSER * STRIDE) {
+            const int first = (int)((address - AT_USER) / STRIDE);
+            int count = (int)((size + STRIDE - 1) / STRIDE);
+            if (count > JP_NUSER - first) count = JP_NUSER - first;
+            send_next = first;
+            send_left = count;
+        }
+        va_service_wake = 1;
+    }
+}
+
+void jp_user_store(int user, const char *name)
+{
+    if (user < 0 || user >= JP_NUSER) return;
+    user_slot = user;
+    store_named = name != 0;
+    for (int i = 0; name && i < JP_NAME; i++) store_name[i] = name[i] >= 32 && name[i] < 127 ? name[i] : ' ';
+    jp_store_state = VSR_SAVE_BUSY;
+    store_req = 1;
+    va_service_wake = 1;
+}
+
+void jp_user_load(const uint8_t *init)
+{
+    empty = init;
+    jp_user = va_fw_malloc(JP_NUSER * JP_PATCH);
+    if (!jp_user) return;
+    int fd = va_fs_open(USER_PATH);
+    if (fd < 0) return;
+    /* message by message, whatever else the file holds */
+    static uint8_t buf[512], m[JP_SX_MESSAGE + 8];
+    uint32_t n = 0;
+    int r;
+    while ((r = va_fs_read(fd, buf, sizeof buf)) > 0)
+        for (int i = 0; i < r; i++) {
+            if (buf[i] == 0xF0) n = 0;
+            if (n < sizeof m) m[n] = buf[i];
+            n++;
+            int cmd;
+            uint32_t address, len;
+            const uint8_t *data;
+            if (buf[i] == 0xF7 && n <= sizeof m && parse(m, n, &cmd, &address, &data, &len) && cmd == 0x12 && address >= AT_USER &&
+                address < AT_USER + JP_NUSER * STRIDE)
+                user_write(address, data, len);
+        }
+    va_fs_close(fd);
+}
+
+static int save(void)
+{
+    static uint8_t m[JP_SX_MESSAGE];
+    va_fs_mkdir("B:\\SYX");                 /* "exists" is fine */
+    va_fs_mkdir(USER_DIR);
+    int fd = va_fs_create(USER_PATH);
+    if (fd < 0) return -1;
+    int bad = 0;
+    for (uint32_t s = 0; s < JP_NUSER && !bad; s++) {
+        if (!jp_used[s]) continue;
+        message(m, AT_USER + s * STRIDE, jp_user + s * JP_PATCH);
+        bad = va_fs_write(fd, m, sizeof m) != (int)sizeof m;
+    }
+    return va_fs_close(fd) < 0 || bad ? -1 : 0;
+}
+
+static void send(void)
+{
+    static struct { uint32_t len; uint8_t data[JP_SX_MESSAGE]; } out;
+    if (va_tx_midi.pending) return;
+    if (send_patch) {
+        send_patch = 0;
+        message(out.data, AT_TEMP, jp_patch);
+    } else {
+        while (send_left > 0 && !jp_used[send_next]) { send_next++; send_left--; }
+        if (send_left <= 0) return;
+        message(out.data, AT_USER + (uint32_t)send_next * STRIDE, jp_user + (uint32_t)send_next * JP_PATCH);
+        send_next++;
+        send_left--;
+    }
+    out.len = sizeof out.data;
+    va_tx_midi.cable = 0;
+    va_tx_midi.sysex = (struct va_sysex *)(void *)&out;
+    va_tx_midi.pending = 1;
+}
+
+void jp_user_service(void)
+{
+    if (!jp_user) {
+        if (store_req) { store_req = 0; jp_store_state = VSR_SAVE_ERROR; }
+        return;
+    }
+    if (store_req) {
+        store_req = 0;
+        const int s = user_slot;
+        uint8_t *image = jp_user + (uint32_t)s * JP_PATCH;
+        if (store_named)
+            for (int i = 0; i < JP_NAME; i++) jp_patch[i] = (uint8_t)store_name[i];
+        for (int i = 0; i < JP_PATCH; i++) image[i] = jp_patch[i];
+        jp_used[s] = 1;
+        jp_sound = JP_NPATCHES + s;
+        jp_edited = 0;
+        jp_user_rev++;
+        const int bad = save();
+        dirty = 0;
+        if (!store_req) jp_store_state = bad ? VSR_SAVE_ERROR : VSR_SAVE_OK;
+        jp_stored++;
+    }
+    if (dirty && va_ms() - dirty_ms >= SAVE_MS) {
+        dirty = 0;
+        if (save()) jp_store_state = VSR_SAVE_ERROR;
+    }
+    send();
+}

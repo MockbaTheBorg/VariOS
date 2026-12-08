@@ -40,7 +40,7 @@ static struct { int16_t bend; uint8_t sustain, wheel; } ctl;
 static struct ctl_part_lfo part = { .random = 0xACE1 };
 static int part_due;
 static uint32_t stamp, seen_loads, seen_edits;
-static uint8_t previewing;
+static uint8_t previewing, bank;
 static struct voice *newest;            /* the voice last started: portamento begins at its pitch */
 /* mono mode: the keys held down, the latest last */
 #define NHELD 16
@@ -353,6 +353,7 @@ static const uint8_t cc_byte[][2] = {
 static void control(int cc, int v)
 {
     switch (cc) {
+    case 0: bank = (uint8_t)v; return;
     case 1: ctl.wheel = (uint8_t)(v == 127 ? 128 : v); return;
     case 64:
         ctl.sustain = v >= 64;
@@ -373,6 +374,10 @@ void instrument_midi(const uint8_t *m)
     uint8_t st = m[0];
     if (st == 0x01) {
         if (va_remote_midi(m)) va_midi_consume = 1;
+        else {
+            const struct va_sysex *s = (const struct va_sysex *)(uintptr_t)va_midi_ext;
+            jp_sysex(s->data, s->len);
+        }
         return;
     }
     if (st < 0x80 || st >= 0xF0) return;
@@ -385,10 +390,13 @@ void instrument_midi(const uint8_t *m)
         return;
     case 0x80: note_off(m[1], m[2]); return;
     case 0xB0: control(m[1], m[2]); return;
-    case 0xC0:
+    case 0xC0: {                            /* bank select MSB 80: the user patches; else the presets */
+        const int s = (bank == 80 ? JP_NPATCHES : 0) + m[1];
+        if (jp_ready && !jp_sound_used(s)) return;
         jp_panic = 1;
-        jp_select(m[1]);
+        jp_select(s);
         return;
+    }
     case 0xE0: {
         const int raw = (m[1] | m[2] << 7) - 8192;
         ctl.bend = (int16_t)(raw == 8191 ? 8192 : raw);     /* the top of the travel counts as the full range */
