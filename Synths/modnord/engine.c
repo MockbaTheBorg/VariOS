@@ -238,31 +238,38 @@ static float db_(float db) { return exp2_(db * (1.0f / 6.0206f)); }
 
 static void filter(struct voice *v, int type, float cutoff, float reso, float *x)
 {
-    float hz = 308.0f * exp2_((clampf(cutoff, 0.0f, 127.0f) - 48.0f) * (1.0f / 12.0f));
+    float res = clampf(reso * (1.0f / 32.0f), 0.0f, 1.0f);
+    cutoff = clampf(cutoff, 0.0f, 127.0f);
+    /* with resonance the frequency rises only .55 semitones a step above 104, and above 105 the peak grows by
+     * .48 dB a step: top is the factor on Q for one of two stages */
+    float top = db_(.24f * clampf(cutoff - 105.0f, 0.0f, 22.0f) * res);
+    if (cutoff > 104.0f) cutoff -= .45f * (cutoff - 104.0f) * res;
+    float hz = 308.0f * exp2_((cutoff - 48.0f) * (1.0f / 12.0f));
     /* with little resonance the top of the range opens faster than a semitone a step */
     float w = hz * (1.0f / 12000.0f);
-    hz *= 1.0f + 2.0f * w * w * clampf(1.0f - reso * (1.0f / 32.0f), 0.0f, 1.0f);
-    if (type == 0) hz *= .86f + .14f * clampf(reso * (1.0f / 32.0f), 0.0f, 1.0f);
+    hz *= 1.0f + 2.0f * w * w * (1.0f - res);
+    if (type == 0) hz *= .86f + .14f * res;
     float g = tan_(3.14159265f / SR * clampf(hz, 16.0f, 19000.0f));
     struct coeff c;
     switch (type) {
     case 0:                             /* low pass 12 dB */
-        coeff_set(&c, g, table(q12, reso));
+        coeff_set(&c, g, table(q12, reso) * top * top);
         filter_block(&v->f1, &c, F_LOW, db_(table(g12, reso)), x);
         break;
     case 1:                             /* low pass 24 dB */
     case 2:                             /* high pass 24 dB */
-        coeff_set(&c, g, table(q24, reso));
+        coeff_set(&c, g, table(q24, reso) * top);
         filter_block(&v->f1, &c, type == 1 ? F_LOW : F_HIGH, db_(table(g24, reso)), x);
         filter_block(&v->f2, &c, type == 1 ? F_LOW : F_HIGH, 1.0f, x);
         break;
     case 3:                             /* band pass */
-        coeff_set(&c, g, table(qbp, reso));
-        filter_block(&v->f1, &c, F_BAND, db_(table(gbp, reso)), x);
+        coeff_set(&c, g, table(qbp, reso) * top);
+        /* a band pass stage peaks at 1 whatever its Q, so the growth goes into the gain */
+        filter_block(&v->f1, &c, F_BAND, db_(table(gbp, reso)) * top * top, x);
         filter_block(&v->f2, &c, F_BAND, 1.0f, x);
         break;
     default:                            /* notch and low pass */
-        coeff_set(&c, g, table(q24, reso));
+        coeff_set(&c, g, table(q24, reso) * top);
         filter_block(&v->f1, &c, F_NOTCH, .79f, x);
         filter_block(&v->f2, &c, F_LOW, 1.0f, x);
     }
