@@ -14,7 +14,7 @@ PROGRAMS = {
     "vc2": ("VPI-02 for VariOS.BIN", "36380ce27544cfc520ad0163776aa9e5"),
     "varios8": ("VPD-01 for VariOS.BIN", "15083e94292a5243fe5da0d3ce19a172"),
     "varios303": ("VPD-02 for VariOS.BIN", "84d66d0aafeb4a81a9027c75b654a576"),
-    "os107": ("VPD-01 for VariOS.BIN", "889136ba5c58c57e02e128d75202f182"),
+    "os107": ("VARIOS_UPDATE.rom", "6121b0bf422c2f80a2de6b13a6e3bc10"),
 }
 
 
@@ -24,7 +24,7 @@ def find(key):
         for folder, _, files in os.walk(top):
             for name in sorted(files):
                 path = os.path.join(folder, name)
-                if name.lower().endswith((".bin", ".app")) and os.path.getsize(path) < 16 << 20:
+                if name.lower().endswith((".bin", ".app", ".rom")) and os.path.getsize(path) < 16 << 20:
                     with open(path, "rb") as f:
                         if hashlib.md5(f.read()).hexdigest() == want:
                             return path

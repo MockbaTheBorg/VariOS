@@ -1,7 +1,7 @@
 # OS-1.07.APP: Roland's OS 1.07 with the remote front panel (README.md).
 # make: put it in ../../ModCard/. Skipped when you have not provided Roland's original (../README.md).
 CARD ?= ../../ModCard
-ORIG := build/original.BIN
+ORIG := build/original.rom
 FOUND := $(shell python3 ../original.py os107 $(ORIG) && echo yes)
 
 ifeq ($(FOUND),)
