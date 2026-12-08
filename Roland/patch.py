@@ -5,7 +5,8 @@ usage: patch.py vc1|vc2|varios8|varios303 ORIGINAL.BIN OUT.APP
 
 A program file is one or more containers back to back (header, zlib stream; format in ../SDK/tools/vbin.py). Every
 patch is a byte change in a container's decompressed image (offset = address - 0x8C000000), checked against the
-original bytes first. What each patch does: PATCH.md of the program's folder.
+original bytes first. What each patch does: VC-1/PATCH.md,
+VC-2/PATCH.md, VariOS-8/PATCH.md (also covers VariOS-303).
 """
 import struct, sys, zlib
 

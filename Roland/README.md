@@ -33,5 +33,4 @@ contents. VariOS-8 and VariOS-303 are also found on your unit's internal drive o
 The files these programs use on the card (`VA.prj`, `VB.prj`, VC-1 and VC-2 data) are yours too: put them in
 `RomCard/`.
 
-The `PATCH.md` files record how each patch was found. File names such as `mods/` or `Originals/` in them refer to the
-research folder where that work was done.
+The `PATCH.md` files describe what each patch changes and why.

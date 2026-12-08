@@ -1,4 +1,4 @@
-# VariOS-303.APP: Roland's program patched to run from our PC card (PATCH.md).
+# VariOS-303.APP: Roland's program patched to run from our PC card (../VariOS-8/PATCH.md).
 # make: put it in ../../ModCard/. Skipped when you have not provided Roland's original (../README.md).
 CARD ?= ../../ModCard
 ORIG := build/original.BIN
