@@ -1,6 +1,7 @@
 /* Mod-JP8000 engine: voice allocation, MIDI and render. One voice runs at 88.2 kHz (dsp.h), its envelopes and
  * settings about every 10 ms (control.h), and the sum of the voices goes to 44.1 kHz through a half-band low pass. */
 #include "jp.h"
+#include "tempo.h"
 #include "varios.h"
 #include "remote.h"
 #include "fx.h"
@@ -221,6 +222,7 @@ static void release(struct voice *v)
 }
 
 static void start(struct voice *v, int key, int velocity, int32_t cents);
+static int glide_key = -1;              /* the arpeggiator: the next note glides from this key */
 static void change(struct voice *v, int key);
 
 static void forget(int key)
@@ -302,7 +304,7 @@ static void note_on(int key, int velocity)
         keys[nkeys++].vel = (uint8_t)velocity;
         if (PATCH[J_LEGATO] && overlap) { change(v, key); return; }
         /* legato slides between overlapping notes only */
-        start(v, key, velocity, PATCH[J_PORTASW] && !PATCH[J_LEGATO] && newest ? glide_from(newest, key) : 0);
+        start(v, key, velocity, glide_key >= 0 ? (glide_key - key) * 100 : PATCH[J_PORTASW] && !PATCH[J_LEGATO] && newest ? glide_from(newest, key) : 0);
         return;
     }
     int limit = jp_voice_limit < jp_voices ? jp_voice_limit : jp_voices;
@@ -319,8 +321,17 @@ static void note_on(int key, int velocity)
             if (!v || c->age < v->age) v = c;
         }
     if (!v) return;
-    start(v, key, velocity, PATCH[J_PORTASW] && newest ? glide_from(newest, key) : 0);
+    start(v, key, velocity, glide_key >= 0 ? (glide_key - key) * 100 : PATCH[J_PORTASW] && newest ? glide_from(newest, key) : 0);
 }
+
+void jp_play(int key, int velocity, int from)
+{
+    glide_key = from;
+    note_on(key, velocity);
+    glide_key = -1;
+}
+
+void jp_stop(int key) { note_off(key, 64); }
 
 static void all_off(int cut)
 {
@@ -331,6 +342,7 @@ static void all_off(int cut)
         else release(v);
     }
     nkeys = 0;
+    jp_arp_reset();
     if (cut) { ctl.sustain = 0; newest = 0; }
 }
 
@@ -385,10 +397,14 @@ void instrument_midi(const uint8_t *m)
     if (jp_channel && (st & 15) != jp_channel - 1) return;
     switch (st & 0xF0) {
     case 0x90:
-        if (m[2]) { note_on(m[1], m[2]); return; }
-        note_off(m[1], 64);
+        if (jp_value[P_ARP]) jp_arp_key(m[1], m[2]);
+        else if (m[2]) note_on(m[1], m[2]);
+        else note_off(m[1], 64);
         return;
-    case 0x80: note_off(m[1], m[2]); return;
+    case 0x80:
+        if (jp_value[P_ARP]) jp_arp_key(m[1], 0);
+        else note_off(m[1], m[2]);
+        return;
     case 0xB0: control(m[1], m[2]); return;
     case 0xC0: {                            /* bank select MSB 80: the user patches; else the presets */
         const int s = (bank == 80 ? JP_NPATCHES : 0) + m[1];
@@ -428,6 +444,13 @@ void instrument_render(va_bus_t bus)
         previewing = jp_preview;
         if (previewing) note_on(60, 100); else note_off(60, 64);
     }
+
+    static uint8_t arp_on;
+    if (arp_on != jp_value[P_ARP]) {            /* switching it ends what plays */
+        arp_on = jp_value[P_ARP];
+        all_off(0);
+    }
+    jp_arp_block();
 
     if ((part_due -= VA_BLOCK_FRAMES) <= 0) {
         part_due += TICK;
@@ -511,6 +534,7 @@ void instrument_render(va_bus_t bus)
 
 void instrument_init(void)
 {
+    va_tempo_use();
     jp_voice_limit = jp_voices = JP_MAX_VOICES;
     for (int v = 0; v < JP_MAX_VOICES; v++) {               /* Super Saw phases and noise sequences start apart */
         for (int i = 0; i < 7; i++) voices[v].dsp.ph[i] = (uint32_t)(i + 7 * v + 1) * 0x9E3779B9u;

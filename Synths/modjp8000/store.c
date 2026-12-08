@@ -13,6 +13,8 @@ volatile uint8_t jp_patch[JP_PATCH];
 volatile int jp_sound = -1;
 volatile uint32_t jp_loads, jp_edits;
 static const uint8_t *presets;
+const uint16_t *jp_arp_first;           /* JP_NPATTERNS + 1 event numbers */
+const uint8_t *jp_arp_events, *jp_arp_names;
 static volatile int want = 0;
 
 static uint32_t le32(const uint8_t *p)
@@ -25,7 +27,9 @@ static void fail(const char *why) { jp_error = why; jp_state = JP_ERROR; }
 static void load(void)
 {
     const uint32_t words = sizeof(struct jp_tables) / 2;
-    const uint32_t total = HEAD + sizeof(struct jp_tables) + JP_NPATCHES * JP_PATCH;
+    const uint32_t fixed = HEAD + sizeof(struct jp_tables) + JP_NPATCHES * JP_PATCH;
+    const uint32_t first = (JP_NPATTERNS + 1) * 2, names = JP_NPATTERNS * JP_PATTERN_NAME;
+    const uint32_t total = fixed + first + JP_MAX_EVENTS * 4 + names;       /* the most it can be */
     jp_state = JP_LOADING;
     int fd = va_fs_open(JP_DATA_FILE);
     if (fd < 0) { fail("No JP8000.DAT"); return; }
@@ -38,13 +42,19 @@ static void load(void)
         got += (uint32_t)r;
     }
     va_fs_close(fd);
-    if (got != total || le32(buf) != 0x3144504Au /* "JPD1" */ || le32(buf + 4) != words ||
+    const uint16_t *arp = (const uint16_t *)(const void *)(buf + fixed);
+    const uint32_t events = got >= fixed + first ? arp[JP_NPATTERNS] : 0;
+    if (!events || events > JP_MAX_EVENTS || got != fixed + first + events * 4 + names ||
+        le32(buf) != 0x3244504Au /* "JPD2" */ || le32(buf + 4) != words ||
         le32(buf + 8) != JP_NPATCHES || le32(buf + 12) != JP_PATCH) {
         fail("Bad JP8000.DAT");
         return;
     }
     jp_tab = (const struct jp_tables *)(const void *)(buf + HEAD);
     presets = buf + HEAD + sizeof(struct jp_tables);
+    jp_arp_first = arp;
+    jp_arp_events = buf + fixed + first;
+    jp_arp_names = jp_arp_events + events * 4;
     jp_user_load(presets + (JP_NPATCHES - 1) * JP_PATCH);
     jp_state = JP_OK;
 }

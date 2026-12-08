@@ -78,6 +78,14 @@
   {
    "tab": 2,
    "column": 0,
+   "title": "ARPEGGIO",
+   "pages": [
+    "ARPEGGIO"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 0,
    "title": "CHORUS / FLANGER",
    "pages": [
     "CHORUS"
@@ -159,6 +167,11 @@
   "116": "Legato",
   "65": "Portamento",
   "5": "Portamento time",
-  "117": "LFO 1 pan"
+  "117": "LFO 1 pan",
+  "118": "Arpeggio",
+  "119": "Mode",
+  "120": "Beat pattern",
+  "121": "Octaves",
+  "122": "Hold"
  }
 }

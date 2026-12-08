@@ -51,6 +51,25 @@ TABLES = (
 )
 
 
+ARP_PATTERNS = 90
+ARP_LENGTHS = 0x6D45A       # events in each beat pattern, a byte each
+ARP_POINTERS = 0x77638      # where each starts: 32-bit ROM addresses; an event: ticks, gate, velocity, flags
+ARP_NAMES = 0x74174         # 13 characters each
+
+
+def arpeggio(rom):
+    """first event of each pattern (and the end), the events, the names"""
+    lengths = rom[ARP_LENGTHS:ARP_LENGTHS + ARP_PATTERNS]
+    first, events = [0], b''
+    for i, n in enumerate(lengths):
+        at = struct.unpack('>I', rom[ARP_POINTERS + 4 * i:ARP_POINTERS + 4 * i + 4])[0]
+        events += rom[at:at + 4 * n]
+        first.append(first[-1] + n)
+    names = b''.join(rom[ARP_NAMES + 13 * i:ARP_NAMES + 13 * i + 13].decode('ascii').strip().ljust(13).encode()
+                     for i in range(ARP_PATTERNS))
+    return struct.pack('<%dH' % len(first), *first) + events + names
+
+
 def midi_sysex(data):
     """the SysEx events of a Standard MIDI File: F0, a variable length, the rest up to F7"""
     i = data.find(b'\xf0')
@@ -121,9 +140,10 @@ def main():
     out = os.path.join(root, 'RomCard', 'ROM', 'JP8000', 'JP8000.DAT')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, 'wb') as f:
-        f.write(struct.pack('<4sIII', b'JPD1', len(words), PRESETS, PRESET_SIZE))
+        f.write(struct.pack('<4sIII', b'JPD2', len(words), PRESETS, PRESET_SIZE))
         f.write(struct.pack('<%dH' % len(words), *words))
         f.write(rom[PRESET_AT:PRESET_AT + PRESETS * PRESET_SIZE])
+        f.write(arpeggio(rom))
     print('%s: %d tables, %d presets, %d bytes' % (out, len(TABLES), PRESETS, os.path.getsize(out)))
 
 

@@ -8,6 +8,7 @@
  * The user bank is B:\SYX\JP8000\USER.syx, those data set messages one after another, so a dump of the original's user
  * patches can be put there. Only user patches are kept when the file is written again. */
 #include "jp.h"
+#include "tempo.h"
 #include "fs.h"
 #include "remote_proto.h"
 #include "varios.h"
@@ -67,6 +68,8 @@ static void message(uint8_t m[JP_SX_MESSAGE], uint32_t address, const volatile u
 /* linear addresses: 7 bits to the byte */
 #define ADDRESS(a, b, c, d) ((uint32_t)(a) << 21 | (uint32_t)(b) << 14 | (uint32_t)(c) << 7 | (uint32_t)(d))
 #define AT_TEMP     ADDRESS(1, 0, 0x40, 0)
+#define AT_PERFORM  ADDRESS(1, 0, 0, 0)     /* the performance's common block: only the arpeggiator is used */
+#define PERFORM_LEN 0x24
 #define AT_USER     ADDRESS(2, 0, 0, 0)
 #define STRIDE      ADDRESS(0, 0, 2, 0)
 
@@ -99,6 +102,21 @@ static int parse(const uint8_t *m, uint32_t n, int *cmd, uint32_t *address, cons
     return 1;
 }
 
+/* switch, mode, beat pattern, range, hold at 17..1B; the tempo in two bytes at 22 */
+static void perform(uint32_t at, const uint8_t *data, uint32_t n)
+{
+    static uint8_t tempo_high;
+    static const uint8_t param[5] = { P_ARP, P_ARPMODE, P_ARPPAT, P_ARPRANGE, P_ARPHOLD };
+    for (uint32_t i = 0; i < n; i++) {
+        const uint32_t o = at + i;
+        if (o >= 0x17 && o <= 0x1B) {
+            if (o != 0x18 || data[i] < 4) jp_set(param[o - 0x17], data[i]);     /* mode 4 (RPS) is not there */
+        } else if (o == 0x22) tempo_high = data[i];
+        else if (o == 0x23) va_tempo_set((tempo_high << 7 | data[i]) * 10);
+    }
+    va_service_wake = 1;
+}
+
 void jp_sysex(const uint8_t *m, uint32_t n)
 {
     int cmd;
@@ -106,7 +124,9 @@ void jp_sysex(const uint8_t *m, uint32_t n)
     const uint8_t *data;
     if (!jp_ready || !parse(m, n, &cmd, &address, &data, &len)) return;
     if (cmd == 0x12) {
-        if (address >= AT_TEMP && address < AT_TEMP + JP_SX_PATCH) {
+        if (address >= AT_PERFORM && address < AT_PERFORM + PERFORM_LEN) {
+            perform(address - AT_PERFORM, data, len);
+        } else if (address >= AT_TEMP && address < AT_TEMP + JP_SX_PATCH) {
             unpack(jp_patch, address - AT_TEMP, data, len);
             jp_from_patch();
             jp_edited = 1;

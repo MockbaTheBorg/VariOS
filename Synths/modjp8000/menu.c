@@ -18,7 +18,7 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 static void wake(void) { va_service_wake = 1; }
 
 /* ---------- parameters ---------- */
-enum { F_PLAIN, F_SIGNED, F_RANGE, F_FINE, F_SHIFT, F_TRANSPOSE, F_NAMES };
+enum { F_PLAIN, F_SIGNED, F_RANGE, F_FINE, F_SHIFT, F_TRANSPOSE, F_PATTERN, F_OCTAVES, F_NAMES };
 
 static const char *const ftypes[3] = { "HPF", "BPF", "LPF" };
 static const char *const slopes[2] = { "-12dB", "-24dB" };
@@ -26,6 +26,7 @@ static const char *const lfowaves[4] = { "Tri", "Saw", "Squar", "S&H" };
 static const char *const dests[3] = { "Osc12", "Osc2", "XMod" };
 static const char *const waves2[3] = { "Pulse", "Saw", "Tri" };
 static const char *const offon[2] = { "Off", "On" };
+static const char *const arpmodes[4] = { "Up", "Down", "UpDn", "Rand" };
 static const char *const pans[3] = { "Off", "Auto", "Manu" };
 static const char *const mfxtypes[13] = { "SCho1", "SCho2", "SCho3", "SCho4", "Flng1", "Flng2", "Flng3", "-", "-", "-", "-", "-",
                                           "-" };
@@ -77,6 +78,11 @@ const struct va_param jp_params[NPARAM] = {
     [P_PAN] = { "Pan", 117, 3, 0, F_NAMES, pans, 0, 0 },
     [P_VOLUME] = { "Vol", 14, 0, 100, F_PLAIN, 0, 0, 0 },
     [P_TRANSPOSE] = { "Trans", 15, 49, 24, F_TRANSPOSE, 0, 0, 0 },
+    [P_ARP] = { "Arp", 118, 2, 0, F_NAMES, offon, 0, 0 },
+    [P_ARPMODE] = { "Mode", 119, 4, 0, F_NAMES, arpmodes, 0, 0 },
+    [P_ARPPAT] = { "Beat", 120, JP_NPATTERNS, 4, F_PATTERN, 0, 0, 0 },
+    [P_ARPRANGE] = { "Range", 121, 4, 0, F_OCTAVES, 0, 0, 0 },
+    [P_ARPHOLD] = { "Hold", 122, 2, 0, F_NAMES, offon, 0, 0 },
 };
 
 /* the byte of the patch behind each parameter */
@@ -88,7 +94,7 @@ static const uint8_t patch_byte[P_NPATCHBYTES] = {
     J_MONO, J_LEGATO, J_PORTASW, J_PORTA, J_PAN,
 };
 
-#define NPAGES 11
+#define NPAGES 12
 static const struct va_page pages[NPAGES] = {
     VA_PAGE("SOUND", VA_PAGE_HOME),
     VA_PAGE("OSC", P_WAVE1, P_CTL1, P_CTL2, P_BALANCE, P_WAVE2, P_RANGE, P_FINE, P_PW, P_PWM, P_SHIFT, P_XMOD, P_RING, P_SYNC),
@@ -98,6 +104,7 @@ static const struct va_page pages[NPAGES] = {
     VA_PAGE("FILT ENV", P_FATK, P_FDEC, P_FSUS, P_FREL),
     VA_PAGE("AMP", P_AATK, P_ADEC, P_ASUS, P_AREL, P_LEVEL, P_AMPL1, P_AMPL2, P_PAN, P_BASS, P_TREBLE),
     VA_PAGE("PLAY", P_MONO, P_LEGATO, P_PORTASW, P_PORTA),
+    VA_PAGE("ARPEGGIO", P_ARP, P_ARPMODE, P_ARPPAT, P_ARPRANGE, P_ARPHOLD),
     VA_PAGE("CHORUS", P_MFXTYPE, P_MFXLEV),
     VA_PAGE("DELAY", P_DLYTYPE, P_DLYTIME, P_DLYFB, P_DLYLEV),
     VA_PAGE("TUNING", P_VOLUME, P_TRANSPOSE, P_BENDUP, P_BENDDN),
@@ -142,6 +149,18 @@ static void format(int p, int v, char *out)
     case F_FINE: v -= 50; break;
     case F_SHIFT: v -= 2; break;
     case F_TRANSPOSE: v -= 24; break;
+    case F_OCTAVES:
+        *va_dec(out, (uint32_t)v + 1) = 0;
+        return;
+    case F_PATTERN: {                           /* the original's name for it */
+        if (!jp_arp_names) { *va_dec(out, (uint32_t)v + 1) = 0; return; }
+        const uint8_t *s = jp_arp_names + (uint32_t)v * JP_PATTERN_NAME;
+        int n = JP_PATTERN_NAME;
+        while (n && s[n - 1] == ' ') n--;
+        for (int i = 0; i < n; i++) out[i] = (char)s[i];
+        out[n] = 0;
+        return;
+    }
     case F_NAMES:
         *va_str(out, jp_params[p].names[v]) = 0;
         return;

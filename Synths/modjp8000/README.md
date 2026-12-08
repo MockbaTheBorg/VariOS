@@ -26,6 +26,7 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 | Modulation | LFO 1 (four waves, fade) and LFO 2 to pitch, filter and amplifier; pitch envelope to pitch, OSC 2 or cross modulation; mod wheel |
 | Effects | chorus, flanger and delay on the effects chip, with the SDK's effects (see below) |
 | Playing | 6 voices, velocity and the patch's velocity assignments, pitch bend, sustain pedal, mono, legato, portamento |
+| Arpeggiator | up, down, up and down, random; the 90 beat patterns; 1 to 4 octaves; hold (below) |
 | MIDI | the JP-8000's controller numbers for the patch (CC 4-95), CC 1, 64, 65, 120, 123; bank select and Program Change; SysEx (below) |
 | Panel and PC program | the parameters the engine plays (`GUI/looks/modjp8000.json`); a patch is stored to a user slot from the menu (Store) or the PC program |
 
@@ -34,7 +35,7 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 A preset whose name ends in `~` uses the Feedback oscillator, which is not written: it plays with
 what is there instead and **does not sound as the original**. 123 of the 128 presets have no `~`.
 
-Every preset also misses: the phasers and the distortion of the multi-effect. Not there at all: the arpeggiator, dual and split, RPS, motion
+Every preset also misses: the phasers and the distortion of the multi-effect. Not there at all: dual and split, RPS, motion
 control, the controller assignments of the ribbon and pedal.
 
 ## Patches and SysEx
@@ -51,8 +52,19 @@ SysEx, as the original's (model `00 06`):
   (`02 00 00 00`, then every `02 00`); user patches received this way are saved;
 * data request (`11`) for the playing patch or user patches; the replies go to USB.
 
-The performance, the system settings and the lower part are not there: their messages are ignored. Whole dumps and the
+The performance (but for the arpeggiator), the system settings and the lower part are not there: their messages are
+ignored. Whole dumps and the
 replies are byte exact against JE-8086's.
+
+## Arpeggiator
+
+On the ARPEGGIO page. It takes the notes of the synth's MIDI channel (the original takes its own keyboard, or the
+Remote Control channel). The tempo is the framework's (MENU > MIDI > Tempo, or MIDI clock). Its settings belong to the
+synth, not to a patch, and are saved with the settings; a data set to the performance's common block (`01 00 00 17` to
+`1B`, tempo at `22`) changes them. The beat patterns and their names are in `JP8000.DAT`. Loading a patch ends
+a running arpeggio.
+
+Notes and timing match JE-8086 in the cases compared: all four modes, ranges, hold, and patterns of several kinds.
 
 ## Effects
 
@@ -93,6 +105,7 @@ and the engine, which drops a voice at 85 %, then plays about five.
 | `engine.c` | voices, MIDI, render |
 | `store.c` | the data file and the patch that plays |
 | `sysex.c` | user patches and SysEx |
+| `arp.c` | arpeggiator |
 | `effects.c` | the patch's effects on the effects chip |
 | `menu.c` | front panel, settings, remote control |
 

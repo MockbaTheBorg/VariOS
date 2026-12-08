@@ -102,7 +102,7 @@ SRC_modvirus := $(RT) $(MVI)/engine.c $(MVI)/store.c $(MVI)/menu.c $(SDK_UI)
 CFLAGS_modnord := $(INST_FLAGS) -I$(MN) -DNO_START_LOAD -DBARE_CFG='"B:\\MODNORD.CFG"' -DINSTRUMENT_NAME='"MOD-NORD"' '-DINSTRUMENT_VERSION="$(VERSION_modnord)"'
 SRC_modnord := $(RT) $(MN)/engine.c $(MN)/store.c $(MN)/menu.c $(SDK_UI)
 CFLAGS_modjp8000 := $(INST_FLAGS) -I$(MJP) -DNO_START_LOAD -DBARE_CFG='"B:\\MODJP8000.CFG"' -DINSTRUMENT_NAME='"MOD-JP8000"' '-DINSTRUMENT_VERSION="$(VERSION_modjp8000)"'
-SRC_modjp8000 := $(RT) $(MJP)/engine.c $(MJP)/store.c $(MJP)/menu.c $(MJP)/effects.c $(MJP)/sysex.c $(SDK_UI)
+SRC_modjp8000 := $(RT) $(MJP)/engine.c $(MJP)/store.c $(MJP)/menu.c $(MJP)/effects.c $(MJP)/sysex.c $(MJP)/arp.c $(SDK_UI)
 CFLAGS_usbaudio := $(INST_FLAGS) -I$(MU) -I. -DNO_START_LOAD -DBARE_CFG='"B:\\USBAUDIO.CFG"' -DINSTRUMENT_NAME='"USBAUDIO"' '-DINSTRUMENT_VERSION="$(VERSION_usbaudio)"'
 SRC_usbaudio := $(RT) uac.c $(MU)/engine.c $(MU)/menu.c $(SDK_UI)
 CFLAGS_proxy := $(INST_FLAGS) -I$(MPX) -I. -DNO_START_LOAD -DBARE_CFG='"B:\\PROXY.CFG"' -DINSTRUMENT_NAME='"PROXY"' '-DINSTRUMENT_VERSION="$(VERSION_proxy)"'

@@ -40,6 +40,19 @@ enum { JP_IDLE, JP_LOADING, JP_OK, JP_ERROR };
 extern volatile uint8_t jp_state;
 extern const char *volatile jp_error;
 
+/* ---------- the arpeggiator's data and engine (arp.c) ---------- */
+#define JP_NPATTERNS    90
+#define JP_PATTERN_NAME 13
+#define JP_MAX_EVENTS   2048
+extern const uint16_t *jp_arp_first;
+extern const uint8_t *jp_arp_events, *jp_arp_names;
+void jp_arp_key(int key, int velocity);         /* from the MIDI input while the arpeggiator is on; 0 = released */
+void jp_arp_block(void);                        /* once per render block */
+void jp_arp_reset(void);                        /* forget the keys; the notes are silenced by the caller */
+/* what the arpeggiator plays (engine.c); from: the key to glide from, -1 none */
+void jp_play(int key, int velocity, int from);
+void jp_stop(int key);
+
 /* ---------- the patch that plays ---------- */
 extern volatile uint8_t jp_patch[JP_PATCH];
 extern volatile int jp_sound;           /* preset 0..127, user patch 128..255, -1 none */
@@ -77,6 +90,7 @@ enum {
     P_MONO, P_LEGATO, P_PORTASW, P_PORTA, P_PAN,
     P_NPATCHBYTES,
     P_VOLUME = P_NPATCHBYTES, P_TRANSPOSE,
+    P_ARP, P_ARPMODE, P_ARPPAT, P_ARPRANGE, P_ARPHOLD,
     NPARAM
 };
 extern volatile uint8_t jp_value[NPARAM];
