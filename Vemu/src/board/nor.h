@@ -14,7 +14,7 @@ namespace vemu {
 class Nor {
 public:
     ~Nor();
-    bool open(const std::string &file, const std::string &factory, std::string &error);     // `factory`: copied when `file` does not exist
+    bool open(const std::string &file, std::string &error);
     bool present() const { return file_ != nullptr; }
     const uint8_t *bytes() const { return data_.data(); }          // the array, for instruction fetch (valid while the chip reads as an array)
     bool read(uint32_t offset, unsigned size, uint32_t &value) const;       // false: outside the chip

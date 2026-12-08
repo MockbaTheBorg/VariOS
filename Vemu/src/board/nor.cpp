@@ -7,22 +7,10 @@ namespace vemu {
 
 Nor::~Nor() { if (file_) std::fclose(file_); }
 
-bool Nor::open(const std::string &file, const std::string &factory, std::string &error)
+bool Nor::open(const std::string &file, std::string &error)
 {
     file_ = std::fopen(file.c_str(), "r+b");
-    if (!file_) {
-        FILE *f = std::fopen(factory.c_str(), "rb");
-        if (!f) { error = "cannot read " + factory; return false; }
-        data_.assign(SIZE, 0xFF);
-        const size_t got = std::fread(data_.data(), 1, SIZE, f);
-        std::fclose(f);
-        if (got != SIZE) { error = factory + ": not 4 MB"; return false; }
-        file_ = std::fopen(file.c_str(), "w+b");
-        if (!file_) { error = "cannot write " + file; return false; }
-        std::fwrite(data_.data(), 1, SIZE, file_);
-        std::fflush(file_);
-        return true;
-    }
+    if (!file_) { error = "cannot open " + file + " (make it: Tools/setup-varios)"; return false; }
     data_.assign(SIZE, 0xFF);
     if (std::fread(data_.data(), 1, SIZE, file_) != SIZE) {
         std::fclose(file_);

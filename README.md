@@ -17,7 +17,7 @@ them, you provide your own.
 | `SDK/` | the runtime, drivers and effects library the synths are built with | [effect tools](SDK/fxlib/tools/README.md) |
 | `GUI/` | PC program: panel, patch librarian, card file manager | [looks](GUI/looks/README.md) |
 | `Vemu/` | the VariOS emulated on the PC | [README](Vemu/README.md) |
-| `Tools/` | card tools, [dumper](Tools/dumper/README.md), [ROM converters](Tools/rom/README.md) | |
+| `Tools/` | card tools, [ROM converters](Tools/rom/README.md) | |
 | `docs/` | [MIDI controller map](docs/midi.md) | |
 
 ## Tests
@@ -26,7 +26,7 @@ them, you provide your own.
 |---|---|---|
 | `make -C Synths test` | engines, loaders and panels on the PC | `RomCard/` data, for the synths that play it |
 | `make -C GUI test` | the PC program's protocol code against simulated units | `RomCard/` data, for three of them |
-| `make -C Vemu test` | the emulated CPU, effects chip, panel and synths | your dumps; Xvfb and xdotool for the window test |
+| `make -C Vemu test` | the emulated CPU, effects chip, panel and synths | `Tools/setup-varios`; Xvfb and xdotool for the window test |
 | `make -C SDK check` | the built programs | |
 
 A test whose files are missing says so and is skipped. Research notes are not part of the repository: where a README
@@ -53,9 +53,8 @@ missing.
 ## Getting started
 
 1. **Build.** `make` builds the PC program, Vemu, the synths and the launcher into `ModCard/`.
-2. **Your unit's data** (for Vemu and the Roland programs): run the [dumper](Tools/dumper/README.md), then
-   `Tools/setup-varios`.
-3. **Roland's programs** (optional): see [Roland/](Roland/README.md), then `make Roland`.
+2. **Roland's programs** (optional; Vemu needs OS 1.07): see [Roland/](Roland/README.md), then `make Roland`.
+3. **The emulated unit** (for Vemu): `Tools/setup-varios` makes its flash chips, as they leave the factory.
 4. **ROMs and sounds** (optional, per synth): see [Tools/rom/](Tools/rom/README.md). They go into `RomCard/`.
 5. **The card.** `Tools/newcard` puts `ModCard/` and `RomCard/` into the card image, `~/.varios/card.img`.
 6. **Try it:** `Vemu/build/vemu run`, and `GUI/build/varios` beside it.

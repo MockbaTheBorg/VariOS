@@ -81,7 +81,7 @@ clean:
 	rm -rf build
 
 -include $(patsubst %.o,%.d,$(filter %.o,$(OBJS)))
-# the tests (tests/): they need a built Vemu and, all but test-cpu and test-render, your unit's files (Tools/setup-varios)
+# the tests (tests/): they need a built Vemu and, all but test-cpu and test-render, the files of Tools/setup-varios
 test: test-cpu test-images test-render test-sync test-fx test-window test-leds
 CPUTEST = $(CXX) -std=c++17 -O2 -march=native -frounding-math -ffp-contract=off -Isrc $(ESPFLAGS) -o $@ $(filter %.cpp %.a,$^) -lpthread -lrt
 build/cputest/run: tests/cpu/run.cpp src/sh4.cpp src/sh4jit.cpp build/libasmjit.a

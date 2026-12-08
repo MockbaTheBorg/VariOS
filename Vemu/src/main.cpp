@@ -65,7 +65,7 @@ const char USAGE[] =
     "  --card IMG      SYNTH: the PC card, an image or a folder (default: ~/.varios/card.img); 'run' writes into it as the unit writes its\n"
     "                  card; 'render' never does\n"
     "  --protect-card  SYNTH, run: leave the card unchanged (an image: changes are dropped)\n"
-    "  --ram FILE      SYNTH: SDRAM dump to start from (default: ~/.varios/dumps/RAM.BIN if present); 'none'\n"
+    "  --ram FILE      SYNTH: SDRAM image to start from (default: ~/.varios/ram.bin if present); 'none'\n"
     "  --cpi X         SYNTH: CPU cycles per instruction behind the load the synth measures (default 0.9,\n"
     "                  from tests/calibrate.py)\n"
     "  --card-speed N  SYNTH: card read speed in MB/s (default 0 = instant)\n"
@@ -156,7 +156,6 @@ static int boardMain(int argc, char **argv)
     std::string ramOut;
     std::error_code ec;
     const std::string home = vemu::variosHome();
-    o.norFactory = home + "/dumps/FLASH.BIN";
     o.card = home + "/card.img";
     o.eeprom = home + "/eeprom.bin";
     o.nand = home + "/nand.img";
@@ -560,8 +559,8 @@ int main(int argc, char **argv)
         }
     }
     config.firmware = home + "/vpd01.bin";
-    config.ramDump = ramFile.empty() ? home + "/dumps/RAM.BIN" : ramFile == "none" ? "" : ramFile;
-    config.flashBase = home + "/dumps/flash";
+    config.ramDump = ramFile.empty() ? home + "/ram.bin" : ramFile == "none" ? "" : ramFile;
+    config.flashBase = home + "/flash";
     if (running) {
         // The card is the image itself, written as the unit writes it. --state keeps a run apart (tests): the
         // saved settings are not read and every change, the card's too, goes into that folder.

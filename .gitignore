@@ -1,8 +1,7 @@
 ModCard/
 RomCard/
 __pycache__/
-Roland/Dumps/*
-!Roland/Dumps/README.md
+Roland/Dumps/
 Roland/Originals/
 third_party/
 build/

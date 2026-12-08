@@ -11,11 +11,11 @@ HOME = os.environ.get("VARIOS_HOME") or os.path.expanduser("~/.varios")
 
 
 def board():
-    """the unit with chips of its own, made from your dumps, so that a test writes nothing of yours"""
+    """the unit with chips of its own, copies of yours, so that a test writes nothing of yours"""
     work = os.path.join(VEMU, "build", "leds")
     os.makedirs(work, exist_ok=True)
-    shutil.copyfile(os.path.join(HOME, "dumps", "FLASH.BIN"), os.path.join(work, "nor.bin"))
-    shutil.copyfile(os.path.join(HOME, "dumps", "DEV2.BIN"), os.path.join(work, "nand.img"))
+    shutil.copyfile(os.path.join(HOME, "nor.bin"), os.path.join(work, "nor.bin"))
+    shutil.copyfile(os.path.join(HOME, "nand.img"), os.path.join(work, "nand.img"))
     return [VEMU + "/build/vemu", "board", "--no-card", "--no-host", "--seconds", "8.5", "--events",
             "--nor", os.path.join(work, "nor.bin"), "--nand", os.path.join(work, "nand.img"), "--blank-eeprom"]
 

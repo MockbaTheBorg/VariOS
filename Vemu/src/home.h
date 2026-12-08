@@ -1,4 +1,4 @@
-// The folder of the user's own files: the card image, the unit's chips, dumps and settings. VARIOS_HOME replaces it.
+// The folder of the user's own files: the card image, the unit's chips and settings. VARIOS_HOME replaces it.
 #pragma once
 
 #include <cstdlib>

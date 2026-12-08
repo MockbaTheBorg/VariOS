@@ -3,7 +3,7 @@
 
 usage: import_roland.py [--force | --out FOLDER]     (it does not overwrite fxlib/roland/ without --force)
 
-It needs ~/.varios/vpd01.bin and dumps/RAM.BIN (Tools/setup-varios) and a built Vemu. VariOS-8's own effect routines
+It needs ~/.varios/vpd01.bin and ram.bin (Tools/setup-varios) and a built Vemu. VariOS-8's own effect routines
 are run in Vemu (probe.c): what they write to the chip is recorded, for the chip's bring-up and for one load of every
 reverb, chorus and multi-effect type at its factory settings. Each entry is the chip state those writes leave, in the
 words of the type's region. A program image that no type loads goes to roland/unused/, as stored.

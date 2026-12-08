@@ -15,7 +15,7 @@ PROBE = os.path.join(SDK, 'build', 'hle', 'fxprobe.elf')
 
 def ready():
     """build the probe; stop if the emulator or the unit's files are missing"""
-    for path in (VEMU, IMAGE, os.path.join(HOME, 'dumps', 'RAM.BIN')):
+    for path in (VEMU, IMAGE, os.path.join(HOME, 'ram.bin')):
         if not os.path.isfile(path):
             raise SystemExit('%s is missing: build Vemu and run Tools/setup-varios' % path)
     subprocess.run(['make', '-s', '--no-print-directory', '-C', SDK, 'build/hle/fxprobe.elf'], check=True)

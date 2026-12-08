@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Find one of Roland's unmodified programs by its contents, in Roland/Originals/ (any names, any subfolders) or on the
-internal drive Tools/setup-varios extracted from your unit's dump, and copy it to OUT.
+"""Find one of Roland's unmodified programs by its contents, in Roland/Originals/ (any names, any subfolders), and copy it
+to OUT.
 
 usage: original.py vc1|vc2|varios8|varios303|os107 OUT      exit 0 found, 1 not found (nothing written)
 """
 import hashlib, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HOME = os.environ.get("VARIOS_HOME") or os.path.expanduser("~/.varios")
 # key: (the name it has on Roland's card or drive, md5)
 PROGRAMS = {
     "vc1": ("VPI-01 for VariOS.BIN", "531bba3d08bea3f9d4029cf7c8ca4867"),
@@ -20,14 +19,13 @@ PROGRAMS = {
 
 def find(key):
     want = PROGRAMS[key][1]
-    for top in (os.path.join(HERE, "Originals"), os.path.join(HOME, "dumps", "flash")):
-        for folder, _, files in os.walk(top):
-            for name in sorted(files):
-                path = os.path.join(folder, name)
-                if name.lower().endswith((".bin", ".app", ".rom")) and os.path.getsize(path) < 16 << 20:
-                    with open(path, "rb") as f:
-                        if hashlib.md5(f.read()).hexdigest() == want:
-                            return path
+    for folder, _, files in os.walk(os.path.join(HERE, "Originals")):
+        for name in sorted(files):
+            path = os.path.join(folder, name)
+            if name.lower().endswith((".bin", ".app", ".rom")) and os.path.getsize(path) < 16 << 20:
+                with open(path, "rb") as f:
+                    if hashlib.md5(f.read()).hexdigest() == want:
+                        return path
     return None
 
 

@@ -93,9 +93,7 @@ bool Board::load(const Options &options, std::string &error)
     }
     if (options.nor.empty()) { error = "no NOR file: the unit boots from it"; return false; }
     {
-        const std::string &ref = options.norFactory;                                     // the first content of a new NOR file
-        if (ref.empty()) { error = "no factory NOR image"; return false; }
-        if (!nor_.open(options.nor, ref, error)) return false;
+        if (!nor_.open(options.nor, error)) return false;
         nor_.trace = std::getenv("VEMU_NOR") != nullptr;
         disk_.trace = std::getenv("VEMU_USBCHIP") != nullptr;
         rom = nor_.bytes();

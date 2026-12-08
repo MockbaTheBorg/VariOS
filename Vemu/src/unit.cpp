@@ -18,7 +18,6 @@ bool Unit::start(const Config &config, std::string &error)
         o.nor = dir + "nor.bin";
         o.nand = dir + "nand.img";
         o.eeprom = dir + "eeprom.bin";
-        o.norFactory = variosHome() + "/dumps/FLASH.BIN";
         o.profile = false;
         board_ = std::make_unique<Board>();
         if (!board_->load(o, error)) return false;

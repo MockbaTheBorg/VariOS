@@ -1,6 +1,6 @@
 // The internal flash: a 32 MB SmartMedia-type NAND chip (512-byte pages with 16 spare bytes, 32 pages a block, 2048
 // blocks in two zones) wired to the SH-4 as in the loader's driver: data port 0xB2000000 (area 4), control latch
-// 0xB3000000 (bit 2 = CLE, bit 0 = ALE), ready / busy on PDTRA bit 14. The only file is the logical image DEV2.BIN
+// 0xB3000000 (bit 2 = CLE, bit 0 = ALE), ready / busy on PDTRA bit 14. The only file is the logical image of the drive
 // (64,000 sectors, state/roland/nand.img): the chip's pages (CIS, spare areas, ECC) are made from it as they are read, and
 // a program writes its data back into it, found through the block address field the firmware puts in the spare area.
 // Erasing a block only unmaps it, so a block moved by the firmware's translation layer comes back at its old place after

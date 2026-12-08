@@ -1,6 +1,6 @@
 # Vemu: the VariOS on the PC
 
-Runs the VariOS on the PC: the emulated hardware boots from your unit's own flash dump and a card image, and runs the
+Runs the VariOS on the PC: the emulated hardware boots from its flash chips, as they leave the factory, and a card image, and runs the
 **SH-4 binaries that go onto the card**, with the front panel, a MIDI port for the PC program (`../GUI/`) and the
 effects chip running Roland's own effect programs.
 
@@ -12,7 +12,7 @@ Needs: `g++`, `make`, and the development packages of ALSA, GTK 4 and zlib. The 
 code (`../Tools/fetch-deps`).
 
     make -j8                 # build/vemu
-    ../Tools/setup-varios    # once: your unit's dumps into ~/.varios (../Tools/dumper/README.md)
+    ../Tools/setup-varios    # once: the unit's flash chips into ~/.varios (../Roland/README.md)
     ../Tools/newcard         # the card image, from ../ModCard and ../RomCard
     build/vemu run           # the unit, switched off: click keys to hold at power-on, then POWER
     build/vemu run --on      # the same, already on (scripts)
@@ -29,7 +29,7 @@ change, with the synth's files read from your card image.
     make synths              # build/synths/<name>/instrument.elf, from the sources the unit's programs are built from
     build/vemu run modcz
 
-It needs VariOS-8 1.20 and, for effects, a dump of its memory; `Tools/setup-varios` makes both from your files.
+It needs VariOS-8 1.20 and, for effects, an image of its memory; `Tools/setup-varios` makes both from Roland's update.
 
 ## Your files: `~/.varios`
 
@@ -40,7 +40,7 @@ It needs VariOS-8 1.20 and, for effects, a dump of its memory; `Tools/setup-vari
 | `card.img` | the PC card | `Tools/newcard`; Vemu writes into it as the unit writes its card |
 | `nor.bin`, `nand.img` | the unit's flash chips | `Tools/setup-varios`; Vemu writes into them |
 | `eeprom.bin` | the unit's settings memory | Vemu |
-| `dumps/` | your dumps; `dumps/flash/` is the internal drive's files | `Tools/setup-varios` |
+| `ram.bin` | memory of a running VariOS-8 (`run SYNTH`, effects) | `Tools/setup-varios` |
 | `vpd01.bin` | VariOS-8 1.20, unpacked (`run SYNTH`) | `Tools/setup-varios` |
 | `vemu.ini` | Vemu's settings | Vemu |
 | `state/<name>/` | what `run SYNTH` changed on the internal flash | Vemu |
@@ -95,7 +95,7 @@ them and the options. Renders are reproducible, so two builds can be compared sa
 | Real-time audio and MIDI | `src/runner.cpp` |
 | Window, terminal, settings | `src/window.cpp`, `src/live.cpp`, `src/settings.cpp`, `panel/` |
 
-- Memory starts as the SDRAM dump (or the firmware image), the synth's ELF is laid over it, and the hooks of
+- Memory starts as `ram.bin` (or the firmware image), the synth's ELF is laid over it, and the hooks of
   `SDK/hle/hook.S` are called as the firmware calls them. The synth's code runs unmodified, hooks included.
 - Firmware functions the synths use (files, LCD, MIDI queues, panel decoder, `malloc`, event posting, timers) are
   replaced by PC code at their addresses. Roland's effect routines and effects task are **not** replaced: they run

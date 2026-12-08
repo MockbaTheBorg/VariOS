@@ -7,13 +7,13 @@ an original, `make` skips that program.
 ## Where the originals go
 
 Copy them into `Roland/Originals/` (git ignores it). Names and subfolders do not matter: each file is recognised by its
-contents. VariOS-8 and VariOS-303 are also found on your unit's internal drive once
-[Tools/setup-varios](../Tools/dumper/README.md) has unpacked your dump, so you need not copy those two.
+contents. The emulator needs two of them too: `Tools/setup-varios` makes the emulated unit's boot flash from OS 1.07, and
+Vemu's `run SYNTH` uses VariOS-8.
 
 | Program | Roland's file name | From | md5 |
 |---|---|---|---|
-| VariOS-8 1.20 | `VPD-01 for VariOS.BIN` | the unit's internal drive, or Roland's update | `15083e94292a5243fe5da0d3ce19a172` |
-| VariOS-303 | `VPD-02 for VariOS.BIN` | the unit's internal drive, or Roland's update | `84d66d0aafeb4a81a9027c75b654a576` |
+| VariOS-8 1.20 | `VPD-01 for VariOS.BIN` | Roland's update | `15083e94292a5243fe5da0d3ce19a172` |
+| VariOS-303 | `VPD-02 for VariOS.BIN` | Roland's update | `84d66d0aafeb4a81a9027c75b654a576` |
 | OS 1.07 | `VARIOS_UPDATE.rom` | Roland's OS 1.07 update (`VariOSv107.zip`) | `6121b0bf422c2f80a2de6b13a6e3bc10` |
 | VC-1 | `VPI-01 for VariOS.BIN` | the VC-1 card | `531bba3d08bea3f9d4029cf7c8ca4867` |
 | VC-2 | `VPI-02 for VariOS.BIN` | the VC-2 card | `36380ce27544cfc520ad0163776aa9e5` |
