@@ -1,0 +1,83 @@
+/* Mod-JP8000: a Roland JP-8000 on the VariOS, native SH-4 code written from the original's firmware and sound chip
+ * programs, with its tables and preset patches read from the card.
+ *
+ * engine.c   voices, MIDI, render (control.h: the control code, dsp.h: the voice)
+ * store.c    integer: B:\ROM\JP8000\JP8000.DAT (jp8000rom.py), patch selection
+ * menu.c     integer: front panel, settings file, remote control
+ * effects.c  integer: the patch's effects on the effects chip
+ */
+#ifndef MODJP8000_H
+#define MODJP8000_H
+
+#include <stdint.h>
+#include "ui.h"
+
+#define JP_DATA_FILE    "B:\\ROM\\JP8000\\JP8000.DAT"
+#define JP_NPATCHES     128
+#define JP_PATCH        0xA0            /* a preset patch as the firmware holds it */
+#define JP_NAME         16
+#define JP_MAX_VOICES   6
+#define JP_MIN_VOICES   1
+
+/* bytes of a patch: the SysEx patch addresses */
+enum {
+    J_BALANCE = 0x17, J_XMOD = 0x16, J_RING = 0x15, J_WAVE1 = 0x1E, J_CTL1 = 0x1F, J_CTL2 = 0x20, J_WAVE2 = 0x21,
+    J_SYNC = 0x22, J_RANGE = 0x23, J_FINE = 0x24, J_FTYPE = 0x27, J_SLOPE = 0x28, J_CUTOFF = 0x29, J_RESO = 0x2A,
+    J_KEYFOL = 0x2B, J_FENV = 0x2E, J_FATK = 0x2F, J_FDEC = 0x30, J_FSUS = 0x31, J_FREL = 0x32, J_LEVEL = 0x33,
+    J_AATK = 0x36, J_ADEC = 0x37, J_ASUS = 0x38, J_AREL = 0x39, J_PAN = 0x3A, J_BENDUP = 0x43, J_BENDDN = 0x44,
+    J_SHIFT = 0x49, J_L1WAVE = 0x10, J_L1RATE = 0x11, J_L1FADE = 0x12, J_L2RATE = 0x13, J_DEST = 0x18, J_OSCL1 = 0x19,
+    J_PITL2 = 0x1A, J_PENV = 0x1B, J_PATK = 0x1C, J_PDEC = 0x1D, J_FLTL1 = 0x2C, J_FLTL2 = 0x2D, J_AMPL1 = 0x34,
+    J_AMPL2 = 0x35, J_VELSW = 0x73, J_O2CTL1 = 0x25, J_O2CTL2 = 0x26,
+    J_MFXTYPE = 0x3D, J_MFXLEV = 0x3E, J_DLYTYPE = 0x3F, J_DLYTIME = 0x40, J_DLYFB = 0x41, J_DLYLEV = 0x42
+};
+
+/* ---------- data from the card (store.c) ---------- */
+struct jp_tables;
+extern const struct jp_tables *jp_tab;
+extern volatile int jp_ready;           /* the data is loaded */
+enum { JP_IDLE, JP_LOADING, JP_OK, JP_ERROR };
+extern volatile uint8_t jp_state;
+extern const char *volatile jp_error;
+
+/* ---------- the patch that plays ---------- */
+extern volatile uint8_t jp_patch[JP_PATCH];
+extern volatile int jp_sound;           /* preset 0..127, -1 none */
+extern volatile uint32_t jp_loads;      /* counts new patches */
+extern volatile uint32_t jp_edits;      /* counts changed bytes */
+void jp_select(int sound);              /* any context */
+void jp_service(void);                  /* loads the data file; from va_service only */
+void jp_sound_name(int sound, char *out);       /* JP_NAME + 2 bytes; "~" marks a patch using what is not written yet */
+int jp_busy(void);
+
+/* ---------- panel parameters ---------- */
+enum {
+    P_BALANCE, P_CTL1, P_CTL2, P_RANGE, P_FINE, P_SHIFT,
+    P_FTYPE, P_SLOPE, P_CUTOFF, P_RESO, P_KEYFOL, P_FENV, P_FATK, P_FDEC, P_FSUS, P_FREL,
+    P_LEVEL, P_AATK, P_ADEC, P_ASUS, P_AREL, P_BENDUP, P_BENDDN,
+    P_L1WAVE, P_L1RATE, P_L1FADE, P_L2RATE, P_DEST, P_OSCL1, P_PITL2, P_PENV, P_PATK, P_PDEC, P_FLTL1, P_FLTL2,
+    P_AMPL1, P_AMPL2,
+    P_WAVE2, P_PW, P_PWM, P_WAVE1,
+    P_MFXTYPE, P_MFXLEV, P_DLYTYPE, P_DLYTIME, P_DLYFB, P_DLYLEV, P_XMOD, P_RING, P_SYNC,
+    P_NPATCHBYTES,
+    P_VOLUME = P_NPATCHBYTES, P_TRANSPOSE,
+    NPARAM
+};
+extern volatile uint8_t jp_value[NPARAM];
+extern volatile uint8_t jp_edited, jp_channel, jp_voices, jp_jump, jp_preview, jp_panic;
+extern const struct va_param jp_params[NPARAM];
+void jp_set(int param, int value);
+void jp_from_patch(void);               /* panel values follow the patch */
+void jp_patch_byte(int offset, int value);      /* CC: out of range values are ignored */
+void jp_panel_init(void);
+
+/* ---------- effects (effects.c) ---------- */
+/* send gains at a level of 127 */
+#define JP_DELAY_SEND   0x09E0          /* echo level as measured on the original: -1.6 dB at 127 */
+extern volatile uint16_t jp_send_chorus, jp_send_delay;
+void jp_fx_poll(void);                  /* asks for the patch's effects; from a task */
+
+/* ---------- engine -> panel ---------- */
+extern volatile uint32_t jp_cpu;
+extern volatile uint8_t jp_voice_limit, jp_active;
+
+#endif

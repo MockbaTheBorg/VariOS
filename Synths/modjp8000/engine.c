@@ -1,0 +1,382 @@
+/* Mod-JP8000 engine: voice allocation, MIDI and render. One voice runs at 88.2 kHz (dsp.h), its envelopes and
+ * settings about every 10 ms (control.h), and the sum of the voices goes to 44.1 kHz through a half-band low pass. */
+#include "jp.h"
+#include "varios.h"
+#include "remote.h"
+#include "fx.h"
+#include "dsp.h"
+#include "control.h"
+
+#define TICK    441                     /* output frames: the original's control period, 10 ms */
+/* A note's first settings are written at once, the first envelope step follows at the original's next 10 ms tick:
+ * 1.4 to 7.6 ms later as measured. Here each voice has its own clock. */
+#define FIRST   192
+#define VOLUME  0x8000                  /* master x part level as the original has them */
+#define LEVEL   128.0f                  /* output scale, fitted against a reference render */
+#define SILENT  (1 << 18)               /* amplifier gain below which a finished voice stops */
+
+volatile uint32_t jp_cpu;
+volatile uint8_t jp_voice_limit = JP_MAX_VOICES, jp_active;
+
+static struct voice {
+    struct jp_dsp dsp;
+    struct ctl_amp amp;
+    struct ctl_flt flt;
+    struct ctl_lfo lfo;
+    struct ctl_pitch pitch;
+    struct ctl_osc osc;
+    int32_t inc, k2;                    /* the pitch last sent to the oscillators */
+    uint8_t pw_base, pw_depth;          /* OSC 2 pulse width and its modulation */
+    uint8_t shape_base, shape_depth;    /* the same for the shape of OSC 1 pulse, saw and triangle */
+    uint8_t on, held, sustained, used, key, vel, vel_off;
+    int8_t transposed;
+    int due;                            /* output frames to the next control step */
+    uint32_t age;
+} voices[JP_MAX_VOICES], *cur;
+
+static struct { int16_t bend; uint8_t sustain, wheel; } ctl;
+static struct ctl_part_lfo part = { .random = 0xACE1 };
+static int part_due;
+static uint32_t stamp, seen_loads, seen_edits;
+static uint8_t previewing;
+
+/* where the control code writes: a tag per setting (the original has sound chip addresses here) */
+enum { AT_GAIN = 1, AT_GAIN_RATE, AT_CUT, AT_CUT_RATE, AT_RESO };
+
+/* a setting of the control code: the target is value x 256, a glide rate is value / 16384 per sample */
+static void jp_out(int helper, uint16_t addr, uint16_t value)
+{
+    if (helper != 1) return;
+    struct jp_dsp *d = &cur->dsp;
+    const int32_t word = (int32_t)(value & ~1) << 16;       /* the original's chip write drops bit 0 */
+    if (addr == AT_GAIN) d->g_to = word;
+    else if (addr == AT_GAIN_RATE) d->g_k = (int32_t)value << 18;
+    else if (addr == AT_CUT) d->f_to = word;
+    else if (addr == AT_CUT_RATE) d->f_k = (int32_t)value << 18;
+    else if (addr == AT_RESO) d->q_to = word;
+}
+
+/* the patch, as the control code reads it (an edit may change a byte while it does) */
+#define PATCH ((const uint8_t *)jp_patch)
+
+/* the part's LFOs from the patch; their phases run on */
+static void lfo_setup(void)
+{
+    const struct ctl_mod m = { 0, 0, 0 };
+    part.wave = PATCH[J_L1WAVE] & 3;
+    const uint16_t r1 = jp_tab->lfo1_rate[ctl_value(PATCH, J_L1RATE, m.vel, m.ctl, 0)];
+    const uint16_t r2 = jp_tab->lfo2_rate[ctl_value(PATCH, J_L2RATE, m.vel, m.ctl, 0)];
+    part.inc1 = (uint32_t)r1 << 16;
+    part.inc2 = (uint32_t)r2 << 16;
+    if (r1 == 0x8000) part.phase1 = part.wave ? 0 : 0x40000000u;
+    if (r2 == 0x8000) part.phase2 = 0x40000000u;
+}
+
+/* oscillators, filter and amplifier of a voice from the patch: at note on, and again when the patch changes */
+static void voice_setup(struct voice *v)
+{
+    const int32_t key = v->key + v->transposed;
+    const int32_t shift = PATCH[J_SHIFT] <= 4 ? PATCH[J_SHIFT] - 2 : 0;
+    const int16_t cents = (int16_t)((key - 60) * 100 + shift * 1200);
+    const int sens = PATCH[J_VELSW];            /* the patch's velocity assignments are switched on */
+    const struct ctl_mod m = { sens ? (int16_t)jp_tab->velocity[v->vel] : 0, sens ? (int16_t)jp_tab->velocity[v->vel_off] : 0, 0 };
+
+    /* waveforms not written yet play as the Super Saw with both controls at 0 */
+    const int wave1 = PATCH[J_WAVE1];
+    v->dsp.wave1 = wave1 == JP1_TWM || wave1 == JP1_NOISE || wave1 == JP1_PULSE || wave1 == JP1_SAW || wave1 == JP1_TRI ? (uint8_t)wave1 : JP1_SUPERSAW;
+    ctl_osc_setup(&v->osc, PATCH, wave1 == JP1_SUPERSAW, &m, jp_tab);
+    v->shape_base = (uint8_t)ctl_value(PATCH, J_CTL1, m.vel, m.ctl, 0);
+    v->shape_depth = (uint8_t)ctl_value(PATCH, J_CTL2, m.vel, m.ctl, 0);
+    v->inc = 0;                                 /* the next tick sends the oscillators their settings */
+    v->dsp.wave2 = PATCH[J_WAVE2] <= JP_TRI ? PATCH[J_WAVE2] : JP_TRI;
+    v->dsp.ring = PATCH[J_RING] != 0;
+    if (PATCH[J_SYNC] && !v->dsp.sync) v->dsp.phm = v->dsp.ph[0];       /* the master phase runs with OSC 1 */
+    v->dsp.sync = PATCH[J_SYNC] != 0;
+    v->pw_base = (uint8_t)ctl_value(PATCH, J_O2CTL1, m.vel, m.ctl, 0);
+    v->pw_depth = (uint8_t)ctl_value(PATCH, J_O2CTL2, m.vel, m.ctl, 0);
+
+    struct ctl_pitch *p = &v->pitch;
+    p->key = cents;
+    p->dest = PATCH[J_DEST] <= 2 ? PATCH[J_DEST] : 0;
+    p->cents2 = v->osc.cents2;
+    p->lfo1_depth = (int16_t)jp_tab->plfo_depth[ctl_value(PATCH, J_OSCL1, m.vel, m.ctl, 1)];
+    p->lfo2_depth = (int16_t)jp_tab->plfo_depth[ctl_value(PATCH, J_PITL2, m.vel, m.ctl, 1)];
+    p->env_depth = (int16_t)jp_tab->penv_depth[ctl_value(PATCH, J_PENV, m.vel, m.ctl, 1)];
+    p->attack = jp_tab->time[ctl_value(PATCH, J_PATK, m.vel, m.ctl, 0)];
+    p->decay = jp_tab->time[ctl_value(PATCH, J_PDEC, m.vel, m.ctl, 0)];
+    p->bend_up = (int16_t)(PATCH[J_BENDUP] * 100);
+    p->xmod = jp_tab->xmod[ctl_value(PATCH, J_XMOD, m.vel, m.ctl, 0)];
+    p->super_saw = v->dsp.wave1 == JP1_SUPERSAW;
+    p->noise = v->dsp.wave1 == JP1_NOISE;
+    /* the noise's filter: control 1 sets its offset from the note, control 2 its resonance */
+    p->noise_cents = (int32_t)jp_tab->cutoff[v->shape_base] - 0x50C;
+    p->noise_reso = jp_tab->reso[v->shape_depth];
+    p->bend_down = (int16_t)(PATCH[J_BENDDN] * 100);
+    v->lfo.fade_rate = jp_tab->fade_rate[ctl_value(PATCH, J_L1FADE, m.vel, m.ctl, 0)];
+
+    v->flt.bend_up = (int16_t)(PATCH[J_BENDUP] * 100);
+    v->flt.bend_down = (int16_t)(PATCH[J_BENDDN] * 100);
+    ctl_flt_setup(&v->flt, PATCH, cents, &m, jp_tab);
+    ctl_amp_setup(&v->amp, PATCH, v->flt.reso, VOLUME, PATCH[J_SLOPE], &m, jp_tab);
+    v->amp.lfo1_off = PATCH[J_PAN];
+    v->dsp.type = PATCH[J_FTYPE] <= 2 ? PATCH[J_FTYPE] : JP_LP;
+    v->dsp.slope24 = PATCH[J_SLOPE] != 0;
+}
+
+static void tick(struct voice *v)
+{
+    cur = v;
+    ctl_lfo_tick(&v->lfo, &part, jp_tab->fade_curve);
+    v->amp.lfo1 = v->flt.lfo1 = v->pitch.lfo1 = v->lfo.lfo1;
+    v->amp.lfo2 = v->flt.lfo2 = v->pitch.lfo2 = v->lfo.lfo2;
+    v->amp.fast = v->flt.fast = v->lfo.fast;
+    v->amp.lfo2_amount = v->flt.lfo2_amount = v->pitch.lfo2_amount = ctl.wheel;
+    v->flt.bend = v->pitch.bend = ctl.bend;
+    ctl_amp_tick(&v->amp, jp_tab->glide_amp);
+    ctl_flt_tick(&v->flt, jp_tab);
+    int32_t inc, k2;
+    uint16_t xmod;
+    ctl_pitch_tick(&v->pitch, jp_tab, &inc, &k2, &xmod);
+    v->dsp.xd_to = (int32_t)(xmod & ~1) << 8;
+    if (v->pitch.noise) {
+        v->dsp.nf_to = (int32_t)(v->pitch.out_cut & ~1) << 8;
+        v->dsp.nd_to = (int32_t)(v->pitch.out_damp & ~1) << 8;
+    }
+    if (inc != v->inc || k2 != v->k2) {
+        v->inc = inc;
+        v->k2 = k2;
+        jp_dsp_osc(&v->dsp, inc, v->osc.side, v->osc.detune, k2, v->osc.bal);
+    }
+    v->dsp.pw_to = (int32_t)(ctl_pulse_width(v->pw_base, v->pw_depth, v->lfo.lfo1) & ~1) << 8;
+    const uint16_t shape = v->dsp.wave1 == JP1_TWM ? ctl_twm_shape(v->shape_base, v->shape_depth, v->lfo.lfo1)
+                                                   : ctl_pulse_width(v->shape_base, v->shape_depth, v->lfo.lfo1);
+    v->dsp.shape1_to = (int32_t)(shape & ~1) << 8;
+}
+
+static void release(struct voice *v)
+{
+    v->held = v->sustained = 0;
+    if (v->amp.stage) v->amp.stage = 5;
+    if (v->flt.stage) v->flt.stage = 5;
+}
+
+static void note_off(int key, int velocity)
+{
+    for (int i = 0; i < JP_MAX_VOICES; i++) {
+        struct voice *v = &voices[i];
+        if (!v->on || !v->held || v->key != key) continue;
+        v->vel_off = (uint8_t)velocity;         /* the release times take the release velocity */
+        voice_setup(v);
+        if (ctl.sustain) { v->held = 0; v->sustained = 1; }
+        else release(v);
+    }
+}
+
+static void note_on(int key, int velocity)
+{
+    if (!jp_ready) return;
+    int limit = jp_voice_limit < jp_voices ? jp_voice_limit : jp_voices;
+    if (limit < 1) limit = 1;
+    int busy = 0;
+    for (int i = 0; i < JP_MAX_VOICES; i++) busy += voices[i].on;
+    /* a silent voice while the limit allows one, else the oldest released one, else the oldest */
+    struct voice *v = 0;
+    for (int pass = busy < limit ? 0 : 1; pass < 3 && !v; pass++)
+        for (int i = 0; i < JP_MAX_VOICES; i++) {
+            struct voice *c = &voices[i];
+            if (pass == 0 ? c->on : !c->on) continue;
+            if (pass == 1 && (c->held || c->sustained)) continue;
+            if (!v || c->age < v->age) v = c;
+        }
+    if (!v) return;
+    v->key = (uint8_t)key;
+    v->vel = v->vel_off = (uint8_t)velocity;
+    int t = (int)jp_value[P_TRANSPOSE] - 24;
+    if (key + t < 0 || key + t > 127) t = 0;
+    v->transposed = (int8_t)t;
+    v->flt = (struct ctl_flt){ .stage = 2, .glide = 11, .addr_cut = AT_CUT, .addr_glide = AT_CUT_RATE, .addr_reso = AT_RESO };
+    v->amp = (struct ctl_amp){ .stage = 2, .glide = 11, .addr_gain = AT_GAIN, .addr_glide = AT_GAIN_RATE };
+    v->lfo = (struct ctl_lfo){ 0 };
+    v->pitch = (struct ctl_pitch){ .stage = 2 };
+    voice_setup(v);
+    v->held = v->on = 1;
+    v->sustained = 0;
+    v->age = ++stamp;
+    v->due = FIRST;
+    tick(v);                                /* the first write */
+    if (!v->used) {                         /* a voice never used has no filter history */
+        v->dsp.f = v->dsp.f_to;
+        v->dsp.q = v->dsp.q_to;
+        v->used = 1;
+    }
+}
+
+static void all_off(int cut)
+{
+    for (int i = 0; i < JP_MAX_VOICES; i++) {
+        struct voice *v = &voices[i];
+        if (!v->on) continue;
+        if (cut) { v->on = v->held = v->sustained = 0; v->dsp.g = v->dsp.g_to = 0; }
+        else release(v);
+    }
+    if (cut) ctl.sustain = 0;
+}
+
+static void refresh(void)
+{
+    lfo_setup();
+    for (int i = 0; i < JP_MAX_VOICES; i++)
+        if (voices[i].on) voice_setup(&voices[i]);
+}
+
+/* the patch byte each controller writes, with the value as it is (measured on the original) */
+static const uint8_t cc_byte[][2] = {
+    { 4, 0x1F }, { 5, 0x46 }, { 7, 0x33 }, { 8, 0x17 }, { 12, 0x40 }, { 13, 0x41 }, { 16, 0x11 }, { 17, 0x13 },
+    { 18, 0x19 }, { 19, 0x2C }, { 20, 0x12 }, { 21, 0x23 }, { 22, 0x1A }, { 23, 0x2D }, { 24, 0x35 }, { 25, 0x1B },
+    { 26, 0x1C }, { 27, 0x1D }, { 28, 0x31 }, { 29, 0x32 }, { 30, 0x2B }, { 31, 0x38 }, { 70, 0x16 }, { 71, 0x2A },
+    { 72, 0x39 }, { 73, 0x36 }, { 74, 0x29 }, { 75, 0x37 }, { 76, 0x20 }, { 77, 0x24 }, { 78, 0x25 }, { 79, 0x26 },
+    { 80, 0x34 }, { 81, 0x2E }, { 82, 0x2F }, { 83, 0x30 }, { 92, 0x3B }, { 93, 0x3E }, { 94, 0x42 }, { 95, 0x3C },
+};
+
+static void control(int cc, int v)
+{
+    switch (cc) {
+    case 1: ctl.wheel = (uint8_t)(v == 127 ? 128 : v); return;
+    case 64:
+        ctl.sustain = v >= 64;
+        if (!ctl.sustain)
+            for (int i = 0; i < JP_MAX_VOICES; i++)
+                if (voices[i].on && voices[i].sustained) release(&voices[i]);
+        return;
+    case 120: all_off(1); return;
+    case 123: all_off(0); return;
+    }
+    for (unsigned i = 0; i < sizeof cc_byte / sizeof cc_byte[0]; i++)
+        if (cc_byte[i][0] == cc) { jp_patch_byte(cc_byte[i][1], v); return; }
+}
+
+void instrument_midi(const uint8_t *m)
+{
+    uint8_t st = m[0];
+    if (st == 0x01) {
+        if (va_remote_midi(m)) va_midi_consume = 1;
+        return;
+    }
+    if (st < 0x80 || st >= 0xF0) return;
+    va_midi_consume = 1;
+    if (jp_channel && (st & 15) != jp_channel - 1) return;
+    switch (st & 0xF0) {
+    case 0x90:
+        if (m[2]) { note_on(m[1], m[2]); return; }
+        note_off(m[1], 64);
+        return;
+    case 0x80: note_off(m[1], m[2]); return;
+    case 0xB0: control(m[1], m[2]); return;
+    case 0xC0:
+        jp_panic = 1;
+        jp_select(m[1]);
+        return;
+    case 0xE0: {
+        const int raw = (m[1] | m[2] << 7) - 8192;
+        ctl.bend = (int16_t)(raw == 8191 ? 8192 : raw);     /* the top of the travel counts as the full range */
+        return;
+    }
+    }
+}
+
+/* half-band low pass, 31 taps (Kaiser 6): the odd offsets in Q31; the centre is 1/2 */
+static const int32_t half_band[8] = { 675221660, -204000237, 100049234, -52078813, 25746314, -11185672, 3796148, -677723 };
+static int32_t mix[JP_BLOCK], dec[30 + JP_BLOCK];
+static uint32_t peak_ticks, peak_ms;
+
+void instrument_render(va_bus_t bus)
+{
+    uint32_t t0 = va_timer();
+    if (!jp_ready) return;
+    if (jp_panic || jp_loads != seen_loads) {
+        jp_panic = 0;
+        seen_loads = jp_loads;
+        all_off(1);
+        lfo_setup();
+    }
+    if (jp_edits != seen_edits) {
+        seen_edits = jp_edits;
+        refresh();
+    }
+    if (jp_preview != previewing) {
+        previewing = jp_preview;
+        if (previewing) note_on(60, 100); else note_off(60, 64);
+    }
+
+    if ((part_due -= VA_BLOCK_FRAMES) <= 0) {
+        part_due += TICK;
+        ctl_part_lfo_tick(&part);
+    }
+
+    int active = 0;
+    for (int i = 0; i < JP_BLOCK; i++) mix[i] = 0;
+    for (int i = 0; i < JP_MAX_VOICES; i++) {
+        struct voice *v = &voices[i];
+        if (!v->on) continue;
+        if ((v->due -= VA_BLOCK_FRAMES) <= 0) {
+            v->due += TICK;
+            tick(v);
+            if (!v->amp.stage && v->dsp.g < SILENT) { v->on = v->held = v->sustained = 0; continue; }
+        }
+        active++;
+        jp_dsp_block(&v->dsp, mix);
+    }
+    jp_active = (uint8_t)active;
+
+    static uint32_t tail;
+    if (active) tail = 2;
+    if (tail) {
+        tail--;
+        for (int i = 0; i < JP_BLOCK; i++) dec[30 + i] = mix[i];
+        const float gain = LEVEL * (float)jp_value[P_VOLUME] * (1.0f / 100.0f);
+        const float chorus = (float)jp_send_chorus * (1.0f / 4096.0f), delay = (float)jp_send_delay * (1.0f / 4096.0f);
+        for (int i = 0; i < VA_BLOCK_FRAMES; i++) {
+            const int32_t *x = &dec[2 * i + 15];
+            int32_t y = 0;
+            for (int k = 0; k < 8; k++) y += jp_mh(x[2 * k + 1] + x[-2 * k - 1], half_band[k]);
+            float out = (float)((x[0] >> 1) + (y << 1)) * gain;
+            out = out > VA_LEVEL_MAX ? VA_LEVEL_MAX : out < -VA_LEVEL_MAX ? -VA_LEVEL_MAX : out;
+            bus[i][VA_OUT_L] += out;
+            bus[i][VA_OUT_R] += out;
+            bus[i][VA_SEND_CHORUS] += out * chorus;
+            bus[i][VA_SEND_REVERB] += out * delay;
+        }
+        for (int i = 0; i < 30; i++) dec[i] = dec[JP_BLOCK + i];
+    }
+
+    /* voices the CPU can carry: down when a block takes too long, up again slowly */
+    uint32_t t = va_ticks_since(t0);
+    if (t > peak_ticks) peak_ticks = t;
+    if (t > VA_BLOCK_TICKS * 85u / 100u && active > 1) {
+        jp_voice_limit = (uint8_t)(active - 1);
+        struct voice *q = 0;
+        for (int i = 0; i < JP_MAX_VOICES; i++) {
+            struct voice *v = &voices[i];
+            if (v->on && (!q || (v->held < q->held) || (v->held == q->held && v->age < q->age))) q = v;
+        }
+        if (q) q->on = q->held = q->sustained = 0;
+    }
+    uint32_t now = va_ms();
+    if (now - peak_ms >= 500) {
+        peak_ms = now;
+        jp_cpu = peak_ticks * 100u / VA_BLOCK_TICKS;
+        if (jp_cpu < 60 && jp_voice_limit < jp_voices) jp_voice_limit++;
+        if (jp_voice_limit > jp_voices) jp_voice_limit = jp_voices;
+        peak_ticks = 0;
+    }
+}
+
+void instrument_init(void)
+{
+    jp_voice_limit = jp_voices = JP_MAX_VOICES;
+    for (int v = 0; v < JP_MAX_VOICES; v++) {               /* Super Saw phases and noise sequences start apart */
+        for (int i = 0; i < 7; i++) voices[v].dsp.ph[i] = (uint32_t)(i + 7 * v + 1) * 0x9E3779B9u;
+        voices[v].dsp.nx = (int32_t)((uint32_t)(v + 1) * 0x9E3779B9u) >> 9;
+    }
+    jp_panel_init();
+}

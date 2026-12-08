@@ -1,0 +1,78 @@
+# Mod-JP8000
+
+A Roland JP-8000 on the VariOS, native SH-4 code written from the original's firmware 1.05 and sound chip programs. Its
+tables and preset patches come from your own copy of that firmware; none of Roland's code or data is in this folder.
+
+**Status: version 0.1, unfinished. Tested in Vemu only, not yet run on hardware.**
+
+## What it needs
+
+`B:\ROM\JP8000\JP8000.DAT`, made from Roland's JP-8000 1.05 system update
+([Tools/rom/modjp8000](../../Tools/rom/modjp8000/README.md), into `RomCard/`). Then:
+
+    make -C ../../SDK modjp8000             # Mod-JP8000.app into ModCard/
+    ../../Tools/newcard                     # into the card image (the real card: Tools/mycard sync)
+
+## What is there
+
+| Part | State |
+|---|---|
+| Patches | the 128 presets; Program Change 0-127 |
+| Oscillators | OSC 1 Super Saw, pulse, saw, triangle, noise, Triangle Mod; OSC 2 pulse, saw, triangle; width and shape modulation; sync, cross and ring modulation; balance, range, fine, octave shift |
+| Filter | high, band and low pass, -12 and -24 dB, its envelope and key follow |
+| Amplifier | envelope and level |
+| Modulation | LFO 1 (four waves, fade) and LFO 2 to pitch, filter and amplifier; pitch envelope to pitch, OSC 2 or cross modulation; mod wheel |
+| Effects | chorus, flanger and delay on the effects chip, with the SDK's effects (see below) |
+| Playing | 6 voices, velocity and the patch's velocity assignments, pitch bend, sustain pedal |
+| MIDI | the JP-8000's controller numbers for the patch (CC 4-95), CC 1, 64, 120, 123 |
+| Panel and PC program | the parameters the engine plays (`GUI/looks/modjp8000.json`); edits are not stored |
+
+## What is not there yet
+
+A preset whose name ends in `~` uses the Feedback oscillator, which is not written: it plays with
+what is there instead and **does not sound as the original**. 123 of the 128 presets have no `~`.
+
+Every preset also misses: portamento, mono and legato, auto and manual pan (the voices are mono), bass and treble, the
+phasers and the distortion of the multi-effect. Not there at all: user patches, SysEx, the arpeggiator, dual and split, RPS, motion
+control, the controller assignments of the ribbon and pedal.
+
+## Effects
+
+These are the SDK's effects, set up to resemble the original's, not its programs.
+
+* Delay: the five types, with the original's times (within 11 ms), echo level and square laws, measured on JE-8086.
+* Super Chorus and flanger: the nearest SDK types. The level they add to a held chord is within 1.3 dB of the
+  original's at a level of 127. They are clearly narrower in stereo, and the flanger is mono; the original's three
+  flangers are one here.
+
+## Compared with the original
+
+Against gearmulator's JE-8086 on the 123 presets without `~`, with effects, tone, pan, portamento and mono switched off
+on both sides: level within 1 dB on 103 of them, median third-octave difference 1.0 dB.
+
+Largest differences, in dB per third octave: Velo FX Percs 7.1, Fine Wine 4.0, Ozone 3.8, Chimey 3.6, Snowman 3.5,
+Rough Day 3.5, Sonar Ping 3.2, Resorelease 3.1.
+
+* Resorelease (ring modulation) moves between 1.2 and 3.1 dB with the oscillators' start phase alone.
+* Ozone, Chimey, Snowman, Sonar Ping, Rough Day use resonant noise, which alone moves 1 to 2.9 dB from one take to another.
+* Velo FX Percs matches within 1 dB on held notes and not on its short percussive ones; cause not found.
+* Fine Wine: cause not found.
+* Where oscillators are locked in pitch (ring modulation, sync), their relative phase changes the result. It is as
+  arbitrary on the original: Moody Organ is 2 dB quieter here than on JE-8086 at the phase this engine starts with, and
+  within 0.4 dB at others.
+
+In Vemu, six plain voices take up to 81 % of a block. Cross modulation or noise cost much more (sync and ring modulation some),
+and the engine, which drops a voice at 85 %, then plays about five.
+
+## Files
+
+| File | What |
+|---|---|
+| `dsp.h` | one voice at 88.2 kHz, 32-bit integer |
+| `control.h`, `control_tables.h` | envelopes, cutoff, level and note setup, as the original computes them |
+| `engine.c` | voices, MIDI, render |
+| `store.c` | the data file and the patch that plays |
+| `effects.c` | the patch's effects on the effects chip |
+| `menu.c` | front panel, settings, remote control |
+
+Settings (channel, voices, knob mode, volume, transpose, current preset) are saved to `B:\MODJP8000.cfg`.

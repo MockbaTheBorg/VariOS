@@ -15,6 +15,7 @@ Run the commands from the project folder. Most tools need Python 3 and `numpy`.
 | Mod-WS | [modws](modws/README.md) | Korg's WAVESTATION software, factory SysEx | `ROM/WS/` |
 | Mod-Virus | [modvirus](modvirus/README.md) | a Virus C ROM and the Osirus plugin | `ROM/VIRUS/` |
 | Mod-Nord | [modnord](modnord/README.md) | the NodalRed2x plugin with the factory library | `ROM/NORD/` |
+| Mod-JP8000 | [modjp8000](modjp8000/README.md) | the JP-8000 1.05 system update | `ROM/JP8000/` |
 | Mod-Wave | [modwave](modwave/README.md) | the Vostok3 factory waves | `WAV/` |
 
 [korg](korg/README.md) decrypts the data files of Korg's software, for Mod-M1, Mod-TRex and Mod-WS.

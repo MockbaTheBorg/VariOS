@@ -1,0 +1,148 @@
+{
+ "format": 1,
+ "synth": "MOD-JP8000",
+ "driver": "vsr",
+ "match": {
+  "vsr": "MOD-JP8000"
+ },
+ "accent": "#e8552d",
+ "tabs": [
+  "Sound",
+  "Modulation",
+  "Effects"
+ ],
+ "options": {
+  "once": true,
+  "no_sound_files": true,
+  "card_only": true,
+  "patch_bank": 0
+ },
+ "sections": [
+  {
+   "tab": 0,
+   "column": 0,
+   "title": "OSCILLATORS",
+   "pages": [
+    "OSC"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 1,
+   "title": "FILTER",
+   "pages": [
+    "FILTER"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 1,
+   "title": "FILTER ENVELOPE",
+   "pages": [
+    "FILT ENV"
+   ]
+  },
+  {
+   "tab": 0,
+   "column": 2,
+   "title": "AMPLIFIER",
+   "pages": [
+    "AMP"
+   ]
+  },
+  {
+   "tab": 1,
+   "column": 0,
+   "title": "LFO",
+   "pages": [
+    "LFO"
+   ]
+  },
+  {
+   "tab": 1,
+   "column": 1,
+   "title": "PITCH MODULATION",
+   "pages": [
+    "PITCH MOD"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 0,
+   "title": "CHORUS / FLANGER",
+   "pages": [
+    "CHORUS"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 1,
+   "title": "DELAY",
+   "pages": [
+    "DELAY"
+   ]
+  },
+  {
+   "tab": "settings",
+   "column": 0,
+   "title": "TUNING",
+   "pages": [
+    "TUNING"
+   ]
+  }
+ ],
+ "labels": {
+  "8": "OSC balance",
+  "4": "OSC 1 control 1",
+  "76": "OSC 1 control 2",
+  "21": "OSC 2 range",
+  "77": "OSC 2 fine",
+  "102": "Octave shift",
+  "103": "Filter type",
+  "104": "Slope",
+  "74": "Cutoff",
+  "71": "Resonance",
+  "30": "Key follow",
+  "81": "Env depth",
+  "82": "Attack",
+  "83": "Decay",
+  "28": "Sustain",
+  "29": "Release",
+  "7": "Level",
+  "73": "Attack",
+  "75": "Decay",
+  "31": "Sustain",
+  "72": "Release",
+  "105": "Bend up",
+  "106": "Bend down",
+  "14": "Volume",
+  "15": "Transpose",
+  "107": "LFO 1 wave",
+  "16": "LFO 1 rate",
+  "20": "LFO 1 fade",
+  "17": "LFO 2 rate",
+  "108": "LFO1/env to",
+  "18": "OSC LFO 1",
+  "22": "Pitch LFO 2",
+  "25": "Pitch env",
+  "26": "Env attack",
+  "27": "Env decay",
+  "19": "LFO 1",
+  "23": "LFO 2",
+  "80": "LFO 1",
+  "24": "LFO 2",
+  "109": "OSC 2 wave",
+  "78": "Pulse width",
+  "79": "PWM depth",
+  "110": "OSC 1 wave",
+  "111": "Effect type",
+  "93": "Effect level",
+  "112": "Delay type",
+  "12": "Delay time",
+  "13": "Feedback",
+  "94": "Delay level",
+  "70": "Cross mod",
+  "113": "Ring mod",
+  "114": "OSC sync"
+ }
+}
