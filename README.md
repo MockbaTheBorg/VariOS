@@ -54,9 +54,10 @@ missing.
 
 1. **Build.** `make` builds the PC program, Vemu, the synths and the launcher into `ModCard/`.
 2. **Roland's programs** (optional; Vemu needs OS 1.07): see [Roland/](Roland/README.md), then `make Roland`.
-3. **The emulated unit** (for Vemu): `Tools/setup-varios` makes its flash chips, as they leave the factory.
+3. **The emulated unit** (for Vemu): `make flash` makes its flash chips, as they leave the factory.
 4. **ROMs and sounds** (optional, per synth): see [Tools/rom/](Tools/rom/README.md). They go into `RomCard/`.
-5. **The card.** `Tools/newcard` puts `ModCard/` and `RomCard/` into the card image, `~/.varios/card.img`.
+5. **The card.** `make card` puts `ModCard/` and `RomCard/` into the card image, `~/.varios/card.img`.
+   `make varios` does steps 3 and 5.
 6. **Try it:** `Vemu/build/vemu run`, and `GUI/build/varios` beside it.
 7. **The real card:** `Tools/mycard format /dev/sdX` once (erases it), then `Tools/mycard sync`.
 
