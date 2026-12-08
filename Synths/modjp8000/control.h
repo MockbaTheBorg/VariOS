@@ -378,7 +378,8 @@ static inline int ctl_value(const uint8_t *patch, int p, int16_t vel, int16_t ct
 {
     /* where the two depths of parameter p lie differs by group */
     const int d = p <= 0x13 ? 0x63 : p <= 0x17 ? 0x61 : p <= 0x1D ? 0x60 : p <= 0x20 ? 0x5F : p <= 0x26 ? 0x5D : 0x5B;
-    const uint8_t a = patch[p + d], b = patch[p + d - 0x2A];
+    /* portamento time has its own two places (0x656A) */
+    const uint8_t a = p == 0x46 ? patch[0x9B] : patch[p + d], b = p == 0x46 ? patch[0x72] : patch[p + d - 0x2A];
     if (a == 0x7F && b == 0x7F) return patch[p];
     const int16_t sum = (int16_t)(muls((int8_t)(a + 0x81), vel) + muls((int8_t)(b + 0x81), ctl));
     const int r = (int16_t)((sum >> 7) + patch[p]);

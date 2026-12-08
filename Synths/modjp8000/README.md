@@ -21,10 +21,12 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 | Oscillators | OSC 1 Super Saw, pulse, saw, triangle, noise, Triangle Mod; OSC 2 pulse, saw, triangle; width and shape modulation; sync, cross and ring modulation; balance, range, fine, octave shift |
 | Filter | high, band and low pass, -12 and -24 dB, its envelope and key follow |
 | Amplifier | envelope and level |
+| Tone | bass and treble |
+| Pan | auto pan (LFO 1) and manual pan, for the whole patch; the chorus and delay stay in the middle |
 | Modulation | LFO 1 (four waves, fade) and LFO 2 to pitch, filter and amplifier; pitch envelope to pitch, OSC 2 or cross modulation; mod wheel |
 | Effects | chorus, flanger and delay on the effects chip, with the SDK's effects (see below) |
-| Playing | 6 voices, velocity and the patch's velocity assignments, pitch bend, sustain pedal |
-| MIDI | the JP-8000's controller numbers for the patch (CC 4-95), CC 1, 64, 120, 123 |
+| Playing | 6 voices, velocity and the patch's velocity assignments, pitch bend, sustain pedal, mono, legato, portamento |
+| MIDI | the JP-8000's controller numbers for the patch (CC 4-95), CC 1, 64, 65, 120, 123 |
 | Panel and PC program | the parameters the engine plays (`GUI/looks/modjp8000.json`); edits are not stored |
 
 ## What is not there yet
@@ -32,8 +34,7 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 A preset whose name ends in `~` uses the Feedback oscillator, which is not written: it plays with
 what is there instead and **does not sound as the original**. 123 of the 128 presets have no `~`.
 
-Every preset also misses: portamento, mono and legato, auto and manual pan (the voices are mono), bass and treble, the
-phasers and the distortion of the multi-effect. Not there at all: user patches, SysEx, the arpeggiator, dual and split, RPS, motion
+Every preset also misses: the phasers and the distortion of the multi-effect. Not there at all: user patches, SysEx, the arpeggiator, dual and split, RPS, motion
 control, the controller assignments of the ribbon and pedal.
 
 ## Effects
@@ -47,11 +48,13 @@ These are the SDK's effects, set up to resemble the original's, not its programs
 
 ## Compared with the original
 
-Against gearmulator's JE-8086 on the 123 presets without `~`, with effects, tone, pan, portamento and mono switched off
-on both sides: level within 1 dB on 103 of them, median third-octave difference 1.0 dB.
+Against gearmulator's JE-8086 on the 123 presets without `~`, with effects, pan, portamento and mono switched off
+on both sides: level within 1 dB on 101 of them, median third-octave difference 1.0 dB. Pitch over time with
+portamento, mono and legato follows JE-8086's.
 
 Largest differences, in dB per third octave: Velo FX Percs 7.1, Fine Wine 4.0, Ozone 3.8, Chimey 3.6, Snowman 3.5,
-Rough Day 3.5, Sonar Ping 3.2, Resorelease 3.1.
+Rough Day 3.5, Sonar Ping 3.2, Resorelease 3.1. With bass and treble on, Wall Bob (3.4) and Org/Rotary>Ribon (3.9)
+belong here too; both differ with them flat as well.
 
 * Resorelease (ring modulation) moves between 1.2 and 3.1 dB with the oscillators' start phase alone.
 * Ozone, Chimey, Snowman, Sonar Ping, Rough Day use resonant noise, which alone moves 1 to 2.9 dB from one take to another.

@@ -45,6 +45,9 @@ TABLES = (
     (0x6A504, 128),     # pitch envelope depth
     (0x6A604, 128),     # pitch LFO depth
     (0x6B1F4, 128),     # cross modulation depth
+    (0x6AEC4, 128),     # portamento rate
+    (0x6A060, 129),     # pan: left gain
+    (0x6A162, 129),     # pan: right gain
 )
 
 

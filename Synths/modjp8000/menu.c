@@ -26,6 +26,7 @@ static const char *const lfowaves[4] = { "Tri", "Saw", "Squar", "S&H" };
 static const char *const dests[3] = { "Osc12", "Osc2", "XMod" };
 static const char *const waves2[3] = { "Pulse", "Saw", "Tri" };
 static const char *const offon[2] = { "Off", "On" };
+static const char *const pans[3] = { "Off", "Auto", "Manu" };
 static const char *const mfxtypes[13] = { "SCho1", "SCho2", "SCho3", "SCho4", "Flng1", "Flng2", "Flng3", "-", "-", "-", "-", "-",
                                           "-" };
 static const char *const dlytypes[5] = { "PanLR", "PanRL", "PanSh", "MonoS", "MonoL" };
@@ -68,6 +69,12 @@ const struct va_param jp_params[NPARAM] = {
     KNOB(P_XMOD, "XMod", 70, 0, F_PLAIN),
     [P_RING] = { "Ring", 113, 2, 0, F_NAMES, offon, 0, 0 },
     [P_SYNC] = { "Sync", 114, 2, 0, F_NAMES, offon, 0, 0 },
+    KNOB(P_BASS, "Bass", 92, 64, F_SIGNED), KNOB(P_TREBLE, "Trebl", 95, 64, F_SIGNED),
+    [P_MONO] = { "Mono", 115, 2, 0, F_NAMES, offon, 0, 0 },
+    [P_LEGATO] = { "Legat", 116, 2, 0, F_NAMES, offon, 0, 0 },
+    [P_PORTASW] = { "Porta", 65, 2, 0, F_NAMES, offon, 0, 0 },
+    KNOB(P_PORTA, "Time", 5, 0, F_PLAIN),
+    [P_PAN] = { "Pan", 117, 3, 0, F_NAMES, pans, 0, 0 },
     [P_VOLUME] = { "Vol", 14, 0, 100, F_PLAIN, 0, 0, 0 },
     [P_TRANSPOSE] = { "Trans", 15, 49, 24, F_TRANSPOSE, 0, 0, 0 },
 };
@@ -77,10 +84,11 @@ static const uint8_t patch_byte[P_NPATCHBYTES] = {
     J_BALANCE, J_CTL1, J_CTL2, J_RANGE, J_FINE, J_SHIFT, J_FTYPE, J_SLOPE, J_CUTOFF, J_RESO, J_KEYFOL, J_FENV, J_FATK,
     J_FDEC, J_FSUS, J_FREL, J_LEVEL, J_AATK, J_ADEC, J_ASUS, J_AREL, J_BENDUP, J_BENDDN, J_L1WAVE, J_L1RATE, J_L1FADE,
     J_L2RATE, J_DEST, J_OSCL1, J_PITL2, J_PENV, J_PATK, J_PDEC, J_FLTL1, J_FLTL2, J_AMPL1, J_AMPL2,
-    J_WAVE2, J_O2CTL1, J_O2CTL2, J_WAVE1, J_MFXTYPE, J_MFXLEV, J_DLYTYPE, J_DLYTIME, J_DLYFB, J_DLYLEV, J_XMOD, J_RING, J_SYNC,
+    J_WAVE2, J_O2CTL1, J_O2CTL2, J_WAVE1, J_MFXTYPE, J_MFXLEV, J_DLYTYPE, J_DLYTIME, J_DLYFB, J_DLYLEV, J_XMOD, J_RING, J_SYNC, J_BASS, J_TREBLE,
+    J_MONO, J_LEGATO, J_PORTASW, J_PORTA, J_PAN,
 };
 
-#define NPAGES 10
+#define NPAGES 11
 static const struct va_page pages[NPAGES] = {
     VA_PAGE("SOUND", VA_PAGE_HOME),
     VA_PAGE("OSC", P_WAVE1, P_CTL1, P_CTL2, P_BALANCE, P_WAVE2, P_RANGE, P_FINE, P_PW, P_PWM, P_SHIFT, P_XMOD, P_RING, P_SYNC),
@@ -88,7 +96,8 @@ static const struct va_page pages[NPAGES] = {
     VA_PAGE("PITCH MOD", P_DEST, P_OSCL1, P_PITL2, P_PENV, P_PATK, P_PDEC),
     VA_PAGE("FILTER", P_CUTOFF, P_RESO, P_FENV, P_FTYPE, P_SLOPE, P_KEYFOL, P_FLTL1, P_FLTL2),
     VA_PAGE("FILT ENV", P_FATK, P_FDEC, P_FSUS, P_FREL),
-    VA_PAGE("AMP", P_AATK, P_ADEC, P_ASUS, P_AREL, P_LEVEL, P_AMPL1, P_AMPL2),
+    VA_PAGE("AMP", P_AATK, P_ADEC, P_ASUS, P_AREL, P_LEVEL, P_AMPL1, P_AMPL2, P_PAN, P_BASS, P_TREBLE),
+    VA_PAGE("PLAY", P_MONO, P_LEGATO, P_PORTASW, P_PORTA),
     VA_PAGE("CHORUS", P_MFXTYPE, P_MFXLEV),
     VA_PAGE("DELAY", P_DLYTYPE, P_DLYTIME, P_DLYFB, P_DLYLEV),
     VA_PAGE("TUNING", P_VOLUME, P_TRANSPOSE, P_BENDUP, P_BENDDN),

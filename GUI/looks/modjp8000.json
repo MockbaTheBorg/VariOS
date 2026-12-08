@@ -69,6 +69,14 @@
   {
    "tab": 2,
    "column": 0,
+   "title": "PLAY",
+   "pages": [
+    "PLAY"
+   ]
+  },
+  {
+   "tab": 2,
+   "column": 0,
    "title": "CHORUS / FLANGER",
    "pages": [
     "CHORUS"
@@ -143,6 +151,13 @@
   "94": "Delay level",
   "70": "Cross mod",
   "113": "Ring mod",
-  "114": "OSC sync"
+  "114": "OSC sync",
+  "92": "Bass",
+  "95": "Treble",
+  "115": "Mono",
+  "116": "Legato",
+  "65": "Portamento",
+  "5": "Portamento time",
+  "117": "LFO 1 pan"
  }
 }

@@ -503,6 +503,44 @@ static __attribute__((noinline)) void jp_pass_hp(struct jp_dsp *v, const int32_t
     jp_filter_amp(v, in, mix, JP_HP, v->slope24);
 }
 
+/* The chips' voice sum is twice the voices' outputs added up, clipped to 24 bits; here it stays halved */
+static inline int32_t jp_bus(int32_t mix) { return mix > 0x3fffff ? 0x3fffff : mix < -0x400000 ? -0x400000 : mix; }
+
+/* The tone control (chip 3), on the sum of the voices: a low shelf (BASS) and then a high shelf (TREBLE), each one
+ * pole and one zero that move linearly with the knob, 64 = flat. Cutting treble keeps the level at DC with a gain after
+ * the first stage, boosting it with a gain after the second. Both stages clip as the chip's do. */
+struct jp_tone {
+    int32_t zb, pb, g1, zt, pt, g2;     /* coefficients / 2^14, gains: g1 / 2^13, g2 / 2^11 */
+    int32_t x1, y1, u1, u2, y2;         /* chip values x 16 */
+};
+static inline void jp_tone_set(struct jp_tone *t, int bass, int treble)
+{
+    const int32_t low = bass < 64 ? 64 - bass : 0, high = bass > 64 ? bass - 64 : 0;
+    const int32_t cut = treble < 64 ? 64 - treble : 0, boost = treble > 64 ? treble - 64 : 0;
+    t->zb = 15872 + low * 8;
+    t->pb = 15871 + high * 8;
+    t->zt = 15295 - cut * 64;
+    t->pt = 15294 - boost * 64;
+    t->g1 = cut ? (int32_t)(8192u * 1090u / (uint32_t)(16384 - t->zt)) : 8192;
+    t->g2 = boost ? (int32_t)(2048u * (uint32_t)(16384 - t->pt) / 1089u) : 2048;
+}
+static __attribute__((noinline)) void jp_tone_block(struct jp_tone *t, int32_t mix[JP_BLOCK])
+{
+    int32_t x1 = t->x1, y1 = t->y1, u1 = t->u1, u2 = t->u2, y2 = t->y2;
+    const int32_t zb = t->zb << 16, pb = t->pb << 16, zt = t->zt << 16, pt = t->pt << 16;
+    const int32_t g1 = t->g1 << 16, g2 = t->g2 << 16;
+    for (int i = 0; i < JP_BLOCK; i++) {
+        const int32_t x = jp_bus(mix[i]) << 5;                 /* the chip's sum x 16 */
+        y1 = jp_clip(x - jp_mh(x1 << 2, zb) + jp_mh(y1 << 2, pb));
+        x1 = x;
+        y2 = jp_clip(u1 - jp_mh(u2 << 2, zt) + jp_mh(y2 << 2, pt));
+        u2 = u1;
+        u1 = jp_mh(y1 << 3, g1);
+        mix[i] = (jp_mh(y2 << 3, g2) << 2) >> 5;
+    }
+    t->x1 = x1; t->y1 = y1; t->u1 = u1; t->u2 = u2; t->y2 = y2;
+}
+
 static inline void jp_dsp_block(struct jp_dsp *v, int32_t mix[JP_BLOCK])
 {
     int32_t buf[JP_BLOCK];
