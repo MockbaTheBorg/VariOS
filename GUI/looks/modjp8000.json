@@ -9,7 +9,8 @@
  "tabs": [
   "Sound",
   "Modulation",
-  "Effects"
+  "Effects",
+  "Perform"
  ],
  "options": {
   "once": true,
@@ -100,8 +101,8 @@
    ]
   },
   {
-   "tab": 2,
-   "column": 2,
+   "tab": 3,
+   "column": 0,
    "title": "PERFORM",
    "pages": [
     "PERFORM"
@@ -188,5 +189,14 @@
   "89": "Upper transpose",
   "90": "Lower transpose",
   "91": "Edit part"
+ },
+ "choices": {
+  "88": [
+   "6-2",
+   "5-3",
+   "4-4",
+   "3-5",
+   "2-6"
+  ]
  }
 }
