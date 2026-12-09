@@ -98,7 +98,8 @@ static const uint8_t f_init[] = { 255 };
 static const uint8_t f_sync[] = {       /* VCO 2 synced to VCO 1, the ADSR sweeps its pitch */
     P_MX1, 0, P_MX2, 120, P_MX2S, 0, P_SYNC, 1, P_C2, COARSE_MID + 7,
     P_FM2A2, 30, P_FM2S2, 1, P_A, 0, P_D, 70, P_S, 40, P_R, 25,
-    P_CUT, 95, P_RES, 30, P_VF3, 25, P_VMODE, VM_MONO, P_PORT, 20, P_REVERB, 35, P_VOLUME, 110, 255,
+    P_CUT, 95, P_RES, 30, P_VF3, 25, P_VMODE, VM_MONO, P_PORT, 20, P_REVERB, 35, P_VOLUME, 110,
+    P_MFTYPE, 12, P_MF + 4, 45, P_MF + 9, 22, 255,
 };
 static const uint8_t f_brass[] = {      /* duophonic: VCO 1 the lowest key, VCO 2 the highest */
     P_MX1, 105, P_MX2, 105, P_F2, 67,
@@ -113,7 +114,8 @@ static const uint8_t f_bell[] = {       /* ring modulator, AR into the VCA */
 static const uint8_t f_bubbles[] = {    /* noise sampled by the LFO into the filter */
     P_MX1, 0, P_MX2, 100, P_MX2S, 1, P_PW2, 40, P_SH2, 127, P_SH2S, 0, P_SHTRIG, 0, P_LFO, 60, P_LAG, 6,
     P_CUT, 45, P_RES, 95, P_VF2, 90, P_VF2S, 0, P_VF1, 64, P_A, 0, P_S, 110, P_R, 50,
-    P_REVERB, 60, 255,
+    P_REVERB, 60,
+    P_MFTYPE, 12, P_MF + 4, 50, P_MF + 9, 25, 255,
 };
 static const uint8_t f_pwm[] = {        /* LFO into the pulse width of both VCOs, 4035 filter */
     P_MX1S, 1, P_MX2S, 1, P_MX2, 90, P_C2, COARSE_MID - 12, P_F2, 66, P_PW1, 30, P_PW2, 40,
@@ -124,7 +126,8 @@ static const uint8_t f_pwm[] = {        /* LFO into the pulse width of both VCOs
 static const uint8_t f_squelch[] = {    /* 2-pole 4023 with high resonance */
     P_MX1S, 1, P_PW1, 50, P_MX2, 80, P_F2, 60,
     P_REV, REV_1, P_CUT, 25, P_RES, 110, P_VF3, 85, P_VF1, 64, P_A, 0, P_D, 45, P_S, 20, P_R, 20,
-    P_VMODE, VM_MONO, P_PORT, 12, P_VOLUME, 95, 255,
+    P_VMODE, VM_MONO, P_PORT, 12, P_VOLUME, 95,
+    P_MFTYPE, 12, P_MF + 4, 50, P_MF + 9, 25, 255,
 };
 static const uint8_t f_pluck[] = {      /* the LFO starts the envelopes again while a key is held */
     P_MX1, 100, P_MX2, 70, P_C2, COARSE_MID + 12, P_F2, 65,
@@ -153,7 +156,8 @@ static const uint8_t f_strings[] = {    /* PWM strings */
 static const uint8_t f_hollow[] = {     /* narrow squares, legato lead with vibrato */
     P_MX1S, 1, P_MX2S, 1, P_MX2, 80, P_C2, COARSE_MID + 12, P_PW1, 10, P_PW2, 90,
     P_CUT, 65, P_RES, 25, P_VF3, 30, P_VF1, 64, P_A, 20, P_S, 110, P_R, 25,
-    P_VIB, 70, P_VMODE, VM_LEGATO, P_PORT, 18, P_REVERB, 45, P_VOLUME, 90, 255,
+    P_VIB, 70, P_VMODE, VM_LEGATO, P_PORT, 18, P_REVERB, 45, P_VOLUME, 90,
+    P_MFTYPE, 12, P_MF + 4, 45, P_MF + 9, 20, 255,
 };
 static const uint8_t f_metal[] = {      /* ring modulator with FM from the S/H mixer */
     P_MX1, 0, P_MXA, 120, P_MXAS, 1, P_C2, COARSE_MID + 6, P_FM2A1, 35, P_FM2S1, 1, P_SH1, 90,
@@ -188,7 +192,9 @@ static void factory_patch(int i, char *name, uint8_t *values, uint8_t *extra)
     (void)extra;
     for (int k = 0; k < NAME_LEN; k++) name[k] = factory_name[i][k];
     for (const uint8_t *f = factory[i]; *f != 255; f += 2) values[f[0]] = f[1];
-    va_fx_factory(&values[P_FX]);
+    va_fx_factory(&values[P_FX]);               /* the types' own settings, then the patch's changes to them */
+    for (const uint8_t *f = factory[i]; *f != 255; f += 2)
+        if (f[0] >= P_FX && f[0] < P_FX + VA_FXP_COUNT) values[f[0]] = f[1];
 }
 
 static void apply_patch(const uint8_t *v, const uint8_t *extra, int extra_len)

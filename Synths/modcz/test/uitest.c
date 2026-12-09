@@ -74,7 +74,9 @@ extern struct host_fx { int rev_type, rev_level, rev_on, rev_param[24], cho_type
 static void check_effects(void)
 {
     mx_params_init();
-    for (int slot = 0; slot < 8; slot++) { va_patch_load(slot); idle(500); }   /* the ones that leave the effects alone */
+    idle(2000); memset(&host_fx, 0, sizeof host_fx);           /* earlier tests loaded factory patches that set effects */
+    static const int plain[] = { 0, 1, 6, 12, 13 };            /* factory patches that set sends only, no effect type */
+    for (unsigned k = 0; k < sizeof plain / sizeof plain[0]; k++) { va_patch_load(plain[k]); idle(500); }
     CHECK(host_fx.posts == 0 && host_fx.rev_commits == 0 && host_fx.cho_commits == 0);
     mx_set(P_RV + 7, 20); mx_set(P_CH + 5, 90); idle(500);
     CHECK(host_fx.posts == 0);                              /* still "Keep" */
@@ -116,7 +118,7 @@ extern struct host_mfx { int type, force, n, value[32], on, level, csend, rsend,
 static void check_multi_effect(void)
 {
     mx_params_init();
-    idle(500);
+    idle(2000); memset(&host_mfx, 0, sizeof host_mfx);         /* earlier tests loaded factory patches with a multi-effect */
     CHECK(host_mfx.loads == 0 && host_mfx.switches == 0 && va_fx_mfx_active == -1);
     mx_set(P_MFLEV, 90); mx_set(P_MF + 1, 10); idle(500);       /* still off: nothing reaches the effects */
     CHECK(host_mfx.loads == 0 && host_mfx.switches == 0);
