@@ -6,10 +6,14 @@
   "vsr": "MOD-NORD"
  },
  "accent": "#c8102e",
+ "include": [
+  "mfx.json"
+ ],
  "tabs": [
   "Sound",
   "Modulation",
-  "Morph"
+  "Morph",
+  "Effects"
  ],
  "options": {
   "once": true,
@@ -128,6 +132,30 @@
    "title": "TUNING",
    "pages": [
     "TUNING"
+   ]
+  },
+  {
+   "tab": 3,
+   "column": "below",
+   "title": "REVERB",
+   "pages": [
+    "REVERB"
+   ]
+  },
+  {
+   "tab": 3,
+   "column": "below",
+   "title": "CHORUS",
+   "pages": [
+    "CHORUS"
+   ]
+  },
+  {
+   "tab": 3,
+   "column": "below",
+   "title": "MULTI-FX",
+   "pages": [
+    "MFX"
    ]
   }
  ],

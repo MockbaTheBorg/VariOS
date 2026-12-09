@@ -5,6 +5,7 @@
 #include <glib.h>
 #include <glib/gstdio.h>
 #include "vs_look.h"
+#include "fx.h"
 
 static int failed;
 #define CHECK(c, ...) do { if (!(c)) { failed++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -52,13 +53,13 @@ int main(int argc, char **argv)
         CHECK(l->nfx == 3, "%s: %d effect groups", n, l->nfx);
         int k = 0;
         const struct vs_fx_group *g = vs_look_fx(l, 512, &k);
-        CHECK(g && k == -1 && g->ntypes == 46 && g->nassign == 3 && g->assign[0] == 516, "%s: MFX type", n);
+        CHECK(g && k == -1 && g->ntypes == VA_MFX_TYPES && g->nassign == 3 && g->assign[0] == 516, "%s: MFX type", n);
         g = vs_look_fx(l, 529, &k);
         CHECK(g && k == 1 && g->types[1].n == 11 && streq(g->types[1].name[1], "Low Gain") && g->types[1].max[1] == 30 &&
               g->types[1].def[1] == 15, "%s: Parametric EQ's low gain", n);
         CHECK(g && g->types[0].n == 0, "%s: thru has no parameters", n);
         g = vs_look_fx(l, 256 + 16 + 7, &k);
-        CHECK(g && k == 7 && g->ntypes == 11 && g->types[4].n > 7, "%s: reverb slots", n);
+        CHECK(g && k == 7 && g->ntypes == VA_REVERB_TYPES && g->types[4].n > 7, "%s: reverb slots", n);
         CHECK(!vs_look_fx(l, 74, &k), "%s: a parameter of no effect", n);
         CHECK(!vs_look_live(l, 74, value, 0), "%s: a control that follows nothing", n);
         vs_look_free(l);

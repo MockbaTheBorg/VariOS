@@ -22,6 +22,7 @@
 #define VA_MFX_LEFT     4
 #define VA_MFX_RIGHT    5
 #define VA_MFX_TYPES    46              /* 0 thru ... 41 (Roland), 42.. ours (fxlib/ours); names in va_mfx_choice[1..] */
+#define VA_MFX_ROLAND   42              /* the types below it are Roland's (a V-Synth patch file has only these) */
 #define VA_MFX_NONE     255             /* va_mfx_control, va_reverb_time: this type has no such parameter */
 
 /* parameters per type, at most (each type has its own count, va_*_count) */
@@ -31,13 +32,13 @@
 
 /* Every parameter of each effect, as its type defines it: 0..va_*_max[type][i], i < va_*_count[type]. */
 struct va_fx {
-    int8_t reverb_type;                 /* VA_FX_KEEP or 0..10 */
+    int8_t reverb_type;                 /* VA_FX_KEEP or 0..VA_REVERB_TYPES - 1 */
     uint8_t reverb_level;               /* 0..127 */
     uint8_t reverb_param[VA_REVERB_SLOTS];
-    int8_t chorus_type;                 /* VA_FX_KEEP or 0..8 */
+    int8_t chorus_type;                 /* VA_FX_KEEP or 0..VA_CHORUS_TYPES - 1 */
     uint8_t chorus_level, chorus_to_reverb;                 /* 0..127 */
     uint8_t chorus_param[VA_CHORUS_SLOTS];
-    int8_t mfx_type;                    /* -1 not used (switched off if it was on), 0..45 */
+    int8_t mfx_type;                    /* -1 not used (switched off if it was on), 0..VA_MFX_TYPES - 1 */
     uint8_t mfx_level, mfx_to_chorus, mfx_to_reverb;        /* 0..127 */
     uint8_t mfx_param[VA_MFX_SLOTS];
 };

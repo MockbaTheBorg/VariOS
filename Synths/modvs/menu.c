@@ -427,7 +427,7 @@ static void from_sound(void)
     struct va_fx f;
     int rv = c[VC_REVERB_SWITCH] ? clampi(c[VC_REVERB_TYPE], 0, VA_REVERB_TYPES - 1) : 0;
     int ch = c[VC_CHORUS_SWITCH] ? clampi(c[VC_CHORUS_TYPE], 0, VA_CHORUS_TYPES - 1) : 0;
-    int mfx = c[VC_MFX_SWITCH] ? clampi(c[VC_MFX_TYPE], 0, 41) : -1;
+    int mfx = c[VC_MFX_SWITCH] ? clampi(c[VC_MFX_TYPE], 0, VA_MFX_ROLAND - 1) : -1;
     f.reverb_type = (int8_t)rv;
     f.reverb_level = (uint8_t)clamp_max(c[VC_REVERB_MASTER_LEVEL], 127);
     for (int k = 0; k < VA_REVERB_SLOTS; k++)
@@ -448,7 +448,7 @@ static void from_sound(void)
 }
 
 /* the block back into a patch body (Save patch): types, levels and parameters; a type the V-Synth does not have
- * (ours, 42-45) is saved as MFX off */
+ * (ours, VA_MFX_ROLAND..) is saved as MFX off */
 static void put(uint8_t *body, int f, int32_t v) { vs_put_common(body, f, v); }
 
 void vs_effects_to_body(uint8_t *body)
@@ -464,8 +464,8 @@ void vs_effects_to_body(uint8_t *body)
     put(body, VC_CHORUS_MASTER_LEVEL, v[VA_FXP_CHLEV]);
     put(body, VC_CHORUS_REVERB_SEND_LEVEL, v[VA_FXP_CHRVS]);
     for (int k = 0; k < VA_CHORUS_SLOTS; k++) put(body, VC_CHORUS_PARAMETER_1 + k, v[VA_FXP_CH + k]);
-    put(body, VC_MFX_SWITCH, mfx >= 0 && mfx <= 41);
-    if (mfx >= 0 && mfx <= 41) put(body, VC_MFX_TYPE, mfx);
+    put(body, VC_MFX_SWITCH, mfx >= 0 && mfx < VA_MFX_ROLAND);
+    if (mfx >= 0 && mfx < VA_MFX_ROLAND) put(body, VC_MFX_TYPE, mfx);
     put(body, VC_MFX_MASTER_LEVEL, v[VA_FXP_MFLEV]);
     put(body, VC_MFX_CHORUS_SEND_LEVEL, v[VA_FXP_MFCH]);
     put(body, VC_MFX_REVERB_SEND_LEVEL, v[VA_FXP_MFRV]);

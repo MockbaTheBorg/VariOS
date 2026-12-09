@@ -8,6 +8,8 @@
 #define MODNORD_H
 
 #include <stdint.h>
+#define VA_FX_NAMES
+#include "fxstd.h"
 #include "ui.h"
 
 #define MN_DATA_FILE    "B:\\ROM\\NORD\\NORD.DAT"
@@ -57,7 +59,8 @@ enum {
     P_MORPH,
     P_NPATCHBYTES = P_MORPH + N_CONT,
     P_VOLUME = P_NPATCHBYTES, P_TRANSPOSE, P_BEND,
-    NPARAM
+    P_FX,                               /* the standard effects block (sdk/fxstd.h); kept in the settings file */
+    NPARAM = P_FX + VA_FXP_COUNT
 };
 extern volatile uint8_t mn_value[NPARAM];
 extern volatile uint8_t mn_edited, mn_channel, mn_voices, mn_jump, mn_preview, mn_panic, mn_hold;

@@ -2,6 +2,7 @@
  * One voice: osc 1 (frequency modulated by osc 2) and osc 2 (or ring modulator) -> mix -> filter -> distortion -> VCA.
  * An oscillator at full level is 1.0 here. Every law and table below is measured on renders of the original. */
 #include "modnord.h"
+#include "nrpn.h"
 #include "varios.h"
 
 #define N       VA_BLOCK_FRAMES
@@ -700,8 +701,26 @@ static const uint8_t cc_map[][2] = {
     {74, N_CUTOFF}, {78, N_O2SEMI}, {79, N_PW},
 };
 
+static struct va_nrpn nrpn;
+
+/* the effects block: CC 91 / 93 (sends) and its NRPNs. CC 36 / 37 / 39 are the Nord's own (envelopes), not C1-C3 */
+static int fx_control(int cc, int value)
+{
+    if (cc == 91 || cc == 93) {
+        mn_set(P_FX + (cc == 91 ? VA_FXP_RVSEND : VA_FXP_CHSEND), value);
+        return 1;
+    }
+    for (int p = P_FX; p < NPARAM; p++)
+        if (mn_params[p].cc == cc) { mn_set(p, va_param_scale(&mn_params[p], value)); return 1; }
+    return 0;
+}
+
 static void control(int cc, int value)
 {
+    int id = va_nrpn(&nrpn, cc, value);
+    if (id == VA_NRPN_EATEN) return;
+    if (id != VA_NRPN_NONE) { fx_control(id, value); return; }
+    if (cc == 91 || cc == 93) { fx_control(cc, value); return; }
     switch (cc) {
     case 1: ctl.wheel = (float)value * (1.0f / 127.0f); return;
     case 28: if (value > 2) return; break;      /* the original takes 0..2 only */
@@ -815,9 +834,16 @@ void instrument_render(va_bus_t bus)
         shelf(l, &air[0]);
         shelf(r, &air[1]);
         float gain = OUT_LEVEL * (float)mn_value[P_VOLUME] * (1.0f / 100.0f);
+        const float reverb = (float)mn_value[P_RVSEND] * (1.0f / 127.0f);
+        const float chorus = mn_value[P_CHTYPE] >= 2 ? (float)mn_value[P_CHSEND] * (1.0f / 127.0f) : 0.0f;
+        const int out = mn_value[P_MFTYPE] && va_fx_mfx_active >= 0 ? VA_MFX_LEFT : VA_OUT_L;   /* into the multi-effect once it runs */
         for (int i = 0; i < N; i++) {
-            bus[i][VA_OUT_L] += clampf(l[i] * gain, -VA_LEVEL_MAX, VA_LEVEL_MAX);
-            bus[i][VA_OUT_R] += clampf(r[i] * gain, -VA_LEVEL_MAX, VA_LEVEL_MAX);
+            float ol = clampf(l[i] * gain, -VA_LEVEL_MAX, VA_LEVEL_MAX), or_ = clampf(r[i] * gain, -VA_LEVEL_MAX, VA_LEVEL_MAX);
+            float mono = (ol + or_) * 0.5f;
+            bus[i][out] += ol;
+            bus[i][out + 1] += or_;
+            bus[i][VA_SEND_REVERB] += mono * reverb;
+            bus[i][VA_SEND_CHORUS] += mono * chorus;
         }
     }
 
