@@ -22,9 +22,9 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 | Filter | high, band and low pass, -12 and -24 dB, its envelope and key follow |
 | Amplifier | envelope and level |
 | Tone | bass and treble |
-| Pan | auto pan (LFO 1) and manual pan, for the whole patch; the chorus and delay stay in the middle |
+| Pan | auto pan (LFO 1) and manual pan, for the whole patch; the delay stays in the middle |
 | Modulation | LFO 1 (four waves, fade) and LFO 2 to pitch, filter and amplifier; pitch envelope to pitch, OSC 2 or cross modulation; mod wheel |
-| Effects | chorus, flanger and delay on the effects chip, with the SDK's effects (see below) |
+| Effects | the 12 multi-effects (super chorus, flanger, phasing) and delay on the effects chip, with the SDK's effects (see below) |
 | Playing | 6 voices, velocity and the patch's velocity assignments, pitch bend, sustain pedal, mono, legato, portamento |
 | Arpeggiator | up, down, up and down, random; the 90 beat patterns; 1 to 4 octaves; hold (below) |
 | MIDI | the JP-8000's controller numbers for the patch (CC 4-95), CC 1, 64, 65, 120, 123; bank select and Program Change; SysEx (below) |
@@ -35,7 +35,7 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 A preset whose name ends in `~` uses the Feedback oscillator, which is not written: it plays with
 what is there instead and **does not sound as the original**. 123 of the 128 presets have no `~`.
 
-Every preset also misses: the phasers and the distortion of the multi-effect. Not there at all: dual and split, RPS, motion
+Not there at all: dual and split, RPS, motion
 control, the controller assignments of the ribbon and pedal.
 
 ## Patches and SysEx
@@ -71,9 +71,10 @@ Notes and timing match JE-8086 in the cases compared: all four modes, ranges, ho
 These are the SDK's effects, set up to resemble the original's, not its programs.
 
 * Delay: the five types, with the original's times (within 11 ms), echo level and square laws, measured on JE-8086.
-* Super Chorus and flanger: the nearest SDK types. The level they add to a held chord is within 1.3 dB of the
-  original's at a level of 127. They are clearly narrower in stereo, and the flanger is mono; the original's three
-  flangers are one here.
+* Multi-effect: the SDK's hexa chorus for the four super choruses, its stereo flanger for the flangers and its analog
+  phaser for the phasings, set so that the level a held chord gains and its stereo width at levels 64 and 127 are
+  within 1 dB and 3 dB (flanger deep, 5 dB) of the original's. The speeds are guesses, and the sound of the effects is
+  not the original's: compare by ear. The effect is in front of the pan, and the delay takes the dry sound.
 
 ## Compared with the original
 

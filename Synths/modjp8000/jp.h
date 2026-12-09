@@ -105,6 +105,9 @@ void jp_panel_init(void);
 /* send gains at a level of 127 */
 #define JP_DELAY_SEND   0x09E0          /* echo level as measured on the original: -1.6 dB at 127 */
 extern volatile uint16_t jp_send_chorus, jp_send_delay;
+extern volatile int8_t jp_mfx_wanted;
+extern volatile uint8_t jp_fx_try[37];
+extern volatile float jp_dry_gain, jp_mfx_gain;
 void jp_fx_poll(void);                  /* asks for the patch's effects; from a task */
 
 /* ---------- engine -> panel ---------- */

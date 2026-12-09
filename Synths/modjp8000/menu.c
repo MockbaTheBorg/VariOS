@@ -28,8 +28,8 @@ static const char *const waves2[3] = { "Pulse", "Saw", "Tri" };
 static const char *const offon[2] = { "Off", "On" };
 static const char *const arpmodes[4] = { "Up", "Down", "UpDn", "Rand" };
 static const char *const pans[3] = { "Off", "Auto", "Manu" };
-static const char *const mfxtypes[13] = { "SCho1", "SCho2", "SCho3", "SCho4", "Flng1", "Flng2", "Flng3", "-", "-", "-", "-", "-",
-                                          "-" };
+static const char *const mfxtypes[12] = { "SChSl", "SChMd", "SChFs", "SChCl", "FlgSl", "FlgDp", "FlgFs", "PhsSl", "JetPh", "Twist",
+                                          "Frz 1", "Frz 2" };
 static const char *const dlytypes[5] = { "PanLR", "PanRL", "PanSh", "MonoS", "MonoL" };
 static const char *const waves1[7] = { "SpSaw", "TWM", "Noise", "FBack", "Pulse", "Saw", "Tri" };
 
@@ -63,7 +63,7 @@ const struct va_param jp_params[NPARAM] = {
     [P_WAVE2] = { "Wave2", 109, 3, 1, F_NAMES, waves2, 0, 0 },
     KNOB(P_PW, "PW", 78, 0, F_PLAIN), KNOB(P_PWM, "PWM", 79, 0, F_PLAIN),
     [P_WAVE1] = { "Wave1", 110, 7, 0, F_NAMES, waves1, 0, 0 },
-    [P_MFXTYPE] = { "Type", 111, 13, 0, F_NAMES, mfxtypes, 0, 0 },
+    [P_MFXTYPE] = { "Type", 111, 12, 0, F_NAMES, mfxtypes, 0, 0 },
     KNOB(P_MFXLEV, "Level", 93, 0, F_PLAIN),
     [P_DLYTYPE] = { "Type", 112, 5, 0, F_NAMES, dlytypes, 0, 0 },
     KNOB(P_DLYTIME, "Time", 12, 0, F_PLAIN), KNOB(P_DLYFB, "Fback", 13, 0, F_PLAIN), KNOB(P_DLYLEV, "Level", 94, 0, F_PLAIN),

@@ -8,6 +8,8 @@
 #include "dsp.h"
 #include "control.h"
 
+#define MFX_IN  1.0f            /* the multi-effect with its own dry (level 0) is at the level of the plain output (measured) */
+
 #define TICK    441                     /* output frames: the original's control period, 10 ms */
 /* A note's first settings are written at once, the first envelope step follows at the original's next 10 ms tick:
  * 1.4 to 7.6 ms later as measured. Here each voice has its own clock. */
@@ -502,8 +504,17 @@ void instrument_render(va_bus_t bus)
             left += (left_to - left) * (1.0f / 256.0f);         /* the chip's glide, 1/512 a sample at 88.2 kHz */
             right += (right_to - right) * (1.0f / 256.0f);
             const float l = out * left, r = out * right;       /* a side is up to 1.44 times the middle */
-            bus[i][VA_OUT_L] += l > VA_LEVEL_MAX ? VA_LEVEL_MAX : l < -VA_LEVEL_MAX ? -VA_LEVEL_MAX : l;
-            bus[i][VA_OUT_R] += r > VA_LEVEL_MAX ? VA_LEVEL_MAX : r < -VA_LEVEL_MAX ? -VA_LEVEL_MAX : r;
+            const float cl = l > VA_LEVEL_MAX ? VA_LEVEL_MAX : l < -VA_LEVEL_MAX ? -VA_LEVEL_MAX : l;
+            const float cr = r > VA_LEVEL_MAX ? VA_LEVEL_MAX : r < -VA_LEVEL_MAX ? -VA_LEVEL_MAX : r;
+            if (jp_mfx_wanted >= 0 && va_fx_mfx_active >= 0) {  /* through the multi-effect, which ends in the outputs */
+                bus[i][VA_MFX_LEFT] += cl * MFX_IN * jp_mfx_gain;
+                bus[i][VA_MFX_RIGHT] += cr * MFX_IN * jp_mfx_gain;
+                bus[i][VA_OUT_L] += cl * jp_dry_gain;
+                bus[i][VA_OUT_R] += cr * jp_dry_gain;
+            } else {
+                bus[i][VA_OUT_L] += cl;
+                bus[i][VA_OUT_R] += cr;
+            }
             bus[i][VA_SEND_CHORUS] += out * chorus;
             bus[i][VA_SEND_REVERB] += out * delay;
         }

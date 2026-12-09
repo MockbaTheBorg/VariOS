@@ -1,13 +1,36 @@
-/* Mod-JP8000 effects: the patch's multi-effect and delay on the VariOS's effects chip, with the SDK's chorus and
+/* Mod-JP8000 effects: the patch's multi-effect and delay on the VariOS's effects chip, with the SDK's multi-effect and
  * delay. These are not the original's programs: delay times, feedback and echo levels follow measurements of the
- * original; the choruses and flangers are the nearest SDK types. Integer code only. */
+ * original; the super choruses, flangers and phasings are the nearest SDK types, set so that their level and stereo
+ * width at levels 64 and 127 come close to the original's (tools in research: mfx_fit.py). Integer code only. */
 #include "jp.h"
 #include "fx.h"
 
 volatile uint16_t jp_send_chorus, jp_send_delay;        /* send gains, 1.0 = 0x1000 */
-/* Chorus send at a level of 127, per multi-effect type: fitted so that the effect raises the level of a held chord
- * about as much as the original's does */
-static const uint16_t chorus_send[7] = { 0x0B00, 0x0B00, 0x0500, 0x0600, 0x0500, 0x1000, 0x0500 };
+volatile int8_t jp_mfx_wanted = -1;                     /* the multi-effect type in use, -1 none */
+volatile uint8_t jp_fx_try[37];                         /* test hook (Vemu poke): [0] SDK type + 1 replaces the patch's, [1] level, [2] to reverb, [3..34] parameters, [35] dry, [36] in, 1.0 = 255 */
+volatile float jp_dry_gain = 1.0f, jp_mfx_gain = 1.0f;  /* what goes to the outputs and into the multi-effect */
+/* The original's 12 multi-effects as SDK multi-effect types: the parameters of that type, and how the level (0..127)
+ * works: k / 100 of it is the type's own wet level, or (phasings) the share that goes through the effect while the
+ * rest stays dry. The rates are guesses: not measured. */
+enum { HEXA = 19, STFLG = 22, ANPHA = 23 };
+struct mfx_map { uint8_t sdk, n, k, p[15]; };
+static const struct mfx_map mfx_map[12] = {
+    /* super chorus slow, mid, fast, clear: hexa chorus (pre delay, deviation, rate, depth, depth dev, pan dev, level, ...) */
+    { HEXA, 15, 100, { 30, 30, 12, 127, 20, 0, 0, 6, 15, 2, 15, 6, 15, 2, 15 } },
+    { HEXA, 15, 100, { 30, 30, 25, 127, 20, 0, 0, 6, 15, 2, 15, 6, 15, 2, 15 } },
+    { HEXA, 15, 50,  { 30, 30, 50, 127, 20, 0, 0, 6, 15, 2, 15, 6, 15, 2, 15 } },
+    { HEXA, 15, 50,  { 30, 30, 19, 127, 20, 0, 0, 6, 15, 2, 15, 6, 15, 2, 15 } },
+    /* flanger slow, deep, fast: stereo flanger (pre delay, rate, depth, feedback, phase, step rate, level, ...) */
+    { STFLG, 11, 50,  { 10, 40, 127, 60, 45, 112, 0, 6, 15, 2, 15 } },
+    { STFLG, 11, 100, { 10, 40, 127, 94, 45, 112, 0, 6, 15, 2, 15 } },
+    { STFLG, 11, 50,  { 10, 110, 127, 60, 45, 112, 0, 6, 15, 2, 15 } },
+    /* phasings: analog phaser (shift mode, center, resonance, LFO 1 rate, depth, phase, LFO 2 rate, depth, phase) */
+    { ANPHA, 9, 50,  { 1, 40, 110, 20, 127, 0, 10, 20, 1 } },
+    { ANPHA, 9, 100, { 1, 40, 110, 100, 127, 0, 10, 20, 1 } },
+    { ANPHA, 9, 50,  { 1, 40, 110, 60, 127, 0, 10, 20, 1 } },
+    { ANPHA, 9, 50,  { 1, 40, 110, 5, 127, 0, 10, 20, 1 } },
+    { ANPHA, 9, 50,  { 1, 40, 110, 5, 127, 0, 10, 20, 1 } },
+};
 
 /* The original's DELAY TIME in ms, mono long: straight lines between these points (measured) */
 static int delay_ms(int v)
@@ -34,13 +57,36 @@ void jp_fx_poll(void)
     const int fb = jp_patch[J_DLYFB] & 127, level = jp_patch[J_DLYLEV] & 127;
 
     f.mfx_type = -1;
-    /* super choruses -> chorus 1-4, flangers -> the flanger; phasers and distortion are not there */
-    int chorus = mfx < 4 ? mfx + 1 : mfx < 7 ? 6 : 0;
-    if (!mfx_level) chorus = 0;
-    f.chorus_type = (int8_t)chorus;
+    f.mfx_level = 127;
+    f.mfx_to_chorus = f.mfx_to_reverb = 0;
+    float dry = 1.0f, wet = 1.0f;
+    if (mfx_level && mfx < 12) {
+        const struct mfx_map *m = &mfx_map[mfx];
+        const int lv = mfx_level * m->k / 100;
+        f.mfx_type = (int8_t)(m->sdk - 0);
+        for (int i = 0; i < VA_MFX_SLOTS; i++) f.mfx_param[i] = i < m->n ? m->p[i] : 0;
+        if (m->sdk == ANPHA) {
+            wet = (float)lv / 127.0f;           /* the share through the phaser; the rest stays dry */
+            dry = 1.0f - wet;
+        } else {
+            f.mfx_param[6] = (uint8_t)lv;                 /* hexa chorus and stereo flanger: level at 6 */
+            dry = 0.0f;                         /* the effect has its own dry */
+        }
+    }
+    if (jp_fx_try[0]) {
+        f.mfx_type = (int8_t)(jp_fx_try[0] - 1);
+        f.mfx_level = jp_fx_try[1];
+        f.mfx_to_reverb = jp_fx_try[2];
+        for (int i = 0; i < VA_MFX_SLOTS; i++) f.mfx_param[i] = jp_fx_try[3 + i];
+        dry = jp_fx_try[35] / 255.0f;
+        wet = jp_fx_try[36] / 255.0f;
+    }
+    jp_dry_gain = dry;
+    jp_mfx_gain = wet;
+    jp_mfx_wanted = f.mfx_type;
+    f.chorus_type = 0;
     f.chorus_level = 127;
-    for (int i = 0; i < VA_CHORUS_SLOTS; i++) f.chorus_param[i] = va_chorus_def[chorus][i];
-    f.chorus_to_reverb = level ? 127 : 0;
+    f.chorus_to_reverb = 0;
 
     /* The reverb unit's delay stays loaded, also with a delay level of 0 (no send then): switching it on while a note
      * plays made full-scale bursts in Vemu */
@@ -63,6 +109,6 @@ void jp_fx_poll(void)
     f.reverb_param[11] = f.reverb_param[13] = 15;           /* flat */
     va_fx_request(&f);
     /* both levels follow a square law, as the original's delay does */
-    jp_send_chorus = (uint16_t)(chorus ? mfx_level * mfx_level * chorus_send[mfx] / (127 * 127) : 0);
+    jp_send_chorus = 0;
     jp_send_delay = (uint16_t)(level ? level * level * JP_DELAY_SEND / (127 * 127) : 0);
 }
