@@ -15,7 +15,7 @@ Card file `Mod-Moog.APP`. User patches in `B:\BNK\Mod-Moog.bnk`.
 | Waves, osc 3 | Tri, InSaw (inverted saw, instead of Shark), Saw, Squar, Wide, Narrw |
 | Page 8 | EXTRA (instead of SHAPE): Feedback, Pulse width, Voice boards |
 | Matrix `PW1`–`PW3` | pulse width of one oscillator (instead of `Shp1`–`Shp3`) |
-| Pages | 32 (no ANALOG page: Voice boards is on EXTRA) |
+| Pages | as MOD-CZ, with EXTRA instead of SHAPE; ANALOG (Voice boards, Spread) is there too |
 
 - **Feedback** (CC 103): the voice's output goes back into its own mixer, as with a Minimoog's output patched to its
   external input. AC coupled; 0 = off.

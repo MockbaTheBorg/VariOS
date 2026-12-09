@@ -9,6 +9,7 @@
   "sections": [
     { "tab": 0, "column": 0, "title": "CONTROLLERS", "pages": ["MASTER", "LFO"] },
     { "tab": 0, "column": 0, "title": "VOICE", "pages": ["VOICE"] },
+    { "tab": 0, "column": 3, "title": "ANALOG", "pages": ["ANALOG"] },
     { "tab": 0, "column": 0, "title": "MODULATION", "pages": ["MOD"] },
     { "tab": 0, "column": 1, "title": "OSCILLATORS", "pages": ["OSC 1", "OSC 2", "OSC 3"] },
     { "tab": 0, "column": 2, "title": "MIXER", "pages": ["MIXER"] },

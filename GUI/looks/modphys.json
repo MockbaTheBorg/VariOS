@@ -51,11 +51,7 @@
     "27": ["Bar", "Marimba", "Vibes", "Bell", "Glass", "Drum", "Plate"],
     "29": ["Off", "Guitar", "Violin", "Wood", "Metal"],
     "114": ["Poly", "Mono"],
-    "43": ["Principal", "Flute", "Stopped", "String", "Reed"],
-    "12": ["Keep", "Off", "Room 1", "Room 2", "Room 3", "Hall 1", "Hall 2", "Hall 3", "Garage", "Plate",
-           "Non-linear", "Delay"],
-    "92": ["Keep", "Off", "Chorus 1", "Chorus 2", "Chorus 3", "Chorus 4", "Feedback chorus", "Flanger", "Delay",
-           "Feedback delay"]
+    "43": ["Principal", "Flute", "Stopped", "String", "Reed"]
   },
   "live_labels": [
     {
