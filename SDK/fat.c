@@ -137,11 +137,19 @@ static void chain_free(uint32_t c)
 }
 
 /* ---- directories ---- */
-/* The name looked for, as written (for matching long names), and the long name being collected from the entries before a short one. */
-static char want[64];
+/* The name looked for, as written (for matching long names and for writing one), and the long name being collected
+ * from the entries before a short one: its checksum, the sequence number expected next and where its entries are. */
+#define LFN_MAX   64                        /* characters of a long name, read or written */
+#define LFN_PARTS 5                         /* entries of 13 characters that hold LFN_MAX */
+static char want[LFN_MAX + 1];
 static int want_len;
-static char lfn[64];
-static int lfn_len, lfn_ok;
+static char lfn[LFN_PARTS * 13];
+static int lfn_len, lfn_ok, lfn_next;
+static uint8_t lfn_sum;
+struct loc { uint32_t lba; uint16_t off; };                 /* where a 32-byte entry is */
+static struct loc lfn_at[LFN_PARTS], found_lfn[LFN_PARTS];   /* the long name's entries: being collected; of the entry found */
+static int lfn_n, found_lfn_n;
+static uint8_t no_long;                     /* 1: dir_find compares short names only */
 
 static char upper(char c) { return c >= 'a' && c <= 'z' ? (char)(c - 32) : c; }
 static void lfn_add(const uint8_t *e)
@@ -151,10 +159,13 @@ static void lfn_add(const uint8_t *e)
     if (e[0] & 0x40) {                                  /* the last part comes first */
         lfn_len = 0;
         lfn_ok = 1;
-        for (int i = 0; i < 64; i++)
+        lfn_sum = e[13];
+        for (int i = 0; i < LFN_PARTS * 13; i++)
             lfn[i] = 0;
-    }
-    if (!lfn_ok || seq < 1 || seq * 13 > 64) {
+    } else if (seq != lfn_next || e[13] != lfn_sum)
+        lfn_ok = 0;
+    lfn_next = seq - 1;
+    if (!lfn_ok || seq < 1 || seq > LFN_PARTS) {
         lfn_ok = 0;
         return;
     }
@@ -169,6 +180,20 @@ static void lfn_add(const uint8_t *e)
     if (e[0] & 0x40)
         lfn_len = (seq - 1) * 13 + n;
 }
+/* the checksum of a short name, which each of its long name's entries holds */
+static uint8_t short_sum(const uint8_t *n)
+{
+    uint8_t s = 0;
+    for (int i = 0; i < 11; i++)
+        s = (uint8_t)(((s & 1) << 7) + (s >> 1) + n[i]);
+    return s;
+}
+/* the long name collected belongs to short entry e: complete, in order and with e's checksum (else it is left over
+ * from a name deleted without its long entries) */
+static int lfn_valid(const uint8_t *e)
+{
+    return lfn_ok && lfn_next == 0 && lfn_len <= LFN_MAX && lfn_sum == short_sum(e);
+}
 static int lfn_matches(void)
 {
     if (!lfn_ok || lfn_len != want_len)
@@ -179,13 +204,11 @@ static int lfn_matches(void)
     return 1;
 }
 
-struct loc { uint32_t lba; uint16_t off; };                 /* where a 32-byte entry is */
-
-/* Walks a directory (cluster 0 = the FAT16 root). With name == 0 it looks for a free entry. Found: 1, loc and entry set. */
-static int dir_find(uint32_t dir, const uint8_t *name, struct loc *at, uint8_t *entry, int *full)
+/* Looks for name (8.3, or the long name resolve() was given) in a directory (cluster 0 = the FAT16 root). Found: 1, loc and
+ * entry set, and found_lfn the long name's entries. */
+static int dir_find(uint32_t dir, const uint8_t *name, struct loc *at, uint8_t *entry)
 {
-    if (full)
-        *full = 0;
+    lfn_ok = 0;
     uint32_t c = dir;
     uint32_t left = dir || fat32 ? 0 : root_entries / 16;       /* FAT16 root: fixed sector count */
     uint32_t lba = dir ? cluster_lba(c) : fat32 ? cluster_lba(root_cluster) : root_lba;
@@ -197,10 +220,6 @@ static int dir_find(uint32_t dir, const uint8_t *name, struct loc *at, uint8_t *
             return -1;
         for (int o = 0; o < 512; o += 32) {
             const uint8_t *e = sec + o;
-            if (!name) {
-                if (e[0] == 0 || e[0] == 0xE5) { at->lba = lba; at->off = (uint16_t)o; return 1; }
-                continue;
-            }
             if (e[0] == 0)
                 return 0;
             if (e[0] == 0xE5) {
@@ -208,21 +227,31 @@ static int dir_find(uint32_t dir, const uint8_t *name, struct loc *at, uint8_t *
                 continue;
             }
             if (e[11] == 0x0F) {
+                if (e[0] & 0x40)
+                    lfn_n = 0;
+                if (lfn_n < LFN_PARTS)
+                    lfn_at[lfn_n++] = (struct loc){ lba, (uint16_t)o };
                 lfn_add(e);
                 continue;
             }
+            if (!lfn_valid(e))
+                lfn_ok = 0;
             int same = 1;
             for (int i = 0; i < 11; i++)
                 if (e[i] != name[i]) { same = 0; break; }
-            if (!same && lfn_matches())
+            if (!same && !no_long && lfn_matches())
                 same = 1;
-            lfn_ok = 0;
             if (same) {
+                found_lfn_n = lfn_ok ? lfn_n : 0;
+                for (int i = 0; i < found_lfn_n; i++)
+                    found_lfn[i] = lfn_at[i];
+                lfn_ok = 0;
                 at->lba = lba; at->off = (uint16_t)o;
                 for (int i = 0; i < 32; i++)
                     entry[i] = e[i];
                 return 1;
             }
+            lfn_ok = 0;
         }
         lba++;
         if (!dir && !fat32) {
@@ -239,35 +268,78 @@ static int dir_find(uint32_t dir, const uint8_t *name, struct loc *at, uint8_t *
             in_cluster = 0;
         }
     }
-    if (full)
-        *full = 1;
     return 0;
 }
 
-/* a free entry; a full subdirectory gets one more cluster */
-static int dir_slot(uint32_t dir, struct loc *at)
+/* The entries of a directory one by one (cluster 0 = the FAT16 root). At the end, c is the directory's last cluster. */
+struct walk { uint32_t dir, c, lba, n; int o; };
+static void walk_start(struct walk *w, uint32_t dir)
 {
-    int full;
-    const int r = dir_find(dir, 0, at, 0, &full);
-    if (r)
-        return r;
-    if (!dir && !fat32)
-        return -1;
-    uint32_t last = dir ? dir : root_cluster, next;
-    while (!is_end(next = fat_get(last)) && next >= 2)
-        last = next;
-    const uint32_t c = cluster_alloc();
-    if (!c || fat_set(last, c) || fat_sync())
-        return -1;
-    for (int i = 0; i < 512; i++)
-        sec[i] = 0;
-    for (uint32_t s = 0; s < spc; s++) {
-        if (sec_take(cluster_lba(c) + s) || store())
-            return -1;
+    w->dir = dir;
+    w->c = dir ? dir : fat32 ? root_cluster : 0;
+    w->lba = dir ? cluster_lba(dir) : fat32 ? cluster_lba(root_cluster) : root_lba;
+    w->n = 0;
+    w->o = 0;
+}
+static int walk_next(struct walk *w, struct loc *at)        /* 1 = at is the next entry, 0 = the directory ends */
+{
+    if (w->o >= 512) {
+        w->o = 0;
+        w->lba++;
+        if (!w->dir && !fat32) {
+            if (++w->n >= root_entries / 16)
+                return 0;
+        } else if (++w->n >= spc) {
+            const uint32_t next = fat_get(w->c);
+            if (is_end(next) || next < 2)
+                return 0;
+            w->c = next;
+            w->lba = cluster_lba(next);
+            w->n = 0;
+        }
     }
-    at->lba = cluster_lba(c);
-    at->off = 0;
+    at->lba = w->lba;
+    at->off = (uint16_t)w->o;
+    w->o += 32;
     return 1;
+}
+
+/* k free entries in a row (a long name and its short entry); a full subdirectory gets more clusters. 0 = found */
+static int dir_run(uint32_t dir, int k, struct loc *run)
+{
+    struct walk w;
+    struct loc at;
+    int got = 0;
+    walk_start(&w, dir);
+    while (walk_next(&w, &at)) {
+        if (load(at.lba))
+            return -1;
+        const uint8_t b = sec[at.off];
+        if (b == 0 || b == 0xE5) {
+            run[got++] = at;
+            if (got == k)
+                return 0;
+        } else
+            got = 0;
+    }
+    if (!dir && !fat32)
+        return -1;                                  /* the FAT16 root has a fixed size */
+    while (got < k) {
+        const uint32_t c = cluster_alloc();
+        if (!c || fat_set(w.c, c) || fat_sync())
+            return -1;
+        for (int i = 0; i < 512; i++)
+            sec[i] = 0;
+        for (uint32_t s = 0; s < spc; s++) {
+            if (sec_take(cluster_lba(c) + s) || store())
+                return -1;
+        }
+        for (uint32_t s = 0; s < spc && got < k; s++)
+            for (int o = 0; o < 512 && got < k; o += 32)
+                run[got++] = (struct loc){ cluster_lba(c) + s, (uint16_t)o };
+        w.c = c;
+    }
+    return 0;
 }
 
 /* "NAME.EXT" component -> 11 bytes. 0 if it does not fit 8.3 */
@@ -313,7 +385,9 @@ static int resolve(const char *path, uint8_t *name)
             n++;
         if (!n)
             return -1;
-        want_len = n < 63 ? n : 63;
+        if (n > LFN_MAX)
+            return -1;
+        want_len = n;
         for (int i = 0; i < want_len; i++)
             want[i] = path[i];
         if (!short_name(path, n, name))
@@ -326,7 +400,7 @@ static int resolve(const char *path, uint8_t *name)
             return (int)dir;
         struct loc at;
         uint8_t e[32];
-        if (dir_find(dir, name, &at, e, 0) != 1 || !(e[11] & 0x10))
+        if (dir_find(dir, name, &at, e) != 1 || !(e[11] & 0x10))
             return -1;
         dir = le16(e + 26) | (fat32 ? le16(e + 20) << 16 : 0);
         if (dir == 0 && fat32)
@@ -363,7 +437,7 @@ int fat_open(const char *path)
     uint8_t name[11], e[32];
     struct loc at;
     const int dir = resolve(path, name);
-    if (dir < 0 || dir_find((uint32_t)dir, name, &at, e, 0) != 1 || (e[11] & 0x10))
+    if (dir < 0 || dir_find((uint32_t)dir, name, &at, e) != 1 || (e[11] & 0x10))
         return -1;
     const int fd = new_fd();
     if (fd < 0)
@@ -475,17 +549,148 @@ static uint8_t name_case(void)
     return flags;
 }
 
+/* 1: the name resolve() was given has a part in mixed case, which only a long name keeps */
+static int mixed_case(void)
+{
+    int dot = want_len, lower = 0, upper = 0, mixed = 0;
+    for (int i = 0; i < want_len; i++)
+        if (want[i] == '.')
+            dot = i;
+    for (int i = 0; i <= want_len; i++) {
+        if (i == dot || i == want_len) {
+            mixed |= lower && upper;
+            lower = upper = 0;
+            continue;
+        }
+        lower |= want[i] >= 'a' && want[i] <= 'z';
+        upper |= want[i] >= 'A' && want[i] <= 'Z';
+    }
+    return mixed;
+}
+
+/* a name a long entry may hold: no control or reserved characters, not ending in a space or a dot */
+static int long_ok(void)
+{
+    if (!want_len || want[want_len - 1] == ' ' || want[want_len - 1] == '.')
+        return 0;
+    for (int i = 0; i < want_len; i++) {
+        const uint8_t c = (uint8_t)want[i];
+        if (c < 32 || c == '"' || c == '*' || c == '/' || c == ':' || c == '<' || c == '>' || c == '?' || c == '\\' ||
+            c == '|' || c == 127)
+            return 0;
+    }
+    return 1;
+}
+
+/* The short name of a new long name, as Windows makes one: the 8.3 name itself when the long name is one in mixed
+ * case, else up to 6 characters of the name, "~N" and 3 of the extension, N the first number no short name of the
+ * folder has. 0 = made */
+static int short_alias(uint32_t dir, const uint8_t *name, uint8_t *out)
+{
+    if (name[0]) {
+        for (int i = 0; i < 11; i++)
+            out[i] = name[i];
+        return 0;
+    }
+    int dot = -1;
+    for (int i = 1; i < want_len; i++)
+        if (want[i] == '.')
+            dot = i;
+    char base[8], ext[3];
+    int nb = 0, ne = 0;
+    for (int i = 0; i < (dot >= 0 ? dot : want_len) && nb < 8; i++) {
+        char c = want[i];
+        if (c == ' ' || c == '.')
+            continue;
+        if ((uint8_t)c >= 128 || c == '+' || c == ',' || c == ';' || c == '=' || c == '[' || c == ']')
+            c = '_';
+        base[nb++] = upper(c);
+    }
+    for (int i = dot + 1; dot >= 0 && i < want_len && ne < 3; i++) {
+        char c = want[i];
+        if (c == ' ')
+            continue;
+        if ((uint8_t)c >= 128 || c == '+' || c == ',' || c == ';' || c == '=' || c == '[' || c == ']')
+            c = '_';
+        ext[ne++] = upper(c);
+    }
+    if (!nb)
+        base[nb++] = '_';
+    for (uint32_t n = 1; n < 1000000; n++) {
+        char num[8];
+        int nd = 0;
+        for (uint32_t v = n; v; v /= 10)
+            num[nd++] = (char)('0' + v % 10);
+        const int keep = nb < 7 - nd ? nb : 7 - nd;
+        for (int i = 0; i < 11; i++)
+            out[i] = ' ';
+        int pos = 0;
+        for (int i = 0; i < keep; i++)
+            out[pos++] = (uint8_t)base[i];
+        out[pos++] = '~';
+        while (nd)
+            out[pos++] = (uint8_t)num[--nd];
+        for (int i = 0; i < ne; i++)
+            out[8 + i] = (uint8_t)ext[i];
+        struct loc at;
+        uint8_t e[32];
+        no_long = 1;
+        const int r = dir_find(dir, out, &at, e);
+        no_long = 0;
+        if (r < 0)
+            return -1;
+        if (!r)
+            return 0;
+    }
+    return -1;
+}
+
+/* A new entry for the name resolve() was given (name: its 8.3 form, zeros when it has none), with a long name in the
+ * entries before it when the name needs one: no 8.3 form, or a part in mixed case. at = the short entry */
 static int entry_new(uint32_t dir, const uint8_t *name, uint8_t attr, uint32_t first, struct loc *at)
 {
-    if (dir_slot(dir, at) != 1 || load(at->lba))
+    const int lng = !name[0] || mixed_case();
+    uint8_t sn[11];
+    if (lng) {
+        if (!long_ok() || short_alias(dir, name, sn))
+            return -1;
+    } else
+        for (int i = 0; i < 11; i++)
+            sn[i] = name[i];
+    const int nl = lng ? (want_len + 12) / 13 : 0;
+    struct loc run[LFN_PARTS + 1];
+    if (dir_run(dir, nl + 1, run))
+        return -1;
+    static const uint8_t pos[13] = { 1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30 };
+    const uint8_t sum = short_sum(sn);
+    for (int i = 0; i < nl; i++) {                  /* the last part first */
+        const int seq = nl - i;
+        if (load(run[i].lba))
+            return -1;
+        uint8_t *l = sec + run[i].off;
+        for (int j = 0; j < 32; j++)
+            l[j] = 0;
+        l[0] = (uint8_t)(seq | (i ? 0 : 0x40));
+        l[11] = 0x0F;
+        l[13] = sum;
+        for (int j = 0; j < 13; j++) {
+            const int c = (seq - 1) * 13 + j;
+            const uint32_t u = c < want_len ? (uint8_t)want[c] : c == want_len ? 0 : 0xFFFF;
+            put16(l + pos[j], u);
+        }
+        if (store())
+            return -1;
+    }
+    *at = run[nl];
+    if (load(at->lba))
         return -1;
     uint8_t *e = sec + at->off;
     for (int i = 0; i < 32; i++)
         e[i] = 0;
     for (int i = 0; i < 11; i++)
-        e[i] = name[i];
+        e[i] = sn[i];
     e[11] = attr;
-    e[12] = name_case();
+    e[12] = lng ? 0 : name_case();
     put16(e + 26, first);
     if (fat32)
         put16(e + 20, first >> 16);
@@ -495,18 +700,37 @@ static int entry_new(uint32_t dir, const uint8_t *name, uint8_t attr, uint32_t f
     return store();
 }
 
+/* the entry dir_find() found, and its long name's entries, marked free */
+static int entry_free(const struct loc *at)
+{
+    const int n = found_lfn_n;
+    struct loc l[LFN_PARTS];
+    for (int i = 0; i < n; i++)
+        l[i] = found_lfn[i];
+    if (load(at->lba))
+        return -1;
+    sec[at->off] = 0xE5;
+    if (store())
+        return -1;
+    for (int i = 0; i < n; i++) {
+        if (load(l[i].lba))
+            return -1;
+        sec[l[i].off] = 0xE5;
+        if (store())
+            return -1;
+    }
+    return 0;
+}
+
 int fat_delete(const char *path)
 {
     uint8_t name[11], e[32];
     struct loc at;
     const int dir = resolve(path, name);
-    if (dir < 0 || dir_find((uint32_t)dir, name, &at, e, 0) != 1 || (e[11] & 0x10))     /* a folder: fat_rmdir */
+    if (dir < 0 || dir_find((uint32_t)dir, name, &at, e) != 1 || (e[11] & 0x10))     /* a folder: fat_rmdir */
         return -1;
     const uint32_t first = le16(e + 26) | (fat32 ? le16(e + 20) << 16 : 0);
-    if (load(at.lba))
-        return -1;
-    sec[at.off] = 0xE5;
-    if (store())
+    if (entry_free(&at))
         return -1;
     if (first >= 2)
         chain_free(first);
@@ -520,9 +744,7 @@ int fat_create(const char *path)
     const int dir = resolve(path, name);
     if (dir < 0)
         return -1;
-    const int found = dir_find((uint32_t)dir, name, &at, e, 0);
-    if (!found && !name[0])
-        return -1;                              /* a new file needs a short name */
+    const int found = dir_find((uint32_t)dir, name, &at, e);
     if (found < 0 || (found && (e[11] & 0x10)))
         return -1;
     if (found) {
@@ -633,11 +855,15 @@ int fat_mkdir(const char *path)
     const int dir = resolve(path, name);
     if (dir < 0)
         return -1;
-    const int found = dir_find((uint32_t)dir, name, &at, e, 0);
-    if (found < 0 || (!found && !name[0]))
+    const int found = dir_find((uint32_t)dir, name, &at, e);
+    if (found < 0)
         return -1;
     if (found)
         return (e[11] & 0x10) ? 0 : -1;
+    if (!name[0] || mixed_case()) {                 /* a long name: its entries can be made before the cluster is used */
+        if (!long_ok())
+            return -1;
+    }
     const uint32_t c = cluster_alloc();
     if (!c || fat_sync())                           /* the FAT sector out of sec before sec is used for the folder */
         return -1;
@@ -671,7 +897,7 @@ int fat_rmdir(const char *path)
     uint8_t name[11], e[32];
     struct loc at;
     const int dir = resolve(path, name);
-    if (dir < 0 || dir_find((uint32_t)dir, name, &at, e, 0) != 1 || !(e[11] & 0x10))
+    if (dir < 0 || dir_find((uint32_t)dir, name, &at, e) != 1 || !(e[11] & 0x10))
         return -1;
     const uint32_t first = le16(e + 26) | (fat32 ? le16(e + 20) << 16 : 0);
     for (uint32_t c = first; c >= 2 && !is_end(c); c = fat_get(c))      /* anything but ".", ".." and deleted entries */
@@ -688,10 +914,7 @@ int fat_rmdir(const char *path)
             }
         }
 empty:
-    if (load(at.lba))
-        return -1;
-    sec[at.off] = 0xE5;
-    if (store())
+    if (entry_free(&at))
         return -1;
     if (first >= 2)
         chain_free(first);
@@ -705,7 +928,7 @@ int fat_patch(const char *path, const void *data, int len)
     uint8_t name[11], e[32];
     struct loc at;
     const int dir = resolve(path, name);
-    if (dir < 0 || len < 1 || len > 512 || dir_find((uint32_t)dir, name, &at, e, 0) != 1 || (e[11] & 0x10))
+    if (dir < 0 || len < 1 || len > 512 || dir_find((uint32_t)dir, name, &at, e) != 1 || (e[11] & 0x10))
         return -1;
     const uint32_t first = le16(e + 26) | (fat32 ? le16(e + 20) << 16 : 0);
     if (first < 2 || (uint32_t)len > le32(e + 28))
@@ -776,6 +999,8 @@ const uint8_t *fat_readdir(void *h)
         if (e[0] == 0xE5) { lfn_ok = 0; continue; }
         if (e[11] == 0x0F) { lfn_add(e); continue; }
         if (e[11] & 0x08) { lfn_ok = 0; continue; }         /* the volume label */
+        if (!lfn_valid(e))
+            lfn_ok = 0;
         int len = 0;
         char *out = (char *)dirent + 10;
         if (lfn_ok && lfn_len) {
