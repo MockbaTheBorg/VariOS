@@ -31,6 +31,13 @@ static char store_name[JP_NAME];
 static volatile uint8_t store_named;
 
 /* image byte i is one byte of the message (the others are two) */
+char jp_bank_file[JP_MAX_BANKS][32];
+volatile int jp_nbanks, jp_bank_cur = -1;
+uint8_t *jp_bank_img;
+volatile uint8_t jp_bank_used[JP_NUSER];
+static volatile int bank_want = -1;
+static volatile uint8_t bank_loading, banks_scanned;
+
 static int single(int i) { return i < 0x4A || i == 0x71 || i == 0x73 || i >= 0x9C; }
 
 /* write n message bytes from offset at into a patch image */
@@ -75,15 +82,21 @@ static void message(uint8_t m[JP_SX_MESSAGE], uint32_t address, const volatile u
 #define AT_USER     ADDRESS(2, 0, 0, 0)
 #define STRIDE      ADDRESS(0, 0, 2, 0)
 
-static void user_write(uint32_t address, const uint8_t *data, uint32_t n)
+/* a data set to a patch of a bank (JP_NUSER patches of JP_PATCH bytes at base) */
+static void slot_write(uint8_t *base, volatile uint8_t *used, uint32_t address, const uint8_t *data, uint32_t n)
 {
     const uint32_t slot = (address - AT_USER) / STRIDE, at = (address - AT_USER) % STRIDE;
-    if (slot >= JP_NUSER || !jp_user) return;
-    uint8_t *image = jp_user + slot * JP_PATCH;
-    if (!jp_used[slot])
+    if (slot >= JP_NUSER || !base) return;
+    uint8_t *image = base + slot * JP_PATCH;
+    if (!used[slot])
         for (int i = 0; i < JP_PATCH; i++) image[i] = empty[i];
     unpack(image, at, data, n);
-    jp_used[slot] = 1;
+    used[slot] = 1;
+}
+
+static void user_write(uint32_t address, const uint8_t *data, uint32_t n)
+{
+    slot_write(jp_user, jp_used, address, data, n);
     jp_user_rev++;
 }
 
@@ -180,18 +193,21 @@ void jp_user_store(int user, const char *name)
     va_service_wake = 1;
 }
 
-void jp_user_load(const uint8_t *init)
+/* the data sets of a SysEx file to the patches of a bank, message by message, whatever else the file holds */
+static void read_syx(const char *path, uint8_t *base, volatile uint8_t *used, int user)
 {
-    empty = init;
-    jp_user = va_fw_malloc(JP_NUSER * JP_PATCH);
-    if (!jp_user) return;
-    int fd = va_fs_open(USER_PATH);
+    int fd = va_fs_open(path);
     if (fd < 0) return;
-    /* message by message, whatever else the file holds */
     static uint8_t buf[512], m[JP_SX_MESSAGE + 8];
     uint32_t n = 0;
     int r;
-    while ((r = va_fs_read(fd, buf, sizeof buf)) > 0)
+    if (!user) {                                /* a bank file: "Loading... NN%" */
+        const int size = va_fs_seek(fd, 0, VA_SEEK_END);
+        va_fs_seek(fd, 0, VA_SEEK_SET);
+        va_load_begin(size > 0 ? (uint32_t)size : JP_NUSER * (uint32_t)JP_SX_MESSAGE);
+    }
+    while ((r = va_fs_read(fd, buf, sizeof buf)) > 0) {
+        if (!user) va_load_add((uint32_t)r);
         for (int i = 0; i < r; i++) {
             if (buf[i] == 0xF0) n = 0;
             if (n < sizeof m) m[n] = buf[i];
@@ -200,10 +216,101 @@ void jp_user_load(const uint8_t *init)
             uint32_t address, len;
             const uint8_t *data;
             if (buf[i] == 0xF7 && n <= sizeof m && parse(m, n, &cmd, &address, &data, &len) && cmd == 0x12 && address >= AT_USER &&
-                address < AT_USER + JP_NUSER * STRIDE)
-                user_write(address, data, len);
+                address < AT_USER + JP_NUSER * STRIDE) {
+                if (user) user_write(address, data, len);
+                else slot_write(base, used, address, data, len);
+            }
         }
+    }
     va_fs_close(fd);
+}
+
+void jp_user_load(const uint8_t *init)
+{
+    empty = init;
+    jp_user = va_fw_malloc(JP_NUSER * JP_PATCH);
+    if (!jp_user) return;
+    read_syx(USER_PATH, 0, 0, 1);
+}
+
+/* ---------- bank files: the other .syx files of the folder ---------- */
+static int is_syx(const char *name, int len)
+{
+    if (len < 5 || len > 31) return 0;
+    const char *e = name + len - 4;
+    return e[0] == '.' && (e[1] | 32) == 's' && (e[2] | 32) == 'y' && (e[3] | 32) == 'x';
+}
+
+/* the name a (NUL ended) sorts before b (len characters), upper and lower case alike */
+static int name_before(const char *a, const char *b, int len)
+{
+    for (int i = 0; i < len; i++) {
+        if (!a[i]) return 1;
+        if ((a[i] | 32) != (b[i] | 32)) return (a[i] | 32) < (b[i] | 32);
+    }
+    return 0;
+}
+
+static int same_name(const char *a, int len, const char *b)
+{
+    for (int i = 0; i < len; i++)
+        if ((a[i] | 32) != (b[i] | 32)) return 0;
+    return !b[len];
+}
+
+static void scan_banks(void)
+{
+    banks_scanned = 1;
+    void *d = va_fs_opendir(USER_DIR "\\");
+    if (!d) return;
+    const uint8_t *e;
+    int n = 0;
+    while ((e = va_fs_readdir(d)) && n < JP_MAX_BANKS) {
+        const int len = (int)VA_DE_NAMELEN(e);
+        const char *name = VA_DE_NAME(e);
+        if (!is_syx(name, len) || same_name(name, len, "USER.syx")) continue;
+        int k, at = 0;
+        while (at < n && name_before(jp_bank_file[at], name, len)) at++;      /* by name */
+        for (k = n; k > at; k--)
+            for (int j = 0; j < 32; j++) jp_bank_file[k][j] = jp_bank_file[k - 1][j];
+        for (k = 0; k < len; k++) jp_bank_file[at][k] = name[k];
+        jp_bank_file[at][len] = 0;
+        n++;
+    }
+    va_fs_closedir(d);
+    jp_nbanks = n;
+}
+
+void jp_bank_request(int i)
+{
+    if (i < 0 || i >= jp_nbanks) return;
+    bank_want = i;
+    va_service_wake = 1;
+}
+
+int jp_bank_loading(void) { return bank_want >= 0 || bank_loading; }
+
+static void bank_service(void)
+{
+    if (!banks_scanned) scan_banks();
+    if (bank_want < 0) return;
+    const int i = bank_want;
+    bank_want = -1;
+    bank_loading = 1;
+    static uint8_t image[JP_NUSER * JP_PATCH];      /* not from the firmware's heap: the unit's has no room left for it */
+    jp_bank_img = image;
+    for (int k = 0; k < JP_NUSER; k++) jp_bank_used[k] = 0;
+    char path[48 + 8] = USER_DIR "\\";
+    int p = 0;
+    while (path[p]) p++;
+    for (int k = 0; jp_bank_file[i][k]; k++) path[p++] = jp_bank_file[i][k];
+    path[p] = 0;
+    read_syx(path, jp_bank_img, jp_bank_used, 0);
+    jp_bank_cur = i;
+    bank_loading = 0;
+    int first = 0;
+    while (first < JP_NUSER && !jp_bank_used[first]) first++;
+    if (first < JP_NUSER) { jp_panic = 1; jp_select(JP_BANK_BASE + first); }
 }
 
 static int save(void)
@@ -244,6 +351,7 @@ static void send(void)
 
 void jp_user_service(void)
 {
+    bank_service();
     if (!jp_user) {
         if (store_req) { store_req = 0; jp_store_state = VSR_SAVE_ERROR; }
         return;

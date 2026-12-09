@@ -18,6 +18,8 @@
 #define JP_NAME         16
 #define JP_MAX_VOICES   6
 #define JP_MIN_VOICES   1
+#define JP_BANK_BASE    512             /* sound numbers of the patches of the bank file that is loaded */
+#define JP_MAX_BANKS    16
 #define JP_NPERF        65              /* the performances: 64 and the initial one */
 #define JP_PERF         0x180           /* a performance as the firmware holds it: name, 48 bytes, upper and lower patch */
 #define JP_PERF_BYTES   0x30            /* bytes 0x10..0x3F of it, the SysEx addresses of the common block and the part blocks */
@@ -83,6 +85,13 @@ int jp_sound_used(int sound);           /* there is a patch under this number */
 extern uint8_t *jp_user;                /* JP_NUSER patches of JP_PATCH bytes */
 extern volatile uint8_t jp_used[JP_NUSER];
 extern volatile uint32_t jp_user_rev;   /* counts changes of the user bank */
+/* bank files: the other .syx files of B:\SYX\JP8000\ (data sets to the user patch addresses), read-only, one loaded at a time */
+extern char jp_bank_file[JP_MAX_BANKS][32];
+extern volatile int jp_nbanks, jp_bank_cur;     /* files found; the one loaded, -1 none */
+extern uint8_t *jp_bank_img;
+extern volatile uint8_t jp_bank_used[JP_NUSER];
+void jp_bank_request(int i);            /* any context: loads it and plays its first patch */
+int jp_bank_loading(void);
 extern volatile uint8_t jp_store_state; /* VSR_SAVE_* of the last store */
 extern volatile uint32_t jp_stored;     /* counts stores */
 void jp_user_load(const uint8_t *init);         /* init: the patch an empty slot starts from */

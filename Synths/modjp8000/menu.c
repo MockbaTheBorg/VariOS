@@ -214,13 +214,14 @@ static void format(int p, int v, char *out)
 }
 
 /* ---------- sound screen: the preset and the user patches, as bank select and Program Change pick them ---------- */
-enum { L_PRESET, L_PERF, L_USER, NLISTS };      /* Home 000, 001, 002; CC 32 selects them */
-static int l_sound(int l, int i) { return (l == L_USER ? JP_NPATCHES : 0) + i; }
-static int l_end(int l) { return !jp_ready ? 0 : l == L_USER ? JP_NUSER : l == L_PERF ? JP_NPERF : JP_NPATCHES; }
+enum { L_PRESET, L_PERF, L_USER, L_BANK, NLISTS };      /* Home 000, 001, 002, 003 (the bank file loaded); CC 32 selects them */
+static int l_sound(int l, int i) { return (l == L_USER ? JP_NPATCHES : l == L_BANK ? JP_BANK_BASE : 0) + i; }
+static int l_end(int l) { return !jp_ready ? 0 : l == L_USER || l == L_BANK ? JP_NUSER : l == L_PERF ? JP_NPERF : JP_NPATCHES; }
 static int l_ok(int l, int i) { return l == L_PERF ? i < JP_NPERF && jp_ready : jp_sound_used(l_sound(l, i)); }
 static int l_current(int *l)
 {
     if (jp_perf_no >= 0) { *l = L_PERF; return jp_perf_no; }
+    if (jp_sound >= JP_BANK_BASE) { *l = L_BANK; return jp_sound - JP_BANK_BASE; }
     *l = jp_sound >= JP_NPATCHES ? L_USER : L_PRESET;
     return jp_sound >= JP_NPATCHES ? jp_sound - JP_NPATCHES : jp_sound;
 }
@@ -234,7 +235,14 @@ static void l_name(int l, int i, char *out) { if (l == L_PERF) jp_perf_name(i, o
 static int l_number(int l, int i, int *bank) { *bank = l; return i; }
 static const struct va_lists lists = { NLISTS, l_end, l_ok, l_current, l_play, l_name, l_number };
 
-static int busy(void) { return jp_busy(); }
+static int busy(void) { return jp_busy() || jp_bank_loading(); }
+
+/* the bank files of B:\SYX\JP8000\ for Home's right field */
+static int s_count(void) { return jp_nbanks; }
+static const char *s_name(int i) { return jp_bank_file[i]; }
+static int s_current(void) { return jp_bank_cur; }
+static void s_select(int i) { jp_bank_request(i); wake(); }
+static const struct va_sources sources = { s_count, s_name, s_current, s_select };
 static const char *error(void) { return jp_state == JP_ERROR ? jp_error : 0; }
 
 /* ---------- menu ---------- */
@@ -312,7 +320,7 @@ static const struct va_ui_def ui = {
     .busy = busy, .error = error,
     .about_name = "MOD-JP8000 " INSTRUMENT_VERSION, .about_what = "Roland JP-8000", .load = load_read,
     .front = front, .nfront = N(front), .tune = tune, .knobs = home_knobs, .panic = panic, .lists = &lists,
-    .patch = patch_items, .npatch = N(patch_items),
+    .patch = patch_items, .npatch = N(patch_items), .sources = &sources,
     .midi = midi_items, .nmidi = N(midi_items), .system = system_items, .nsystem = N(system_items),
 };
 
@@ -358,6 +366,27 @@ static int r_index(int sound)
     for (int i = 0; i < sound - JP_NPATCHES; i++) k += jp_used[i];
     return k;
 }
+/* the entries of the PC program's list: 0 the factory sounds and user patches, then the bank files (as Mod-M1's banks) */
+static volatile int r_view;
+static int r_bank_view(void) { return r_view > 0 && jp_bank_cur == r_view - 1; }      /* the bank of the view is the one loaded */
+static int r_bank_count(void)
+{
+    int n = 0;
+    for (int i = 0; i < JP_NUSER; i++) n += jp_bank_used[i];
+    return n;
+}
+static int r_bank_slot(int k)
+{
+    for (int i = 0; i < JP_NUSER; i++)
+        if (jp_bank_used[i] && !k--) return i;
+    return -1;
+}
+static int r_bank_index(int sound)
+{
+    int k = 0;
+    for (int i = 0; i < sound - JP_BANK_BASE; i++) k += jp_bank_used[i];
+    return k;
+}
 static void r_write(int slot, const char *name)
 {
     char n[JP_NAME];
@@ -378,25 +407,38 @@ static void r_status(struct va_remote_status *s)
 }
 static void r_browse(struct va_remote_browse *b)
 {
-    b->rev = jp_ready + jp_user_rev;
-    b->nentries = 1;
-    b->npresets = r_count();
-    b->preset = r_index(jp_sound);
-    b->state = jp_state;                        /* JP_* = VSR_LOAD_* */
-    b->percent = jp_state == JP_LOADING ? 50 : 100;
-    b->used_kb = b->total_kb = 25;
-    b->dir = "B:\\ROM\\JP8000\\";
-    b->file = "Presets";
+    static int was_bank;                        /* the view follows the unit only when its sound moves between a bank and the rest */
+    const int is_bank = jp_sound >= JP_BANK_BASE && jp_bank_cur >= 0;
+    if (is_bank) r_view = jp_bank_cur + 1;       /* a patch picked on the unit: its bank */
+    else if (was_bank && jp_sound != -1) r_view = 0;
+    was_bank = is_bank;
+    b->rev = jp_ready + jp_user_rev + (uint32_t)(jp_bank_cur + 2) * 257u + (uint32_t)r_view * 16411u;
+    b->nentries = 1 + jp_nbanks;
+    const int bank = r_bank_view();
+    b->npresets = bank ? r_bank_count() : r_view > 0 ? 0 : r_count();
+    b->preset = bank ? (jp_sound >= JP_BANK_BASE ? r_bank_index(jp_sound) : -1) : r_view > 0 ? -1 : jp_sound >= JP_BANK_BASE ? -1 : r_index(jp_sound);
+    b->state = jp_bank_loading() ? JP_LOADING : jp_state;       /* JP_* = VSR_LOAD_* */
+    b->percent = jp_state == JP_LOADING || jp_bank_loading() ? 50 : 100;
+    b->used_kb = b->total_kb = bank ? 20 : 25;
+    b->dir = r_view > 0 ? "B:\\SYX\\JP8000\\" : "B:\\ROM\\JP8000\\";
+    b->file = r_view > 0 && r_view <= jp_nbanks ? jp_bank_file[r_view - 1] : "Presets";
     b->error = jp_state == JP_ERROR ? jp_error : "";
 }
 static const char *r_entry(int i, int *is_dir)
 {
-    if (i) return 0;
+    if (i < 0 || i > jp_nbanks) return 0;
     *is_dir = 0;
-    return "Presets";
+    return i ? jp_bank_file[i - 1] : "Presets";
 }
 static void r_preset(int i, char *name, int *bank, int *program)
 {
+    if (r_view > 0) {                           /* a bank file's patches: CC 32 = 3 */
+        const int k = r_bank_slot(i);
+        jp_sound_name(JP_BANK_BASE + (k < 0 ? 0 : k), name);
+        *bank = 3;
+        *program = k < 0 ? 0 : k;
+        return;
+    }
     const int s = r_sound(i);
     if (s >= JP_NPATCHES + JP_NUSER) {
         jp_perf_name(s - JP_NPATCHES - JP_NUSER, name);
@@ -408,9 +450,19 @@ static void r_preset(int i, char *name, int *bank, int *program)
     *bank = s >= JP_NPATCHES ? 2 : 0;
     *program = s & 127;
 }
-static void r_open(int entry) { (void)entry; }
+static void r_open(int entry)
+{
+    if (entry < 0 || entry > jp_nbanks) return;
+    r_view = entry;
+    if (entry && jp_bank_cur != entry - 1) { jp_bank_request(entry - 1); wake(); }      /* loads it and plays its first patch */
+}
 static void r_select(int preset)
 {
+    if (r_view > 0) {
+        const int k = r_bank_slot(preset);
+        if (k >= 0 && r_bank_view()) { jp_panic = 1; jp_select(JP_BANK_BASE + k); wake(); }
+        return;
+    }
     const int s = r_sound(preset);
     jp_panic = 1;
     if (s >= JP_NPATCHES + JP_NUSER) jp_select_perf(s - JP_NPATCHES - JP_NUSER); else jp_select(s);
@@ -478,7 +530,7 @@ static void boot(void)
         s = va_settings_get16(VA_SET_SLOT, 0, 0);
         jp_jump = va_settings_get8(VA_SET_KNOB, 0) != 0;
     }
-    if (s >= 0x100) jp_select_perf(s - 0x100); else jp_select(s);          /* remembered until the data is in */
+    if (s >= 0x200) jp_select(0); else if (s >= 0x100) jp_select_perf(s - 0x100); else jp_select(s);          /* remembered until the data is in */
     jp_service();
     jp_edited = 0;
 }
@@ -498,7 +550,10 @@ void va_service(void)
         if (!save_req) save_state = failed ? VSR_SAVE_ERROR : VSR_SAVE_OK;
         jp_edited = 0;
     }
-    if (booted) jp_service();           /* user patches: stores, file, data requests */
+    if (booted) {
+        if (jp_bank_loading()) { va_load_reset(); va_ui_show_now(); }       /* "Loading..." shows before the load holds the loop */
+        jp_service();                   /* user patches: stores, file, data requests */
+    }
     poll();
     jp_fx_poll();
     if (now - last_tick >= TICK_MS) { last_tick = now; va_ui_tick(); }

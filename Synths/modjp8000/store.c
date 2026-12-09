@@ -66,18 +66,20 @@ static void load(void)
 
 static const uint8_t *stored(int sound)
 {
+    if (sound >= JP_BANK_BASE) return jp_bank_img + (uint32_t)(sound - JP_BANK_BASE) * JP_PATCH;
     return sound < JP_NPATCHES ? presets + (uint32_t)sound * JP_PATCH : jp_user + (uint32_t)(sound - JP_NPATCHES) * JP_PATCH;
 }
 
 int jp_sound_used(int sound)
 {
+    if (sound >= JP_BANK_BASE) return sound < JP_BANK_BASE + JP_NUSER && jp_bank_img && jp_bank_used[sound - JP_BANK_BASE];
     if (sound < 0 || sound >= JP_NPATCHES + JP_NUSER || !presets) return 0;
     return sound < JP_NPATCHES || (jp_user && jp_used[sound - JP_NPATCHES]);
 }
 
 void jp_select(int sound)
 {
-    if (sound < 0 || sound >= JP_NPATCHES + JP_NUSER) return;
+    if (sound < 0 || (sound >= JP_NPATCHES + JP_NUSER && sound < JP_BANK_BASE) || sound >= JP_BANK_BASE + JP_NUSER) return;
     if (!presets) { want = sound; return; }
     if (!jp_sound_used(sound)) return;
     const uint8_t *from = stored(sound);

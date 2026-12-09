@@ -55,6 +55,13 @@ or the lower's when the upper has none. The delay takes the settings of the part
 upper's, and each part sends by its own delay level: GR-300 Solo's fading echoes come from its lower part. Performances whose
 parts have different effects still sound different in them.
 
+Bank files: every other `.syx` file in `B:\SYX\JP8000\` is a bank of up to 128 patches (data sets to the user patch addresses, as
+USER.syx has them), read only. Home's right field picks the file, list 003 holds its patches, CC 32 at 3 plus Program Change picks
+one (the first CC 32 = 3 Program Change loads the first file if none is loaded). A librarian patch file converts with
+`python3 Tools/rom/modjp8000/jp8000pat.py FILE.pat` (to `RomCard/SYX/JP8000/`; the librarian's records lack the byte 0x9F of
+firmware 1.05, which is added as 0). The PC program lists them as Mod-M1 does its banks: the entries are "Presets" (factory sounds,
+performances, user patches) and the bank files; opening one loads it and lists its patches. The bank chosen is not remembered after a restart.
+
 The user patches are in `B:\SYX\JP8000\USER.syx`, in the JP-8000's own dump format. A dump of your unit's user
 patches can be copied there. **When the synth writes the file, only user patches are kept**: keep a copy of a file that
 holds performances or system data.

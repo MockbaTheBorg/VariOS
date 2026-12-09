@@ -512,13 +512,14 @@ void instrument_midi(const uint8_t *m)
         return;
     case 0xB0: control(m[1], m[2]); return;
     case 0xC0: {                            /* bank select MSB 80: the user patches; else the presets */
-        if (bank_lsb == 1) {                    /* CC 32: 0 presets, 1 performances, 2 user patches (as the other synths); MSB 80 is the original's user bank */
+        if (bank_lsb == 1) {                    /* CC 32: 0 presets, 1 performances, 2 user patches, 3 the bank file loaded (as the other synths); MSB 80 is the original's user bank */
             if (m[1] >= JP_NPERF) return;
             jp_panic = 1;
             jp_select_perf(m[1]);
             return;
         }
-        const int s = (bank == 80 || bank_lsb == 2 ? JP_NPATCHES : 0) + m[1];
+        if (bank_lsb == 3 && jp_bank_cur < 0) { jp_bank_request(0); return; }       /* no bank file loaded yet: the first, which plays its first patch */
+        const int s = (bank_lsb == 3 ? JP_BANK_BASE : bank == 80 || bank_lsb == 2 ? JP_NPATCHES : 0) + m[1];
         if (jp_ready && !jp_sound_used(s)) return;
         jp_panic = 1;
         jp_select(s);
