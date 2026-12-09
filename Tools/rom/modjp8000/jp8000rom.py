@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mod-JP8000's data from your JP-8000 firmware: the control tables and the 128 preset patches.
+"""Mod-JP8000's data from your JP-8000 firmware: the control tables, the 128 preset patches and the 65 performances.
 
     python3 Tools/rom/modjp8000/jp8000rom.py JP800015.zip       Roland's 1.05 system update (zip or its .mid files)
     python3 Tools/rom/modjp8000/jp8000rom.py jp8000_v1.05.bin   or a 512 KB image of the same version
@@ -14,6 +14,7 @@ import zipfile
 ROM_SIZE = 0x80000
 PRESETS, PRESET_SIZE, PRESET_NAME = 128, 0xA0, b"Spit'n Slide Bs "
 PRESET_AT = 0x562B6
+PERFORMANCES, PERFORMANCE_SIZE, PERFORMANCE_AT = 65, 0x180, 0x5B2B6     # name, 48 bytes, upper and lower patch
 # (address, words) of each table, in the order of struct jp_tables (Synths/modjp8000/control.h)
 TABLES = (
     (0x69796, 129),     # envelope time -> rate
@@ -140,11 +141,12 @@ def main():
     out = os.path.join(root, 'RomCard', 'ROM', 'JP8000', 'JP8000.DAT')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, 'wb') as f:
-        f.write(struct.pack('<4sIII', b'JPD2', len(words), PRESETS, PRESET_SIZE))
+        f.write(struct.pack('<4sIII', b'JPD3', len(words), PRESETS, PRESET_SIZE))
         f.write(struct.pack('<%dH' % len(words), *words))
         f.write(rom[PRESET_AT:PRESET_AT + PRESETS * PRESET_SIZE])
         f.write(arpeggio(rom))
-    print('%s: %d tables, %d presets, %d bytes' % (out, len(TABLES), PRESETS, os.path.getsize(out)))
+        f.write(rom[PERFORMANCE_AT:PERFORMANCE_AT + PERFORMANCES * PERFORMANCE_SIZE])
+    print('%s: %d tables, %d presets, %d performances, %d bytes' % (out, len(TABLES), PRESETS, PERFORMANCES, os.path.getsize(out)))
 
 
 if __name__ == '__main__':

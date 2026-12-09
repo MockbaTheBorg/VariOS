@@ -18,6 +18,10 @@
 #define JP_NAME         16
 #define JP_MAX_VOICES   6
 #define JP_MIN_VOICES   1
+#define JP_PERF_BANK    82              /* bank select MSB of the performances */
+#define JP_NPERF        65              /* the performances: 64 and the initial one */
+#define JP_PERF         0x180           /* a performance as the firmware holds it: name, 48 bytes, upper and lower patch */
+#define JP_PERF_BYTES   0x30            /* bytes 0x10..0x3F of it, the SysEx addresses of the common block and the part blocks */
 
 /* bytes of a patch: the SysEx patch addresses */
 enum {
@@ -31,6 +35,10 @@ enum {
     J_BASS = 0x3B, J_TREBLE = 0x3C, J_PORTASW = 0x45, J_PORTA = 0x46, J_MONO = 0x47, J_LEGATO = 0x48,
     J_MFXTYPE = 0x3D, J_MFXLEV = 0x3E, J_DLYTYPE = 0x3F, J_DLYTIME = 0x40, J_DLYFB = 0x41, J_DLYLEV = 0x42
 };
+
+/* the performance bytes, by SysEx address (index jp_perf[a - 0x10]) */
+enum { PF_MODE = 0x10, PF_SPLIT = 0x11, PF_DETUNE = 0x13, PF_VASSIGN = 0x16, PF_UCH = 0x32, PF_UTRANS = 0x33, PF_LCH = 0x3A, PF_LTRANS = 0x3B };
+enum { MODE_SINGLE, MODE_DUAL, MODE_SPLIT };
 
 /* ---------- data from the card (store.c) ---------- */
 struct jp_tables;
@@ -56,6 +64,13 @@ void jp_stop(int key);
 /* ---------- the patch that plays ---------- */
 extern volatile uint8_t jp_patch[JP_PATCH];
 extern volatile int jp_sound;           /* preset 0..127, user patch 128..255, -1 none */
+extern volatile uint8_t jp_patch_lo[JP_PATCH];  /* the lower part's patch: a performance's */
+extern volatile uint8_t jp_perf[JP_PERF_BYTES];
+extern volatile int jp_perf_no;         /* the performance that plays, -1 a patch alone */
+extern volatile uint8_t jp_edit_part;   /* the part the panel, the controllers and SysEx edit: 0 upper, 1 lower */
+void jp_select_perf(int n);             /* any context */
+void jp_perf_name(int n, char *out);    /* JP_NAME + 1 */
+volatile uint8_t *jp_edited_patch(void);
 extern volatile uint32_t jp_loads;      /* counts new patches */
 extern volatile uint32_t jp_edits;      /* counts changed bytes */
 void jp_select(int sound);              /* any context */
@@ -91,13 +106,14 @@ enum {
     P_NPATCHBYTES,
     P_VOLUME = P_NPATCHBYTES, P_TRANSPOSE,
     P_ARP, P_ARPMODE, P_ARPPAT, P_ARPRANGE, P_ARPHOLD,
+    P_KEYMODE, P_SPLIT, P_DETUNE, P_VASSIGN, P_UTRANS, P_LTRANS, P_PART,       /* the performance: from jp_perf; P_PART picks the part the panel edits */
     NPARAM
 };
 extern volatile uint8_t jp_value[NPARAM];
 extern volatile uint8_t jp_edited, jp_channel, jp_voices, jp_jump, jp_preview, jp_panic;
 extern const struct va_param jp_params[NPARAM];
 void jp_set(int param, int value);
-void jp_from_patch(void);               /* panel values follow the patch */
+void jp_from_patch(void);               /* panel values follow the patch (the part's that is edited) and the performance */
 void jp_patch_byte(int offset, int value);      /* CC: out of range values are ignored */
 void jp_panel_init(void);
 

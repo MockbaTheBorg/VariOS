@@ -68,8 +68,10 @@ static void message(uint8_t m[JP_SX_MESSAGE], uint32_t address, const volatile u
 /* linear addresses: 7 bits to the byte */
 #define ADDRESS(a, b, c, d) ((uint32_t)(a) << 21 | (uint32_t)(b) << 14 | (uint32_t)(c) << 7 | (uint32_t)(d))
 #define AT_TEMP     ADDRESS(1, 0, 0x40, 0)
-#define AT_PERFORM  ADDRESS(1, 0, 0, 0)     /* the performance's common block: only the arpeggiator is used */
+#define AT_PERFORM  ADDRESS(1, 0, 0, 0)     /* the performance's common block: key mode, split point, detune, voice assign and the arpeggiator */
 #define PERFORM_LEN 0x24
+#define AT_PARTS    ADDRESS(1, 0, 0x10, 0)  /* the upper and the lower part's blocks, 0x80 apart: only the transposition (byte 3) */
+#define AT_LOWER    ADDRESS(1, 0, 0x42, 0)  /* the lower part's patch */
 #define AT_USER     ADDRESS(2, 0, 0, 0)
 #define STRIDE      ADDRESS(0, 0, 2, 0)
 
@@ -109,7 +111,11 @@ static void perform(uint32_t at, const uint8_t *data, uint32_t n)
     static const uint8_t param[5] = { P_ARP, P_ARPMODE, P_ARPPAT, P_ARPRANGE, P_ARPHOLD };
     for (uint32_t i = 0; i < n; i++) {
         const uint32_t o = at + i;
-        if (o >= 0x17 && o <= 0x1B) {
+        if (o == 0x10) jp_set(P_KEYMODE, data[i]);
+        else if (o == 0x11) jp_set(P_SPLIT, data[i]);
+        else if (o == 0x13) jp_set(P_DETUNE, data[i]);
+        else if (o == 0x16) jp_set(P_VASSIGN, data[i]);
+        else if (o >= 0x17 && o <= 0x1B) {
             if (o != 0x18 || data[i] < 4) jp_set(param[o - 0x17], data[i]);     /* mode 4 (RPS) is not there */
         } else if (o == 0x22) tempo_high = data[i];
         else if (o == 0x23) va_tempo_set((tempo_high << 7 | data[i]) * 10);
@@ -126,6 +132,17 @@ void jp_sysex(const uint8_t *m, uint32_t n)
     if (cmd == 0x12) {
         if (address >= AT_PERFORM && address < AT_PERFORM + PERFORM_LEN) {
             perform(address - AT_PERFORM, data, len);
+        } else if (address >= AT_PARTS && address < AT_PARTS + 2 * 0x80) {
+            for (uint32_t i = 0; i < len; i++) {
+                const uint32_t o = address - AT_PARTS + i;
+                if (o == 3) jp_set(P_UTRANS, data[i]);
+                else if (o == 0x80 + 3) jp_set(P_LTRANS, data[i]);
+            }
+        } else if (address >= AT_LOWER && address < AT_LOWER + JP_SX_PATCH) {
+            unpack(jp_patch_lo, address - AT_LOWER, data, len);
+            jp_from_patch();
+            jp_edited = 1;
+            jp_edits++;
         } else if (address >= AT_TEMP && address < AT_TEMP + JP_SX_PATCH) {
             unpack(jp_patch, address - AT_TEMP, data, len);
             jp_from_patch();
@@ -139,6 +156,7 @@ void jp_sysex(const uint8_t *m, uint32_t n)
     } else if (cmd == 0x11 && len == 4) {
         const uint32_t size = ADDRESS(data[0], data[1], data[2], data[3]);
         if (address == AT_TEMP) send_patch = 1;
+        else if (address == AT_LOWER) send_patch = 2;
         else if (address >= AT_USER && address < AT_USER + JP_NUSER * STRIDE) {
             const int first = (int)((address - AT_USER) / STRIDE);
             int count = (int)((size + STRIDE - 1) / STRIDE);
@@ -208,8 +226,8 @@ static void send(void)
     static struct { uint32_t len; uint8_t data[JP_SX_MESSAGE]; } out;
     if (va_tx_midi.pending) return;
     if (send_patch) {
+        message(out.data, send_patch == 2 ? AT_LOWER : AT_TEMP, send_patch == 2 ? jp_patch_lo : jp_patch);
         send_patch = 0;
-        message(out.data, AT_TEMP, jp_patch);
     } else {
         while (send_left > 0 && !jp_used[send_next]) { send_next++; send_left--; }
         if (send_left <= 0) return;

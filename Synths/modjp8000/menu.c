@@ -18,7 +18,7 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 static void wake(void) { va_service_wake = 1; }
 
 /* ---------- parameters ---------- */
-enum { F_PLAIN, F_SIGNED, F_RANGE, F_FINE, F_SHIFT, F_TRANSPOSE, F_PATTERN, F_OCTAVES, F_NAMES };
+enum { F_PLAIN, F_SIGNED, F_RANGE, F_FINE, F_SHIFT, F_TRANSPOSE, F_PATTERN, F_OCTAVES, F_NAMES, F_VASSIGN };
 
 static const char *const ftypes[3] = { "HPF", "BPF", "LPF" };
 static const char *const slopes[2] = { "-12dB", "-24dB" };
@@ -31,6 +31,8 @@ static const char *const pans[3] = { "Off", "Auto", "Manu" };
 static const char *const mfxtypes[12] = { "SChSl", "SChMd", "SChFs", "SChCl", "FlgSl", "FlgDp", "FlgFs", "PhsSl", "JetPh", "Twist",
                                           "Frz 1", "Frz 2" };
 static const char *const dlytypes[5] = { "PanLR", "PanRL", "PanSh", "MonoS", "MonoL" };
+static const char *const keymodes[3] = { "Singl", "Dual", "Split" };
+static const char *const parts[2] = { "Upper", "Lower" };
 static const char *const waves1[7] = { "SpSaw", "TWM", "Noise", "FBack", "Pulse", "Saw", "Tri" };
 
 /* each parameter's id (cc) is the JP-8000's controller; 102 and up for switches without one */
@@ -83,6 +85,13 @@ const struct va_param jp_params[NPARAM] = {
     [P_ARPPAT] = { "Beat", 120, JP_NPATTERNS, 4, F_PATTERN, 0, 0, 0 },
     [P_ARPRANGE] = { "Range", 121, 4, 0, F_OCTAVES, 0, 0, 0 },
     [P_ARPHOLD] = { "Hold", 122, 2, 0, F_NAMES, offon, 0, 0 },
+    [P_KEYMODE] = { "Keys", 85, 3, 0, F_NAMES, keymodes, 0, 0 },
+    [P_SPLIT] = { "Split", 86, 128, 60, F_PLAIN, 0, 0, 0 },
+    [P_DETUNE] = { "Detun", 87, 101, 50, F_FINE, 0, 0, 0 },
+    [P_VASSIGN] = { "Voice", 88, 5, 2, F_VASSIGN, 0, 0, 0 },
+    [P_UTRANS] = { "UTran", 89, 49, 24, F_TRANSPOSE, 0, 0, 0 },
+    [P_LTRANS] = { "LTran", 90, 49, 24, F_TRANSPOSE, 0, 0, 0 },
+    [P_PART] = { "Part", 91, 2, 0, F_NAMES, parts, 0, 0 },
 };
 
 /* the byte of the patch behind each parameter */
@@ -94,7 +103,7 @@ static const uint8_t patch_byte[P_NPATCHBYTES] = {
     J_MONO, J_LEGATO, J_PORTASW, J_PORTA, J_PAN,
 };
 
-#define NPAGES 12
+#define NPAGES 13
 static const struct va_page pages[NPAGES] = {
     VA_PAGE("SOUND", VA_PAGE_HOME),
     VA_PAGE("OSC", P_WAVE1, P_CTL1, P_CTL2, P_BALANCE, P_WAVE2, P_RANGE, P_FINE, P_PW, P_PWM, P_SHIFT, P_XMOD, P_RING, P_SYNC),
@@ -108,23 +117,47 @@ static const struct va_page pages[NPAGES] = {
     VA_PAGE("CHORUS", P_MFXTYPE, P_MFXLEV),
     VA_PAGE("DELAY", P_DLYTYPE, P_DLYTIME, P_DLYFB, P_DLYLEV),
     VA_PAGE("TUNING", P_VOLUME, P_TRANSPOSE, P_BENDUP, P_BENDDN),
+    VA_PAGE("PERFORM", P_KEYMODE, P_SPLIT, P_DETUNE, P_VASSIGN, P_UTRANS, P_LTRANS, P_PART),
 };
+
+/* the performance parameters and the bytes of jp_perf they are */
+static const uint8_t perf_byte[P_PART - P_KEYMODE] = { PF_MODE, PF_SPLIT, PF_DETUNE, PF_VASSIGN, PF_UTRANS, PF_LTRANS };
+
+static void perf_to_values(void)
+{
+    for (int p = P_KEYMODE; p < P_PART; p++)
+        jp_value[p] = (uint8_t)clampi(jp_perf[perf_byte[p - P_KEYMODE] - 0x10], 0, va_param_max(&jp_params[p]));
+    jp_value[P_PART] = jp_edit_part;
+}
 
 void jp_set(int p, int v)
 {
     if (p < 0 || p >= NPARAM) return;
     v = clampi(v, 0, va_param_max(&jp_params[p]));
     jp_value[p] = (uint8_t)v;
+    if (p >= P_KEYMODE) {
+        if (p == P_PART) {
+            jp_edit_part = (uint8_t)v;
+            jp_from_patch();
+        } else {
+            jp_perf[perf_byte[p - P_KEYMODE] - 0x10] = (uint8_t)v;
+            jp_edited = 1;
+            jp_edits++;
+        }
+        return;
+    }
     if (p >= P_NPATCHBYTES) return;
-    jp_patch[patch_byte[p]] = (uint8_t)v;
+    jp_edited_patch()[patch_byte[p]] = (uint8_t)v;
     jp_edited = 1;
     jp_edits++;
 }
 
 void jp_from_patch(void)
 {
+    const volatile uint8_t *const pat = jp_edited_patch();
     for (int p = 0; p < P_NPATCHBYTES; p++)
-        jp_value[p] = (uint8_t)clampi(jp_patch[patch_byte[p]], 0, va_param_max(&jp_params[p]));
+        jp_value[p] = (uint8_t)clampi(pat[patch_byte[p]], 0, va_param_max(&jp_params[p]));
+    perf_to_values();
     va_service_wake = 1;
 }
 
@@ -132,7 +165,7 @@ void jp_patch_byte(int i, int v)
 {
     if (i < 0 || i >= JP_PATCH || v < 0 || v > 127) return;
     if ((i == J_RANGE && v > 50) || (i == J_FINE && v > 100)) return;    /* as the original */
-    jp_patch[i] = (uint8_t)v;
+    jp_edited_patch()[i] = (uint8_t)v;
     jp_from_patch();
     jp_edited = 1;
     jp_edits++;
@@ -149,6 +182,11 @@ static void format(int p, int v, char *out)
     case F_FINE: v -= 50; break;
     case F_SHIFT: v -= 2; break;
     case F_TRANSPOSE: v -= 24; break;
+    case F_VASSIGN:                             /* voices of the original's 8: lower-upper */
+        out = va_dec(out, (uint32_t)(6 - v));
+        *out++ = '-';
+        *va_dec(out, (uint32_t)(2 + v)) = 0;
+        return;
     case F_OCTAVES:
         *va_dec(out, (uint32_t)v + 1) = 0;
         return;
@@ -174,18 +212,24 @@ static void format(int p, int v, char *out)
 }
 
 /* ---------- sound screen: the preset and the user patches, as bank select and Program Change pick them ---------- */
-enum { L_PRESET, L_USER, NLISTS };
+enum { L_PRESET, L_USER, L_PERF, NLISTS };
 static int l_sound(int l, int i) { return (l == L_USER ? JP_NPATCHES : 0) + i; }
-static int l_end(int l) { return !jp_ready ? 0 : l == L_USER ? JP_NUSER : JP_NPATCHES; }
-static int l_ok(int l, int i) { return jp_sound_used(l_sound(l, i)); }
+static int l_end(int l) { return !jp_ready ? 0 : l == L_USER ? JP_NUSER : l == L_PERF ? JP_NPERF : JP_NPATCHES; }
+static int l_ok(int l, int i) { return l == L_PERF ? i < JP_NPERF && jp_ready : jp_sound_used(l_sound(l, i)); }
 static int l_current(int *l)
 {
+    if (jp_perf_no >= 0) { *l = L_PERF; return jp_perf_no; }
     *l = jp_sound >= JP_NPATCHES ? L_USER : L_PRESET;
     return jp_sound >= JP_NPATCHES ? jp_sound - JP_NPATCHES : jp_sound;
 }
-static void l_play(int l, int i) { jp_panic = 1; jp_select(l_sound(l, i)); wake(); }
-static void l_name(int l, int i, char *out) { jp_sound_name(l_sound(l, i), out); }
-static int l_number(int l, int i, int *bank) { *bank = l == L_USER ? 80 : 0; return i; }
+static void l_play(int l, int i)
+{
+    jp_panic = 1;
+    if (l == L_PERF) jp_select_perf(i); else jp_select(l_sound(l, i));
+    wake();
+}
+static void l_name(int l, int i, char *out) { if (l == L_PERF) jp_perf_name(i, out); else jp_sound_name(l_sound(l, i), out); }
+static int l_number(int l, int i, int *bank) { *bank = l == L_USER ? 80 : l == L_PERF ? JP_PERF_BANK : 0; return i; }
 static const struct va_lists lists = { NLISTS, l_end, l_ok, l_current, l_play, l_name, l_number };
 
 static int busy(void) { return jp_busy(); }
@@ -274,7 +318,7 @@ static const struct va_ui_def ui = {
 static void r_current(char *name, int *slot)
 {
     char n[JP_NAME + 3];
-    jp_sound_name(jp_sound, n);
+    if (jp_perf_no >= 0) jp_perf_name(jp_perf_no, n); else jp_sound_name(jp_sound, n);
     int i = 0;
     for (; i < VSR_NAME_LEN && n[i]; i++) name[i] = n[i];
     for (; i < VSR_NAME_LEN; i++) name[i] = ' ';
@@ -396,7 +440,7 @@ static int save_config(void)
     va_settings_put8(VA_SET_VOICES, jp_voices);
     va_settings_put8(VA_SET_KNOB, jp_jump);
     va_settings_put_params(jp_params, jp_value, P_VOLUME, NPARAM);
-    va_settings_put16(VA_SET_SLOT, jp_sound < 0 ? 0 : jp_sound);
+    va_settings_put16(VA_SET_SLOT, jp_perf_no >= 0 ? 0x100 + jp_perf_no : jp_sound < 0 ? 0 : jp_sound);
     return va_settings_write(CFG_PATH);
 }
 
@@ -415,7 +459,7 @@ static void boot(void)
         s = va_settings_get16(VA_SET_SLOT, 0, 0);
         jp_jump = va_settings_get8(VA_SET_KNOB, 0) != 0;
     }
-    jp_select(s);                       /* remembered until the data is in */
+    if (s >= 0x100) jp_select_perf(s - 0x100); else jp_select(s);          /* remembered until the data is in */
     jp_service();
     jp_edited = 0;
 }

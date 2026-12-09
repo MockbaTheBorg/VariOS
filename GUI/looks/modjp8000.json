@@ -100,6 +100,14 @@
    ]
   },
   {
+   "tab": 2,
+   "column": 2,
+   "title": "PERFORM",
+   "pages": [
+    "PERFORM"
+   ]
+  },
+  {
    "tab": "settings",
    "column": 0,
    "title": "TUNING",
@@ -172,6 +180,13 @@
   "119": "Mode",
   "120": "Beat pattern",
   "121": "Octaves",
-  "122": "Hold"
+  "122": "Hold",
+  "85": "Key mode",
+  "86": "Split point",
+  "87": "Part detune",
+  "88": "Voice assign (lower-upper)",
+  "89": "Upper transpose",
+  "90": "Lower transpose",
+  "91": "Edit part"
  }
 }

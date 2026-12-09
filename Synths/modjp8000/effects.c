@@ -52,9 +52,15 @@ void jp_fx_poll(void)
 {
     if (!jp_ready) return;
     static struct va_fx f;
-    const int mfx = jp_patch[J_MFXTYPE], mfx_level = jp_patch[J_MFXLEV] & 127;
-    const int type = jp_patch[J_DLYTYPE], time = jp_patch[J_DLYTIME] & 127;
-    const int fb = jp_patch[J_DLYFB] & 127, level = jp_patch[J_DLYLEV] & 127;
+    /* One multi-effect and one delay for both parts (the original has one of each per part): the upper part's, and
+     * the lower part's when the upper has none */
+    const volatile uint8_t *const up = jp_patch, *const lo = jp_patch_lo;
+    const int two = jp_perf[PF_MODE - 0x10] != MODE_SINGLE;
+    const volatile uint8_t *const pm = two && !(up[J_MFXLEV] & 127) && (lo[J_MFXLEV] & 127) ? lo : up;
+    const volatile uint8_t *const pd = two && !(up[J_DLYLEV] & 127) && (lo[J_DLYLEV] & 127) ? lo : up;
+    const int mfx = pm[J_MFXTYPE], mfx_level = pm[J_MFXLEV] & 127;
+    const int type = pd[J_DLYTYPE], time = pd[J_DLYTIME] & 127;
+    const int fb = pd[J_DLYFB] & 127, level = pd[J_DLYLEV] & 127;
 
     f.mfx_type = -1;
     f.mfx_level = 127;

@@ -31,7 +31,7 @@ static struct voice {
     int32_t inc, k2;                    /* the pitch last sent to the oscillators */
     uint8_t pw_base, pw_depth;          /* OSC 2 pulse width and its modulation */
     uint8_t shape_base, shape_depth;    /* the same for the shape of OSC 1 pulse, saw and triangle */
-    uint8_t on, held, sustained, used, key, vel, vel_off;
+    uint8_t on, held, sustained, used, key, vel, vel_off, part;
     int32_t slide;                      /* portamento: the interval in cents at the note's start */
     uint16_t slide_left;                /* how much of it is left, 0x2000 = all */
     int8_t transposed;
@@ -40,15 +40,41 @@ static struct voice {
 } voices[JP_MAX_VOICES], *cur;
 
 static struct { int16_t bend; uint8_t sustain, wheel; } ctl;
-static struct ctl_part_lfo part = { .random = 0xACE1 };
 static int part_due;
 static uint32_t stamp, seen_loads, seen_edits;
 static uint8_t previewing, bank;
-static struct voice *newest;            /* the voice last started: portamento begins at its pitch */
-/* mono mode: the keys held down, the latest last */
+/* the two parts: the upper's patch is jp_patch, the lower's jp_patch_lo (a performance's) */
 #define NHELD 16
-static struct { uint8_t key, vel; } keys[NHELD];
-static int nkeys;
+static struct part_state {
+    struct ctl_part_lfo lfo;
+    struct voice *newest;               /* the voice last started: portamento begins at its pitch */
+    struct { uint8_t key, vel; } keys[NHELD];    /* mono mode: the keys held down, the latest last */
+    int nkeys;
+} ps[2] = { { .lfo = { .random = 0xACE1 } }, { .lfo = { .random = 0x1CAE } } };
+static const uint8_t *patch_of(int part) { return (const uint8_t *)(part ? jp_patch_lo : jp_patch); }
+/* a performance's key mode decides what a key plays */
+static int perf_mode(void) { return jp_perf[PF_MODE - 0x10]; }
+/* Part detune (dual mode only): +-25 cents, the upper part one way and the lower the other */
+static int detune_cents(int part)
+{
+    if (perf_mode() != MODE_DUAL) return 0;
+    int d = jp_perf[PF_DETUNE - 0x10];
+    d = d > 100 ? 100 : d;
+    return part ? (51 - d) >> 1 : (d - 49) >> 1;
+}
+/* voices of a part: the original has 8, 2 to 6 of them in the upper part (voice assign); these are of up to 6 */
+static int part_limit(int part)
+{
+    int total = jp_voice_limit < jp_voices ? jp_voice_limit : jp_voices;
+    if (total < 1) total = 1;
+    if (perf_mode() == MODE_SINGLE) return part ? 0 : total;
+    int a = jp_perf[PF_VASSIGN - 0x10];
+    a = a > 4 ? 4 : a;
+    int lower = (total * (6 - a) + 3) >> 3;
+    lower = lower < 1 ? 1 : lower > total - 1 ? total - 1 : lower;
+    if (total < 2) return 1;
+    return part ? lower : total - lower;
+}
 
 /* where the control code writes: a tag per setting (the original has sound chip addresses here) */
 enum { AT_GAIN = 1, AT_GAIN_RATE, AT_CUT, AT_CUT_RATE, AT_RESO };
@@ -66,28 +92,30 @@ static void jp_out(int helper, uint16_t addr, uint16_t value)
     else if (addr == AT_RESO) d->q_to = word;
 }
 
-/* the patch, as the control code reads it (an edit may change a byte while it does) */
-#define PATCH ((const uint8_t *)jp_patch)
-
-/* the part's LFOs from the patch; their phases run on */
+/* the part's LFOs from the patch; their phases run on. The patch is read as the control code does (an edit may change a byte while it does) */
 static void lfo_setup(void)
 {
     const struct ctl_mod m = { 0, 0, 0 };
-    part.wave = PATCH[J_L1WAVE] & 3;
-    const uint16_t r1 = jp_tab->lfo1_rate[ctl_value(PATCH, J_L1RATE, m.vel, m.ctl, 0)];
-    const uint16_t r2 = jp_tab->lfo2_rate[ctl_value(PATCH, J_L2RATE, m.vel, m.ctl, 0)];
-    part.inc1 = (uint32_t)r1 << 16;
-    part.inc2 = (uint32_t)r2 << 16;
-    if (r1 == 0x8000) part.phase1 = part.wave ? 0 : 0x40000000u;
-    if (r2 == 0x8000) part.phase2 = 0x40000000u;
+    for (int p = 0; p < 2; p++) {
+        const uint8_t *const PATCH = patch_of(p);
+        struct ctl_part_lfo *l = &ps[p].lfo;
+        l->wave = PATCH[J_L1WAVE] & 3;
+        const uint16_t r1 = jp_tab->lfo1_rate[ctl_value(PATCH, J_L1RATE, m.vel, m.ctl, 0)];
+        const uint16_t r2 = jp_tab->lfo2_rate[ctl_value(PATCH, J_L2RATE, m.vel, m.ctl, 0)];
+        l->inc1 = (uint32_t)r1 << 16;
+        l->inc2 = (uint32_t)r2 << 16;
+        if (r1 == 0x8000) l->phase1 = l->wave ? 0 : 0x40000000u;
+        if (r2 == 0x8000) l->phase2 = 0x40000000u;
+    }
 }
 
 /* oscillators, filter and amplifier of a voice from the patch: at note on, and again when the patch changes */
 static void voice_setup(struct voice *v)
 {
+    const uint8_t *const PATCH = patch_of(v->part);
     const int32_t key = v->key + v->transposed;
     const int32_t shift = PATCH[J_SHIFT] <= 4 ? PATCH[J_SHIFT] - 2 : 0;
-    const int16_t cents = (int16_t)((key - 60) * 100 + shift * 1200);
+    const int16_t cents = (int16_t)((key - 60) * 100 + shift * 1200 + detune_cents(v->part));
     const int sens = PATCH[J_VELSW];            /* the patch's velocity assignments are switched on */
     const struct ctl_mod m = { sens ? (int16_t)jp_tab->velocity[v->vel] : 0, sens ? (int16_t)jp_tab->velocity[v->vel_off] : 0, 0 };
 
@@ -136,7 +164,7 @@ static void voice_setup(struct voice *v)
 static void tick(struct voice *v)
 {
     cur = v;
-    ctl_lfo_tick(&v->lfo, &part, jp_tab->fade_curve);
+    ctl_lfo_tick(&v->lfo, &ps[v->part].lfo, jp_tab->fade_curve);
     v->amp.lfo1 = v->flt.lfo1 = v->pitch.lfo1 = v->lfo.lfo1;
     v->amp.lfo2 = v->flt.lfo2 = v->pitch.lfo2 = v->lfo.lfo2;
     v->amp.fast = v->flt.fast = v->lfo.fast;
@@ -182,6 +210,7 @@ static void glide_set(struct voice *v, int32_t cents)
 static void glide_step(struct voice *v)
 {
     if (!v->slide_left) return;
+    const uint8_t *const PATCH = patch_of(v->part);
     const int sens = PATCH[J_VELSW];
     const struct ctl_mod m = { sens ? (int16_t)jp_tab->velocity[v->vel] : 0, sens ? (int16_t)jp_tab->velocity[v->vel_off] : 0, 0 };
     const int32_t left = v->slide_left - jp_tab->porta_rate[ctl_value(PATCH, J_PORTA, m.vel, m.ctl, 0) & 127];
@@ -198,8 +227,10 @@ static int32_t glide_from(const struct voice *old, int key)
 
 /* The part's pan (0x14F90): a left and a right gain, 22784 each in the middle. Switch 1 = auto pan, LFO 1 moves it by the
  * amplifier's LFO 1 depth; 2 = manual pan, that knob places it. */
-static void pan_gains(float *left, float *right)
+static void pan_gains(int p, float *left, float *right)
 {
+    const uint8_t *const PATCH = patch_of(p);
+    const struct ctl_part_lfo *const part = &ps[p].lfo;
     int l = 64, r = 64;
     const int mode = PATCH[J_PAN];
     if (mode == 2) {
@@ -209,7 +240,7 @@ static void pan_gains(float *left, float *right)
     uint32_t a = jp_tab->pan_l[l], b = jp_tab->pan_r[r];
     if (mode == 1) {
         const int depth = (int16_t)jp_tab->amp_lfo[ctl_value(PATCH, J_AMPL1, 0, 0, 1) & 127];
-        int32_t x = ((int32_t)part.lfo1 * depth >> 12) + 0x4000;
+        int32_t x = ((int32_t)part->lfo1 * depth >> 12) + 0x4000;
         x = x < 0 ? 0 : x > 0x8000 ? 0x8000 : x;
         const int i = x >> 8, f = x & 255;
         a = jp_tab->pan_l[i];
@@ -234,22 +265,28 @@ static void start(struct voice *v, int key, int velocity, int32_t cents);
 static int glide_key = -1;              /* the arpeggiator: the next note glides from this key */
 static void change(struct voice *v, int key);
 
-static void forget(int key)
+static void forget(int p, int key)
 {
+    struct part_state *s = &ps[p];
     int n = 0;
-    for (int i = 0; i < nkeys; i++)
-        if (keys[i].key != key) keys[n++] = keys[i];
-    nkeys = n;
+    for (int i = 0; i < s->nkeys; i++)
+        if (s->keys[i].key != key) s->keys[n++] = s->keys[i];
+    s->nkeys = n;
 }
 
-static void note_off(int key, int velocity)
+/* the voice a part plays mono on: the first for the upper part, the last for the lower */
+static struct voice *mono_voice(int p) { return &voices[p ? JP_MAX_VOICES - 1 : 0]; }
+
+static void part_note_off(int p, int key, int velocity)
 {
+    const uint8_t *const PATCH = patch_of(p);
+    struct part_state *s = &ps[p];
     if (PATCH[J_MONO]) {
-        struct voice *v = &voices[0];
-        forget(key);
-        if (!v->on || !v->held || v->key != key) return;
-        if (nkeys) {                            /* back to the key held before: legato slides there, else a new note */
-            const int k = keys[nkeys - 1].key, vel = keys[nkeys - 1].vel;
+        struct voice *v = mono_voice(p);
+        forget(p, key);
+        if (!v->on || !v->held || v->part != p || v->key != key) return;
+        if (s->nkeys) {                         /* back to the key held before: legato slides there, else a new note */
+            const int k = s->keys[s->nkeys - 1].key, vel = s->keys[s->nkeys - 1].vel;
             if (PATCH[J_LEGATO]) change(v, k);
             else start(v, k, vel, PATCH[J_PORTASW] ? glide_from(v, k) : 0);
             return;
@@ -257,7 +294,7 @@ static void note_off(int key, int velocity)
     }
     for (int i = 0; i < JP_MAX_VOICES; i++) {
         struct voice *v = &voices[i];
-        if (!v->on || !v->held || v->key != key) continue;
+        if (!v->on || !v->held || v->part != p || v->key != key) continue;
         v->vel_off = (uint8_t)velocity;         /* the release times take the release velocity */
         voice_setup(v);
         if (ctl.sustain) { v->held = 0; v->sustained = 1; }
@@ -265,12 +302,18 @@ static void note_off(int key, int velocity)
     }
 }
 
+static void note_off(int key, int velocity)
+{
+    part_note_off(0, key, velocity);
+    part_note_off(1, key, velocity);
+}
+
 /* a new note on a voice */
 static void start(struct voice *v, int key, int velocity, int32_t cents)
 {
     v->key = (uint8_t)key;
     v->vel = v->vel_off = (uint8_t)velocity;
-    int t = (int)jp_value[P_TRANSPOSE] - 24;
+    int t = (int)jp_value[P_TRANSPOSE] - 24 + (int)jp_perf[(v->part ? PF_LTRANS : PF_UTRANS) - 0x10] - 24;
     if (key + t < 0 || key + t > 127) t = 0;
     v->transposed = (int8_t)t;
     v->flt = (struct ctl_flt){ .stage = 2, .glide = 11, .addr_cut = AT_CUT, .addr_glide = AT_CUT_RATE, .addr_reso = AT_RESO };
@@ -282,7 +325,7 @@ static void start(struct voice *v, int key, int velocity, int32_t cents)
     v->held = v->on = 1;
     v->sustained = 0;
     v->age = ++stamp;
-    newest = v;
+    ps[v->part].newest = v;
     v->due = FIRST;
     tick(v);                                /* the first write */
     if (!v->used) {                         /* a voice never used has no filter history */
@@ -295,42 +338,58 @@ static void start(struct voice *v, int key, int velocity, int32_t cents)
 /* legato: the sounding note moves to another key, envelopes and LFOs running on */
 static void change(struct voice *v, int key)
 {
+    const uint8_t *const PATCH = patch_of(v->part);
     const int32_t cents = PATCH[J_PORTASW] ? glide_from(v, key) : 0;
     v->key = (uint8_t)key;
     voice_setup(v);
     glide_set(v, cents);
 }
 
-static void note_on(int key, int velocity)
+static void part_note_on(int p, int key, int velocity)
 {
-    if (!jp_ready) return;
+    const uint8_t *const PATCH = patch_of(p);
+    struct part_state *s = &ps[p];
     if (PATCH[J_MONO]) {
-        struct voice *v = &voices[0];
-        forget(key);
-        const int overlap = nkeys > 0 && v->on && v->held;
-        if (nkeys == NHELD) forget(keys[0].key);
-        keys[nkeys].key = (uint8_t)key;
-        keys[nkeys++].vel = (uint8_t)velocity;
+        struct voice *v = mono_voice(p);
+        forget(p, key);
+        const int overlap = s->nkeys > 0 && v->on && v->held && v->part == p;
+        if (s->nkeys == NHELD) forget(p, s->keys[0].key);
+        s->keys[s->nkeys].key = (uint8_t)key;
+        s->keys[s->nkeys++].vel = (uint8_t)velocity;
         if (PATCH[J_LEGATO] && overlap) { change(v, key); return; }
+        v->part = (uint8_t)p;
         /* legato slides between overlapping notes only */
-        start(v, key, velocity, glide_key >= 0 ? (glide_key - key) * 100 : PATCH[J_PORTASW] && !PATCH[J_LEGATO] && newest ? glide_from(newest, key) : 0);
+        start(v, key, velocity, glide_key >= 0 ? (glide_key - key) * 100 : PATCH[J_PORTASW] && !PATCH[J_LEGATO] && s->newest ? glide_from(s->newest, key) : 0);
         return;
     }
-    int limit = jp_voice_limit < jp_voices ? jp_voice_limit : jp_voices;
-    if (limit < 1) limit = 1;
+    const int limit = part_limit(p);
+    if (limit < 1) return;
     int busy = 0;
-    for (int i = 0; i < JP_MAX_VOICES; i++) busy += voices[i].on;
-    /* a silent voice while the limit allows one, else the oldest released one, else the oldest */
+    for (int i = 0; i < JP_MAX_VOICES; i++) busy += voices[i].on && voices[i].part == p;
+    /* a silent voice while the part's share allows one, else the part's oldest released one, else its oldest */
+    const int own = busy >= limit;
     struct voice *v = 0;
-    for (int pass = busy < limit ? 0 : 1; pass < 3 && !v; pass++)
+    for (int pass = own ? 1 : 0; pass < 3 && !v; pass++)
         for (int i = 0; i < JP_MAX_VOICES; i++) {
             struct voice *c = &voices[i];
+            if (own && c->part != p) continue;
             if (pass == 0 ? c->on : !c->on) continue;
             if (pass == 1 && (c->held || c->sustained)) continue;
             if (!v || c->age < v->age) v = c;
         }
     if (!v) return;
-    start(v, key, velocity, glide_key >= 0 ? (glide_key - key) * 100 : PATCH[J_PORTASW] && newest ? glide_from(newest, key) : 0);
+    v->part = (uint8_t)p;
+    start(v, key, velocity, glide_key >= 0 ? (glide_key - key) * 100 : PATCH[J_PORTASW] && s->newest ? glide_from(s->newest, key) : 0);
+}
+
+/* a key of the keyboard: single plays the upper part, dual both, split the lower part below the split point */
+static void note_on(int key, int velocity)
+{
+    if (!jp_ready) return;
+    const int mode = perf_mode();
+    if (mode == MODE_SPLIT) { part_note_on(key >= jp_perf[PF_SPLIT - 0x10] ? 0 : 1, key, velocity); return; }
+    part_note_on(0, key, velocity);
+    if (mode == MODE_DUAL) part_note_on(1, key, velocity);
 }
 
 void jp_play(int key, int velocity, int from)
@@ -350,9 +409,9 @@ static void all_off(int cut)
         if (cut) { v->on = v->held = v->sustained = 0; v->dsp.g = v->dsp.g_to = 0; }
         else release(v);
     }
-    nkeys = 0;
+    for (int p = 0; p < 2; p++) ps[p].nkeys = 0;
     jp_arp_reset();
-    if (cut) { ctl.sustain = 0; newest = 0; }
+    if (cut) { ctl.sustain = 0; ps[0].newest = ps[1].newest = 0; }
 }
 
 static void refresh(void)
@@ -416,6 +475,12 @@ void instrument_midi(const uint8_t *m)
         return;
     case 0xB0: control(m[1], m[2]); return;
     case 0xC0: {                            /* bank select MSB 80: the user patches; else the presets */
+        if (bank == JP_PERF_BANK) {
+            if (m[1] >= JP_NPERF) return;
+            jp_panic = 1;
+            jp_select_perf(m[1]);
+            return;
+        }
         const int s = (bank == 80 ? JP_NPATCHES : 0) + m[1];
         if (jp_ready && !jp_sound_used(s)) return;
         jp_panic = 1;
@@ -432,7 +497,7 @@ void instrument_midi(const uint8_t *m)
 
 /* half-band low pass, 31 taps (Kaiser 6): the odd offsets in Q31; the centre is 1/2 */
 static const int32_t half_band[8] = { 675221660, -204000237, 100049234, -52078813, 25746314, -11185672, 3796148, -677723 };
-static int32_t mix[JP_BLOCK], dec[30 + JP_BLOCK];
+static int32_t mix[2][JP_BLOCK], dec[2][30 + JP_BLOCK];
 static uint32_t peak_ticks, peak_ms;
 
 void instrument_render(va_bus_t bus)
@@ -463,11 +528,13 @@ void instrument_render(va_bus_t bus)
 
     if ((part_due -= VA_BLOCK_FRAMES) <= 0) {
         part_due += TICK;
-        ctl_part_lfo_tick(&part);
+        ctl_part_lfo_tick(&ps[0].lfo);
+        ctl_part_lfo_tick(&ps[1].lfo);
     }
 
-    int active = 0;
-    for (int i = 0; i < JP_BLOCK; i++) mix[i] = 0;
+    int active = 0, part_active[2] = { 0, 0 };
+    for (int p = 0; p < 2; p++)
+        for (int i = 0; i < JP_BLOCK; i++) mix[p][i] = 0;
     for (int i = 0; i < JP_MAX_VOICES; i++) {
         struct voice *v = &voices[i];
         if (!v->on) continue;
@@ -478,39 +545,44 @@ void instrument_render(va_bus_t bus)
             if (!v->amp.stage && v->dsp.g < SILENT) { v->on = v->held = v->sustained = 0; continue; }
         }
         active++;
-        jp_dsp_block(&v->dsp, mix);
+        part_active[v->part]++;
+        jp_dsp_block(&v->dsp, mix[v->part]);
     }
     jp_active = (uint8_t)active;
 
-    static uint32_t tail;
-    if (active) tail = 32;                      /* the tone control rings on a little */
-    if (tail) {
-        tail--;
-        static struct jp_tone tone;
-        static int bass = 64, treble = 64;
-        if (bass != jp_patch[J_BASS] || treble != jp_patch[J_TREBLE]) {
-            if (bass == 64 && treble == 64) tone.x1 = tone.y1 = tone.u1 = tone.u2 = tone.y2 = 0;
-            bass = jp_patch[J_BASS];
-            treble = jp_patch[J_TREBLE];
-            jp_tone_set(&tone, bass & 127, treble & 127);
+    /* each part has its own tone control, pan and filter to 44.1 kHz; the effects take the sum */
+    static uint32_t tail[2];
+    static struct jp_tone tone[2];
+    static int bass[2] = { 64, 64 }, treble[2] = { 64, 64 };
+    static float left[2] = { 1.0f, 1.0f }, right[2] = { 1.0f, 1.0f };
+    for (int p = 0; p < 2; p++) {
+        if (part_active[p]) tail[p] = 32;       /* the tone control rings on a little */
+        if (!tail[p]) continue;
+        tail[p]--;
+        const volatile uint8_t *const pat = p ? jp_patch_lo : jp_patch;
+        if (bass[p] != pat[J_BASS] || treble[p] != pat[J_TREBLE]) {
+            if (bass[p] == 64 && treble[p] == 64) tone[p].x1 = tone[p].y1 = tone[p].u1 = tone[p].u2 = tone[p].y2 = 0;
+            bass[p] = pat[J_BASS];
+            treble[p] = pat[J_TREBLE];
+            jp_tone_set(&tone[p], bass[p] & 127, treble[p] & 127);
         }
-        if (bass != 64 || treble != 64) jp_tone_block(&tone, mix);
-        else for (int i = 0; i < JP_BLOCK; i++) mix[i] = jp_bus(mix[i]);
-        for (int i = 0; i < JP_BLOCK; i++) dec[30 + i] = mix[i];
+        if (bass[p] != 64 || treble[p] != 64) jp_tone_block(&tone[p], mix[p]);
+        else for (int i = 0; i < JP_BLOCK; i++) mix[p][i] = jp_bus(mix[p][i]);
+        int32_t *const d = dec[p];
+        for (int i = 0; i < JP_BLOCK; i++) d[30 + i] = mix[p][i];
         const float gain = LEVEL * (float)jp_value[P_VOLUME] * (1.0f / 100.0f);
         const float chorus = (float)jp_send_chorus * (1.0f / 4096.0f), delay = (float)jp_send_delay * (1.0f / 4096.0f);
-        static float left = 1.0f, right = 1.0f;
         float left_to, right_to;
-        pan_gains(&left_to, &right_to);
+        pan_gains(p, &left_to, &right_to);
         for (int i = 0; i < VA_BLOCK_FRAMES; i++) {
-            const int32_t *x = &dec[2 * i + 15];
+            const int32_t *x = &d[2 * i + 15];
             int32_t y = 0;
             for (int k = 0; k < 8; k++) y += jp_mh(x[2 * k + 1] + x[-2 * k - 1], half_band[k]);
             float out = (float)((x[0] >> 1) + (y << 1)) * gain;
             out = out > VA_LEVEL_MAX ? VA_LEVEL_MAX : out < -VA_LEVEL_MAX ? -VA_LEVEL_MAX : out;
-            left += (left_to - left) * (1.0f / 256.0f);         /* the chip's glide, 1/512 a sample at 88.2 kHz */
-            right += (right_to - right) * (1.0f / 256.0f);
-            const float l = out * left, r = out * right;       /* a side is up to 1.44 times the middle */
+            left[p] += (left_to - left[p]) * (1.0f / 256.0f);         /* the chip's glide, 1/512 a sample at 88.2 kHz */
+            right[p] += (right_to - right[p]) * (1.0f / 256.0f);
+            const float l = out * left[p], r = out * right[p];       /* a side is up to 1.44 times the middle */
             const float cl = l > VA_LEVEL_MAX ? VA_LEVEL_MAX : l < -VA_LEVEL_MAX ? -VA_LEVEL_MAX : l;
             const float cr = r > VA_LEVEL_MAX ? VA_LEVEL_MAX : r < -VA_LEVEL_MAX ? -VA_LEVEL_MAX : r;
             if (jp_mfx_wanted >= 0 && va_fx_mfx_active >= 0) {  /* through the multi-effect, which ends in the outputs */
@@ -525,7 +597,7 @@ void instrument_render(va_bus_t bus)
             bus[i][VA_SEND_CHORUS] += out * chorus;
             bus[i][VA_SEND_REVERB] += out * delay;
         }
-        for (int i = 0; i < 30; i++) dec[i] = dec[JP_BLOCK + i];
+        for (int i = 0; i < 30; i++) d[i] = d[JP_BLOCK + i];
     }
 
     /* voices the CPU can carry: down when a block takes too long, up again slowly */
