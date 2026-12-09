@@ -83,7 +83,11 @@ extern const char *const va_mfx_long[VA_MFX_TYPES + 1];
     VA_FX_MF_(b, 30, fnum), VA_FX_MF_(b, 31, fnum)
 
 /* VA_FX_PARAMS lists the slots one by one: it must be extended when the counts grow (NRPN LSB 16.. leaves room for 112) */
+#ifdef __cplusplus
+static_assert(VA_REVERB_SLOTS == 24 && VA_CHORUS_SLOTS == 10 && VA_MFX_SLOTS == 32, "extend VA_FX_PARAMS (fxstd.h)");
+#else
 _Static_assert(VA_REVERB_SLOTS == 24 && VA_CHORUS_SLOTS == 10 && VA_MFX_SLOTS == 32, "extend VA_FX_PARAMS (fxstd.h)");
+#endif
 
 /* Page entries that follow the patch (ui.c asks va_fx_page_param which parameter they show now). The PC program
  * sees them as unused (>= its parameter count) and shows every parameter instead. */
