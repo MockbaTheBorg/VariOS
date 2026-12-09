@@ -44,12 +44,14 @@ static void load(void)
     const uint32_t total = HEAD + patches + waves + shapers + MV_NPATTERNS * MV_PATTERN;
     uint8_t *buf = va_fw_malloc(total);
     if (!buf) { va_fs_close(fd); fail("No memory"); return; }
-    for (int i = 0; i < HEAD; i++) buf[i] = head[i];
-    uint32_t got = HEAD;
+    va_fs_close(fd);                    /* read the whole file again from its start, as before the header was looked at first */
+    fd = va_fs_open(MV_DATA_FILE);
+    if (fd < 0) { fail("No VIRUS.DAT"); return; }
+    uint32_t got = 0;
     while (got < total) {
-        uint32_t n = total - got;
-        if (n > 0x8000u) n = 0x8000u;
-        int r = va_fs_read(fd, buf + got, (int)n);
+        uint32_t chunk = total - got;
+        if (chunk > 0x8000u) chunk = 0x8000u;
+        int r = va_fs_read(fd, buf + got, (int)chunk);
         if (r <= 0) break;
         got += (uint32_t)r;
     }

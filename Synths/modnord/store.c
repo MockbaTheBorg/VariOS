@@ -35,9 +35,12 @@ static void load(void)
         fail("Bad NORD.DAT");
         return;
     }
-    const uint32_t total = n * MN_PATCH;
+    const uint32_t total = HEAD + n * MN_PATCH;
     uint8_t *buf = va_fw_malloc(total);
     if (!buf) { va_fs_close(fd); fail("No memory"); return; }
+    va_fs_close(fd);                    /* read the whole file again from its start, as before the header was looked at first */
+    fd = va_fs_open(MN_DATA_FILE);
+    if (fd < 0) { fail("No NORD.DAT"); return; }
     uint32_t got = 0;
     while (got < total) {
         int r = va_fs_read(fd, buf + got, (int)(total - got));
@@ -50,7 +53,7 @@ static void load(void)
         return;
     }
     mn_npatches = (int)n;
-    mn_patches = buf;
+    mn_patches = buf + HEAD;
     mn_state = MN_OK;
 }
 
