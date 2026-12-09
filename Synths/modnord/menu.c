@@ -71,9 +71,10 @@ const struct va_param mn_params[NPARAM] = {
     [P_VOLUME] = { "Vol", 14, 0, 100, F_PLAIN, 0, 0, 0 },
     [P_TRANSPOSE] = { "Trans", 15, 49, 24, F_TRANSPOSE, 0, 0, 0 },
     [P_BEND] = { "Bend", 16, 25, 2, F_PLAIN, 0, 0, 0 },
+    VA_FX_PARAMS(P_FX, F_PLAIN, F_NAMES),
 };
 
-#define NPAGES 15
+#define NPAGES (15 + VA_FX_NPAGES)
 static const struct va_page pages[NPAGES] = {
     VA_PAGE("SOUND", VA_PAGE_HOME),
     VA_PAGE("OSC", P_O1WAVE, N_FM, P_O2WAVE, N_O2SEMI, N_O2FINE, P_O2KBD, N_PW),
@@ -93,6 +94,7 @@ static const struct va_page pages[NPAGES] = {
             P_MORPH + N_MDEC, P_MORPH + N_MAMT),
     VA_PAGE("MORPH LFO", P_MORPH + N_L1RATE, P_MORPH + N_L1AMT, P_MORPH + N_L2RATE, P_MORPH + N_L2AMT),
     VA_PAGE("TUNING", P_VOLUME, P_TRANSPOSE, P_BEND),
+    VA_FX_PAGES(P_FX, P_VOLUME),
 };
 
 /* the byte of the sound behind a switch; 0 for the three flags */
@@ -115,6 +117,10 @@ void mn_set(int p, int v)
 {
     if (p < 0 || p >= NPARAM) return;
     v = clampi(v, 0, va_param_max(&mn_params[p]));
+    if (p >= P_FX) {
+        va_fx_set(&mn_value[P_FX], p - P_FX, v);      /* a type brings its values */
+        return;
+    }
     mn_value[p] = (uint8_t)v;
     if (p >= P_NPATCHBYTES) return;
     if (p < P_SWITCH) mn_patch[p] = (uint8_t)v;
@@ -319,6 +325,7 @@ static void poll(void)
         seen_loads = mn_loads;
         va_ui_loaded();
     }
+    va_fx_values(&mn_value[P_FX]);      /* asks the chip only when something changed */
 }
 
 void instrument_panel_flush(void)

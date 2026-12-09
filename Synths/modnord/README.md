@@ -24,6 +24,7 @@ The file holds Clavia's factory sounds: **keep it private, never commit it**.
 | C1-C3 on the sound screen | cutoff, resonance, filter envelope amount |
 | `<CURSOR` / `CURSOR>` | knob pages |
 | MENU > Edit | every byte of a sound: OSC, MIXER, FILTER, the three envelopes, LFO 1, LFO2/ARP, VOICE, four MORPH pages, TUNING |
+| MENU > Edit > REVERB, CHORUS, MFX | the SDK's effects on the effects chip (see `../../SDK/api/fxstd.h`); the sound goes to the chip as it leaves the synth, so the sends are global, not per sound. Kept in the settings file, not in the sound |
 | MENU > Patch | Revert, Arp hold |
 | MENU > MIDI, System | channel, knob mode, voices, save settings |
 
@@ -53,6 +54,7 @@ mod wheel moves when the wheel is set to Morph.
 | Mono, legato, poly; portamento; unison | there |
 | Four-slot performances (layers, splits), percussion kits | missing |
 | Storing sounds | missing |
+| Reverb, chorus and multi-effect (SDK effects chip; CC 91 / 93 sends, NRPN for the rest) | there; the original has none |
 
 ## How close it is
 
