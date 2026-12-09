@@ -52,12 +52,14 @@ static const uint8_t f_epiano[] = {
 static const uint8_t f_sax[] = {
     P_W1, W_SAXLP, P_W2, W_CLRNT, P_L2, 45,
     P_CUTOFF, 60, P_EMPH, 20, P_CONTOUR, 55, P_FA, 35, P_FD, 70, P_FS, 60, P_LA, 25, P_LS, 115,
-    P_VMODE, VM_LEGATO, P_GLIDE, 15, P_REVERB, 40, P_VOLUME, 78, 255,
+    P_VMODE, VM_LEGATO, P_GLIDE, 15, P_REVERB, 40, P_VOLUME, 78,
+    P_MFTYPE, 12, P_MF + 4, 40, P_MF + 9, 15, 255,
 };
 static const uint8_t f_clavi[] = {
     P_W1, W_CLAV, P_W2, W_CLAV, P_R2, 4, P_L2, 60, P_T2, 65,
     P_CUTOFF, 55, P_EMPH, 40, P_CONTOUR, 80, P_FA, 0, P_FD, 55, P_FS, 15, P_LA, 0, P_LD, 70, P_LS, 20,
-    P_KBDTR, 2, P_VELF, 50, P_VOLUME, 80, 255,
+    P_KBDTR, 2, P_VELF, 50, P_VOLUME, 80,
+    P_RVTYPE, 3, P_RVSEND, 25, 255,
 };
 static const uint8_t f_marimba[] = {
     P_W1, W_MARIM, P_W2, W_SINEH, P_R2, 4, P_L2, 40,
@@ -70,11 +72,13 @@ static const uint8_t f_vibes[] = {
 static const uint8_t f_flute[] = {
     P_W1, W_FLUTE, P_W2, W_SINEH, P_L2, 40, P_NOISE, 8,
     P_CUTOFF, 70, P_CONTOUR, 30, P_FA, 40, P_FS, 80, P_LA, 35, P_LS, 115, P_VMODE, VM_LEGATO, P_REVERB, 55,
-    P_VOLUME, 82, 255,
+    P_VOLUME, 82,
+    P_MFTYPE, 12, P_MF + 4, 40, P_MF + 9, 18, 255,
 };
 static const uint8_t f_chip[] = {
     P_W1, W_CHIP, P_W2, W_SQUARE, P_R2, 4, P_L2, 60,
-    P_CUTOFF, 110, P_LA, 0, P_LD, 40, P_LS, 120, P_VMODE, VM_MONO, P_VOLUME, 60, 255,
+    P_CUTOFF, 110, P_LA, 0, P_LD, 40, P_LS, 120, P_VMODE, VM_MONO, P_VOLUME, 60,
+    P_MFTYPE, 12, P_MF + 4, 50, P_MF + 9, 25, 255,
 };
 static const uint8_t f_thump[] = {
     P_W1, W_THUMP, P_R1, 3, P_W2, W_TRI, P_R2, 2, P_L2, 90,

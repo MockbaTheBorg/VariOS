@@ -136,22 +136,26 @@ static const uint8_t f_bass[] = {
 static const uint8_t f_bell[] = {
     P_W1, 3, P_R1, 3, P_W2, 3, P_R2, 4, P_L2, 85, P_T2, 127, P_W3, 3, P_R3, 5, P_L3, 40, P_T3, 100,
     P_CUTOFF, 60, P_CONTOUR, 90, P_FA, 0, P_FD, 80, P_FS, 0, P_LA, 0, P_LD, 90, P_LS, 0,
-    P_VELF, 50, P_VELL, 60, P_REVERB, 60, 255,
+    P_VELF, 50, P_VELL, 60, P_REVERB, 60,
+    P_RVTYPE, 9, 255,
 };
 static const uint8_t f_brass[] = {
     P_W1, 4, P_W2, 4, P_L2, 120, P_T2, 65, P_W3, 4, P_R3, 2, P_L3, 90,
     P_CUTOFF, 45, P_EMPH, 20, P_CONTOUR, 85, P_FA, 40, P_FD, 65, P_FS, 70, P_LA, 25, P_LD, 55, P_LS, 105,
-    P_KBDTR, 1, P_VELF, 30, P_VOLUME, 60, P_REVERB, 30, 255,
+    P_KBDTR, 1, P_VELF, 30, P_VOLUME, 60, P_REVERB, 30,
+    P_RVTYPE, 3, 255,
 };
 static const uint8_t f_lead[] = {
     P_W1, 1, P_W2, 1, P_R2, 4, P_L2, 70, P_T2, 65, P_W3, 2, P_R3, 2, P_L3, 80,
     P_CUTOFF, 85, P_EMPH, 30, P_CONTOUR, 40, P_FD, 60, P_FS, 60, P_LA, 0, P_LS, 110,
-    P_KBDTR, 2, P_GLIDE, 35, P_O3KBD, 1, P_REVERB, 35, 255,
+    P_KBDTR, 2, P_GLIDE, 35, P_O3KBD, 1, P_REVERB, 35,
+    P_MFTYPE, 12, P_MF + 4, 45, P_MF + 9, 22, 255,
 };
 static const uint8_t f_lfo[] = {     /* oscillator 3, Low, off the keyboard, into the oscillator pitches */
     P_W2, 0, P_L2, 110, P_T2, 65, P_W3, 3, P_R3, 0, P_O3KBD, 0, P_T3, 100,
     P_MODL, 0, P_MIX, 0, P_DEPTH, 12, P_OSCMOD, 1,
-    P_CUTOFF, 100, P_EMPH, 25, P_LD, 70, 255,
+    P_CUTOFF, 100, P_EMPH, 25, P_LD, 70,
+    P_MFTYPE, 12, P_MF + 4, 50, P_MF + 9, 25, 255,
 };
 static const uint8_t f_noise[] = {
     P_L1, 40, P_NOISE, 127, P_NTYPE, 1,
@@ -161,7 +165,8 @@ static const uint8_t f_noise[] = {
 static const uint8_t f_pad[] = {
     P_W1, 0, P_W2, 3, P_L2, 100, P_T2, 66, P_W3, 4, P_R3, 2, P_L3, 90, P_T3, 62, P_SPREAD, 70,
     P_CUTOFF, 50, P_CONTOUR, 60, P_FA, 85, P_FD, 90, P_FS, 70, P_LA, 75, P_LD, 85, P_LS, 110,
-    P_KBDTR, 1, P_VOLUME, 56, P_REVERB, 90, 255,
+    P_KBDTR, 1, P_VOLUME, 56, P_REVERB, 90,
+    P_CHTYPE, 4, 255,
 };
 static const uint8_t f_soft[] = {       /* soft strings */
     P_W1, 0, P_W2, 0, P_L2, 115, P_T2, 66, P_W3, 2, P_R3, 4, P_L3, 45, P_T3, 62, P_SPREAD, 55,
@@ -176,11 +181,13 @@ static const uint8_t f_keys[] = {       /* glass keys */
 static const uint8_t f_acid[] = {       /* acid line */
     P_W1, 0, P_R1, 2,
     P_CUTOFF, 22, P_EMPH, 105, P_CONTOUR, 100, P_FA, 0, P_FD, 48, P_FS, 0, P_LA, 0, P_LS, 120,
-    P_KBDTR, 1, P_VELF, 60, P_VMODE, VM_LEGATO, P_GLIDE, 28, P_VOLUME, 78, 255,
+    P_KBDTR, 1, P_VELF, 60, P_VMODE, VM_LEGATO, P_GLIDE, 28, P_VOLUME, 78,
+    P_MFTYPE, 12, P_MF + 4, 55, P_MF + 9, 28, 255,
 };
 static const uint8_t f_unison[] = {     /* detuned saws */
     P_W2, 0, P_L2, 127, P_T2, 65, P_CUTOFF, 75, P_EMPH, 15, P_CONTOUR, 45, P_FD, 65, P_FS, 60, P_LA, 8, P_LS, 115,
-    P_VMODE, VM_MONO, P_UNI, 5, P_UDET, 70, P_REVERB, 35, P_VOLUME, 70, 255,
+    P_VMODE, VM_MONO, P_UNI, 5, P_UDET, 70, P_REVERB, 35, P_VOLUME, 70,
+    P_MFTYPE, 12, P_MF + 4, 45, P_MF + 9, 20, 255,
 };
 static const uint8_t f_wobble[] = {     /* the LFO through slot 1 into the cutoff */
     P_W1, 1, P_R1, 2, P_W2, 4, P_R2, 1, P_L2, 100,
@@ -194,7 +201,8 @@ static const uint8_t f_sweep[] = {      /* envelope A opens the filter slowly */
 };
 static const uint8_t f_organ[] = {      /* square drawbars */
     P_W1, 1, P_W2, 1, P_R2, 4, P_L2, 90, P_W3, 1, P_R3, 5, P_L3, 55,
-    P_CUTOFF, 95, P_CONTOUR, 10, P_LA, 0, P_LD, 20, P_LS, 127, P_CHTYPE, 2, P_REVERB, 30, P_VOLUME, 60, 255,
+    P_CUTOFF, 95, P_CONTOUR, 10, P_LA, 0, P_LD, 20, P_LS, 127, P_CHTYPE, 2, P_REVERB, 30, P_VOLUME, 60,
+    P_CHTYPE, 1, P_MFTYPE, 26, 255,
 };
 static const uint8_t f_pluck[] = {      /* short pluck with an echo-like tail */
     P_W1, 4, P_W2, 2, P_R2, 4, P_L2, 70, P_T2, 65,
@@ -219,7 +227,8 @@ static const uint8_t f_bass[] = {
 static const uint8_t f_lead[] = {
     P_W2, 2, P_L2, 110, P_T2, 65, P_W3, 3, P_R3, 2, P_L3, 90,
     P_CUTOFF, 75, P_EMPH, 40, P_CONTOUR, 55, P_FA, 20, P_FD, 65, P_FS, 65, P_LA, 6, P_LS, 115,
-    P_KBDTR, 2, P_GLIDE, 35, P_VMODE, VM_LEGATO, P_REVERB, 35, P_VOLUME, 90, 255,
+    P_KBDTR, 2, P_GLIDE, 35, P_VMODE, VM_LEGATO, P_REVERB, 35, P_VOLUME, 90,
+    P_MFTYPE, 12, P_MF + 4, 45, P_MF + 9, 22, 255,
 };
 static const uint8_t f_brass[] = {
     P_L1, 120, P_W2, 2, P_L2, 120, P_T2, 66, P_W3, 2, P_R3, 3, P_L3, 100, P_T3, 63,
@@ -246,7 +255,8 @@ static const uint8_t f_wind[] = {
 static const uint8_t f_keys[] = {
     P_W1, 0, P_L1, 127, P_W2, 4, P_R2, 4, P_L2, 70, P_T2, 65, P_W3, 2, P_L3, 60, P_T3, 62,
     P_CUTOFF, 50, P_EMPH, 10, P_CONTOUR, 75, P_FA, 0, P_FD, 72, P_FS, 15, P_LA, 0, P_LD, 82, P_LS, 40,
-    P_KBDTR, 2, P_VELF, 45, P_VELL, 60, P_BOARD, 35, P_REVERB, 40, 255,
+    P_KBDTR, 2, P_VELF, 45, P_VELL, 60, P_BOARD, 35, P_REVERB, 40,
+    P_CHTYPE, 2, 255,
 };
 static const uint8_t f_sub[] = {        /* sub bass: triangle and a low square */
     P_W1, 0, P_R1, 1, P_W2, 3, P_R2, 2, P_L2, 55,
@@ -257,16 +267,19 @@ static const uint8_t f_flute[] = {      /* flute lead with delayed breath */
     P_W1, 0, P_R1, 4, P_W2, 0, P_R2, 4, P_L2, 60, P_T2, 65, P_NOISE, 12,
     P_CUTOFF, 60, P_CONTOUR, 35, P_FA, 45, P_FD, 70, P_FS, 70, P_LA, 35, P_LS, 115,
     P_SLOT1, S_LFO, P_SLOT1 + 1, D_PIT1, P_SLOT1 + 2, 66, P_LFOR, 66, P_VMODE, VM_LEGATO, P_REVERB, 55,
-    P_VOLUME, 85, 255,
+    P_VOLUME, 85,
+    P_MFTYPE, 12, P_MF + 4, 40, P_MF + 9, 18, 255,
 };
 static const uint8_t f_clav[] = {       /* funk clav: narrow pulses */
     P_W1, 5, P_R1, 3, P_W2, 5, P_R2, 4, P_L2, 90, P_T2, 65,
     P_CUTOFF, 45, P_EMPH, 40, P_CONTOUR, 90, P_FA, 0, P_FD, 50, P_FS, 10, P_LA, 0, P_LD, 65, P_LS, 15,
-    P_KBDTR, 2, P_VELF, 55, P_VOLUME, 88, 255,
+    P_KBDTR, 2, P_VELF, 55, P_VOLUME, 88,
+    P_RVTYPE, 3, P_RVSEND, 25, P_MFTYPE, 24, 255,
 };
 static const uint8_t f_uni[] = {        /* unison saw lead */
     P_W2, 2, P_L2, 127, P_T2, 65, P_CUTOFF, 72, P_EMPH, 20, P_CONTOUR, 45, P_FD, 65, P_FS, 65, P_LA, 6, P_LS, 115,
-    P_VMODE, VM_MONO, P_UNI, 4, P_UDET, 60, P_GLIDE, 20, P_REVERB, 35, P_VOLUME, 70, 255,
+    P_VMODE, VM_MONO, P_UNI, 4, P_UDET, 60, P_GLIDE, 20, P_REVERB, 35, P_VOLUME, 70,
+    P_MFTYPE, 12, P_MF + 4, 45, P_MF + 9, 20, 255,
 };
 static const uint8_t f_wah[] = {        /* wah bass: velocity opens the filter */
     P_R1, 2, P_W2, 3, P_R2, 2, P_L2, 85, P_T2, 65,
@@ -286,7 +299,8 @@ static const uint8_t f_octave[] = {     /* two octaves, short */
 static const uint8_t f_zap[] = {        /* envelope A drops the pitch: a synth drum */
     P_W1, 0, P_R1, 2, P_NOISE, 20,
     P_CUTOFF, 55, P_CONTOUR, 40, P_FD, 40, P_FS, 0, P_LA, 0, P_LD, 55, P_LS, 0, P_LDSW, 1,
-    P_EA_A, 0, P_EA_D, 40, P_EA_S, 0, P_SLOT1, S_ENVA, P_SLOT1 + 1, D_PIT1, P_SLOT1 + 2, 104, P_VOLUME, 100, 255,
+    P_EA_A, 0, P_EA_D, 40, P_EA_S, 0, P_SLOT1, S_ENVA, P_SLOT1 + 1, D_PIT1, P_SLOT1 + 2, 104, P_VOLUME, 100,
+    P_RVTYPE, 3, P_RVSEND, 45, 255,
 };
 static const uint8_t *const factory[VA_NFACTORY] = {
     f_init, f_bass, f_lead, f_brass, f_pwm, f_growl, f_wind, f_keys,
@@ -308,7 +322,9 @@ static void factory_patch(int i, char *name, uint8_t *values, uint8_t *extra)
     (void)extra;
     for (int k = 0; k < NAME_LEN; k++) name[k] = factory_name[i][k];
     for (const uint8_t *f = factory[i]; *f != 255; f += 2) values[f[0]] = f[1];
-    va_fx_factory(&values[P_FX]);
+    va_fx_factory(&values[P_FX]);               /* the types' own settings, then the patch's changes to them */
+    for (const uint8_t *f = factory[i]; *f != 255; f += 2)
+        if (f[0] >= P_FX && f[0] < P_FX + VA_FXP_COUNT) values[f[0]] = f[1];
 }
 
 static void apply_patch(const uint8_t *v, const uint8_t *extra, int extra_len)
