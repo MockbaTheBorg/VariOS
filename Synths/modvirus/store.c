@@ -8,6 +8,7 @@
 const int16_t *mv_waves, *mv_shapers;
 const uint8_t *mv_patches, *mv_patterns;
 volatile int mv_ready;
+volatile int mv_npatches = MV_NPATCHES;
 volatile uint8_t mv_state;
 const char *volatile mv_error = "";
 volatile uint8_t mv_patch[MV_PATCH];
@@ -24,16 +25,27 @@ static void fail(const char *why) { mv_error = why; mv_state = MV_ERROR; }
 
 static void load(void)
 {
-    const uint32_t patches = MV_NPATCHES * MV_PATCH;
+    uint8_t head[HEAD];
     const uint32_t waves = (uint32_t)MV_NWAVES * MV_LEVELS * MV_TSIZE * 2u;
     const uint32_t shapers = (uint32_t)MV_NSHAPERS * MV_SHAPE_SIZE * 2u;
-    const uint32_t total = HEAD + patches + waves + shapers + MV_NPATTERNS * MV_PATTERN;
     mv_state = MV_LOADING;
     int fd = va_fs_open(MV_DATA_FILE);
     if (fd < 0) { fail("No VIRUS.DAT"); return; }
+    if (va_fs_read(fd, head, HEAD) != HEAD) { va_fs_close(fd); fail("Bad VIRUS.DAT"); return; }
+    const uint32_t n = le32(head + 4);
+    if (le32(head) != 0x31524956u /* "VIR1" */ || n < MV_NPATCHES || n > MV_MAX_PATCHES || n % 128 ||
+        le32(head + 8) != MV_NWAVES || le32(head + 12) != MV_LEVELS || le32(head + 16) != MV_TSIZE ||
+        le32(head + 20) != MV_NSHAPERS || le32(head + 24) != MV_SHAPE_SIZE || le32(head + 28) != MV_NPATTERNS) {
+        va_fs_close(fd);
+        fail("Bad VIRUS.DAT");
+        return;
+    }
+    const uint32_t patches = n * MV_PATCH;
+    const uint32_t total = HEAD + patches + waves + shapers + MV_NPATTERNS * MV_PATTERN;
     uint8_t *buf = va_fw_malloc(total);
     if (!buf) { va_fs_close(fd); fail("No memory"); return; }
-    uint32_t got = 0;
+    for (int i = 0; i < HEAD; i++) buf[i] = head[i];
+    uint32_t got = HEAD;
     while (got < total) {
         uint32_t n = total - got;
         if (n > 0x8000u) n = 0x8000u;
@@ -42,12 +54,11 @@ static void load(void)
         got += (uint32_t)r;
     }
     va_fs_close(fd);
-    if (got != total || le32(buf) != 0x31524956u /* "VIR1" */ || le32(buf + 4) != MV_NPATCHES ||
-        le32(buf + 8) != MV_NWAVES || le32(buf + 12) != MV_LEVELS || le32(buf + 16) != MV_TSIZE ||
-        le32(buf + 20) != MV_NSHAPERS || le32(buf + 24) != MV_SHAPE_SIZE || le32(buf + 28) != MV_NPATTERNS) {
+    if (got != total) {
         fail("Bad VIRUS.DAT");
         return;
     }
+    mv_npatches = (int)n;
     mv_patches = buf + HEAD;
     mv_waves = (const int16_t *)(const void *)(buf + HEAD + patches);
     mv_shapers = (const int16_t *)(const void *)(buf + HEAD + patches + waves);
@@ -66,7 +77,7 @@ static void take(const uint8_t *p)
 
 void mv_select(int sound)
 {
-    if (sound < 0 || sound >= MV_NPATCHES) return;
+    if (sound < 0 || sound >= mv_npatches) return;
     if (!mv_patches) { want = sound; return; }
     mv_sound = sound;
     take(mv_patches + (uint32_t)sound * MV_PATCH);
@@ -107,6 +118,6 @@ void mv_patch_name(const volatile uint8_t *p, char *out)
 
 void mv_sound_name(int sound, char *out)
 {
-    if (!mv_patches || sound < 0 || sound >= MV_NPATCHES) { out[0] = 0; return; }
+    if (!mv_patches || sound < 0 || sound >= mv_npatches) { out[0] = 0; return; }
     mv_patch_name(mv_patches + (uint32_t)sound * MV_PATCH, out);
 }

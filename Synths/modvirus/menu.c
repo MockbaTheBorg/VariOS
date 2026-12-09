@@ -360,8 +360,8 @@ static void format(int p, int v, char *out)
     *va_dec(out, (uint32_t)v) = 0;
 }
 
-/* ---------- patch screen: six banks of 128, CC32 and Program Change ---------- */
-static int l_end(int l) { (void)l; return mv_patches ? MV_NPATCHES : 0; }
+/* ---------- patch screen: banks of 128 (six, more if VIRUS.DAT has them), CC32 and Program Change ---------- */
+static int l_end(int l) { (void)l; return mv_patches ? mv_npatches : 0; }
 static int l_ok(int l, int i) { (void)l; (void)i; return 1; }
 static int l_current(int *l) { *l = 0; return mv_sound; }
 static void l_play(int l, int i) { (void)l; mv_panic = 1; mv_select(i); wake(); }

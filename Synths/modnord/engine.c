@@ -774,7 +774,7 @@ void instrument_midi(const uint8_t *m)
     case 0xC0:
         if (m[1] >= MN_PER_BANK) return;
         all_off(0);
-        mn_select((ctl.bank < MN_NBANKS ? ctl.bank : 0) * MN_PER_BANK + m[1]);
+        mn_select((ctl.bank < mn_npatches / MN_PER_BANK ? ctl.bank : 0) * MN_PER_BANK + m[1]);
         return;
     case 0xE0: ctl.bend = (float)((m[1] | m[2] << 7) - 8192) * (1.0f / 8192.0f); return;
     }

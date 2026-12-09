@@ -174,7 +174,7 @@ static void format(int p, int v, char *out)
 }
 
 /* ---------- sound screen: four banks of 99, CC32 and Program Change ---------- */
-static int l_end(int l) { (void)l; return mn_patches ? MN_NPATCHES : 0; }
+static int l_end(int l) { (void)l; return mn_patches ? mn_npatches : 0; }
 static int l_ok(int l, int i) { (void)l; (void)i; return 1; }
 static int l_current(int *l) { *l = 0; return mn_sound; }
 static void l_play(int l, int i) { (void)l; mn_panic = 1; mn_select(i); wake(); }

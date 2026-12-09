@@ -28,7 +28,7 @@ The file holds Clavia's factory sounds: **keep it private, never commit it**.
 | MENU > Patch | Revert, Arp hold |
 | MENU > MIDI, System | channel, knob mode, voices, save settings |
 
-Nord Lead sounds have no names. Sound 11 of bank 2 shows as `002:010 Nord C11`: banks A to D of 99 sounds each.
+`NORD.DAT` may hold more banks of 99 after the four factory ones (up to 8): `Tools/rom/jmj/jmjbanks.py` adds the Jarrelook banks E and F from `RomCard/SYX/NORD`. Nord Lead sounds have no names. Sound 11 of bank 2 shows as `002:010 Nord C11`: banks A to D of 99 sounds each.
 
 Settings (channel, voices, knob mode, volume, transpose, bend range, current sound) are saved to `B:\MODNORD.cfg`.
 

@@ -19,7 +19,7 @@ The file holds the factory patches and data measured from the original: **keep i
 
 | Control | Action |
 |---|---|
-| VALUE on the patch screen | browse the 768 patches (banks of 128), ENTER loads |
+| VALUE on the patch screen | browse the patches (banks of 128: the 768 factory ones, plus any banks `VIRUS.DAT` adds, up to 1024; `Tools/rom/jmj/jmjbanks.py` adds the Jarrelook banks G and H from `RomCard/SYX/VIRUS`), ENTER loads |
 | C1-C3 on the patch screen | cutoff, resonance, filter envelope amount |
 | `<CURSOR` / `CURSOR>` | knob pages |
 | MENU > Edit | all parameter pages: every patch byte the engine reads (174), grouped as FILTER, OSC 1-3, LFO 1-3, VELOCITY, DELAY, CHORUS, PHASER, DIST, EQ, ARP and the six matrix SLOTs |

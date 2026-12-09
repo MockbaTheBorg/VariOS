@@ -14,7 +14,8 @@
 
 #define MN_DATA_FILE    "B:\\ROM\\NORD\\NORD.DAT"
 #define MN_PATCH        66              /* a Nord Lead sound, as its SysEx dump carries it */
-#define MN_NBANKS       4
+#define MN_NBANKS       4               /* the factory banks; NORD.DAT may add more */
+#define MN_MAX_BANKS    8
 #define MN_PER_BANK     99
 #define MN_NPATCHES     (MN_NBANKS * MN_PER_BANK)
 #define MN_MAX_VOICES   20              /* as many as the original */
@@ -34,7 +35,8 @@ enum {
 #define MN_DIST     0x10
 
 /* ---------- data from the card (store.c) ---------- */
-extern const uint8_t *mn_patches;       /* MN_NPATCHES * MN_PATCH */
+extern const uint8_t *mn_patches;       /* mn_npatches * MN_PATCH */
+extern volatile int mn_npatches;        /* from the file: MN_NPATCHES, plus banks of 99 added after the factory ones */
 extern volatile int mn_ready;           /* the data is loaded */
 enum { MN_IDLE, MN_LOADING, MN_OK, MN_ERROR };
 extern volatile uint8_t mn_state;

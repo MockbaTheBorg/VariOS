@@ -1492,7 +1492,7 @@ void instrument_midi(const uint8_t *m)
     case 0xB0: control(m[1], m[2]); return;
     case 0xC0: {
         int bank = (int)(ctl.cc[32] * 127.0f + .5f);
-        if (bank > 5) bank = 0;
+        if (bank >= mv_npatches / 128) bank = 0;
         all_off(0);
         mv_select(bank * 128 + m[1]);
         return;

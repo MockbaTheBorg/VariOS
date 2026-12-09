@@ -13,7 +13,8 @@
 
 #define MV_DATA_FILE    "B:\\ROM\\VIRUS\\VIRUS.DAT"
 #define MV_PATCH        256
-#define MV_NPATCHES     768
+#define MV_NPATCHES     768             /* the factory banks; VIRUS.DAT may add more */
+#define MV_MAX_PATCHES  1024
 #define MV_NWAVES       65              /* 0 sine, 1 triangle, 2..63 spectral, 64 saw */
 #define MV_SAW          64
 #define MV_LEVELS       10
@@ -66,7 +67,8 @@ enum {
 /* ---------- data from the card (store.c) ---------- */
 extern const int16_t *mv_waves;         /* MV_NWAVES * MV_LEVELS * MV_TSIZE, 16383 = 1.0 */
 extern const int16_t *mv_shapers;       /* MV_NSHAPERS * MV_SHAPE_SIZE over -2..+2 */
-extern const uint8_t *mv_patches;       /* MV_NPATCHES * 256 */
+extern const uint8_t *mv_patches;       /* mv_npatches * 256 */
+extern volatile int mv_npatches;        /* from the file: MV_NPATCHES, plus banks of 128 added after the factory ones */
 extern const uint8_t *mv_patterns;      /* MV_NPATTERNS * MV_PATTERN */
 extern volatile int mv_ready;           /* the data is loaded */
 enum { MV_IDLE, MV_LOADING, MV_OK, MV_ERROR };
