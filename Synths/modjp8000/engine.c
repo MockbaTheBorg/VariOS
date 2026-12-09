@@ -42,7 +42,7 @@ static struct voice {
 static struct { int16_t bend; uint8_t sustain, wheel; } ctl;
 static int part_due;
 static uint32_t stamp, seen_loads, seen_edits;
-static uint8_t previewing, bank;
+static uint8_t previewing, bank, bank_lsb;
 /* the two parts: the upper's patch is jp_patch, the lower's jp_patch_lo (a performance's) */
 #define NHELD 16
 static struct part_state {
@@ -392,14 +392,53 @@ static void note_on(int key, int velocity)
     if (mode == MODE_DUAL) part_note_on(1, key, velocity);
 }
 
+/* The arpeggiator plays the parts of arp_mask (bit 0 upper, 1 lower); 4 = as the keys go (split: by the key). Single mode:
+ * the upper part. Dual: the part the destination names, both for "Both". Split: the keys of the destination's side feed it
+ * and the others play on, the original's left-hand arpeggio with the right hand free. */
+static uint8_t arp_mask = 4;
+static uint8_t via_arp[128];            /* the keys that went to the arpeggiator */
+
 void jp_play(int key, int velocity, int from)
 {
     glide_key = from;
-    note_on(key, velocity);
+    if (arp_mask == 4) note_on(key, velocity);
+    else
+        for (int p = 0; p < 2; p++)
+            if (arp_mask >> p & 1) part_note_on(p, key, velocity);
     glide_key = -1;
 }
 
-void jp_stop(int key) { note_off(key, 64); }
+void jp_stop(int key)
+{
+    if (arp_mask == 4) note_off(key, 64);
+    else
+        for (int p = 0; p < 2; p++)
+            if (arp_mask >> p & 1) part_note_off(p, key, 64);
+}
+
+/* a key of the keyboard */
+static void key_event(int key, int velocity, int on)
+{
+    if (!jp_value[P_ARP] && !via_arp[key]) {
+        if (on) note_on(key, velocity); else note_off(key, velocity);
+        return;
+    }
+    const int mode = perf_mode(), dest = jp_perf[PF_ARPDEST - 0x10] > 2 ? 2 : jp_perf[PF_ARPDEST - 0x10];
+    int feed = 1;
+    if (on) {
+        if (mode == MODE_SPLIT) {
+            const int p = key >= jp_perf[PF_SPLIT - 0x10] ? 0 : 1;
+            feed = dest == 2 || dest == p;
+            arp_mask = dest == 2 ? 4 : (uint8_t)(1 << dest);
+        } else arp_mask = mode == MODE_DUAL ? (dest == 2 ? 3 : (uint8_t)(1 << dest)) : 1;
+        via_arp[key] = (uint8_t)feed;
+    } else feed = via_arp[key];
+    if (feed) {
+        jp_arp_key(key, on ? velocity : 0);
+        if (!on) via_arp[key] = 0;
+    } else if (on) note_on(key, velocity);
+    else note_off(key, velocity);
+}
 
 static void all_off(int cut)
 {
@@ -434,6 +473,7 @@ static void control(int cc, int v)
 {
     switch (cc) {
     case 0: bank = (uint8_t)v; return;
+    case 32: bank_lsb = (uint8_t)v; return;
     case 1: ctl.wheel = (uint8_t)(v == 127 ? 128 : v); return;
     case 64:
         ctl.sustain = v >= 64;
@@ -465,23 +505,20 @@ void instrument_midi(const uint8_t *m)
     if (jp_channel && (st & 15) != jp_channel - 1) return;
     switch (st & 0xF0) {
     case 0x90:
-        if (jp_value[P_ARP]) jp_arp_key(m[1], m[2]);
-        else if (m[2]) note_on(m[1], m[2]);
-        else note_off(m[1], 64);
+        key_event(m[1], m[2], m[2] != 0);
         return;
     case 0x80:
-        if (jp_value[P_ARP]) jp_arp_key(m[1], 0);
-        else note_off(m[1], m[2]);
+        key_event(m[1], m[2], 0);
         return;
     case 0xB0: control(m[1], m[2]); return;
     case 0xC0: {                            /* bank select MSB 80: the user patches; else the presets */
-        if (bank == JP_PERF_BANK) {
+        if (bank_lsb == 1) {                    /* CC 32: 0 presets, 1 performances, 2 user patches (as the other synths); MSB 80 is the original's user bank */
             if (m[1] >= JP_NPERF) return;
             jp_panic = 1;
             jp_select_perf(m[1]);
             return;
         }
-        const int s = (bank == 80 ? JP_NPATCHES : 0) + m[1];
+        const int s = (bank == 80 || bank_lsb == 2 ? JP_NPATCHES : 0) + m[1];
         if (jp_ready && !jp_sound_used(s)) return;
         jp_panic = 1;
         jp_select(s);
@@ -571,7 +608,7 @@ void instrument_render(va_bus_t bus)
         int32_t *const d = dec[p];
         for (int i = 0; i < JP_BLOCK; i++) d[30 + i] = mix[p][i];
         const float gain = LEVEL * (float)jp_value[P_VOLUME] * (1.0f / 100.0f);
-        const float chorus = (float)jp_send_chorus * (1.0f / 4096.0f), delay = (float)jp_send_delay * (1.0f / 4096.0f);
+        const float chorus = (float)jp_send_chorus * (1.0f / 4096.0f), delay = (float)jp_send_delay[p] * (1.0f / 4096.0f);
         float left_to, right_to;
         pan_gains(p, &left_to, &right_to);
         for (int i = 0; i < VA_BLOCK_FRAMES; i++) {

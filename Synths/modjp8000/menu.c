@@ -32,6 +32,7 @@ static const char *const mfxtypes[12] = { "SChSl", "SChMd", "SChFs", "SChCl", "F
                                           "Frz 1", "Frz 2" };
 static const char *const dlytypes[5] = { "PanLR", "PanRL", "PanSh", "MonoS", "MonoL" };
 static const char *const keymodes[3] = { "Singl", "Dual", "Split" };
+static const char *const arpdests[3] = { "Upper", "Lower", "Both" };
 static const char *const parts[2] = { "Upper", "Lower" };
 static const char *const waves1[7] = { "SpSaw", "TWM", "Noise", "FBack", "Pulse", "Saw", "Tri" };
 
@@ -88,6 +89,7 @@ const struct va_param jp_params[NPARAM] = {
     [P_KEYMODE] = { "Keys", 85, 3, 0, F_NAMES, keymodes, 0, 0 },
     [P_SPLIT] = { "Split", 86, 128, 60, F_PLAIN, 0, 0, 0 },
     [P_DETUNE] = { "Detun", 87, 101, 50, F_FINE, 0, 0, 0 },
+    [P_ARPDEST] = { "ArpTo", 100, 3, 0, F_NAMES, arpdests, 0, 0 },
     [P_VASSIGN] = { "Voice", 88, 5, 2, F_VASSIGN, 0, 0, 0 },
     [P_UTRANS] = { "UTran", 89, 49, 24, F_TRANSPOSE, 0, 0, 0 },
     [P_LTRANS] = { "LTran", 90, 49, 24, F_TRANSPOSE, 0, 0, 0 },
@@ -117,11 +119,11 @@ static const struct va_page pages[NPAGES] = {
     VA_PAGE("CHORUS", P_MFXTYPE, P_MFXLEV),
     VA_PAGE("DELAY", P_DLYTYPE, P_DLYTIME, P_DLYFB, P_DLYLEV),
     VA_PAGE("TUNING", P_VOLUME, P_TRANSPOSE, P_BENDUP, P_BENDDN),
-    VA_PAGE("PERFORM", P_KEYMODE, P_SPLIT, P_DETUNE, P_VASSIGN, P_UTRANS, P_LTRANS, P_PART),
+    VA_PAGE("PERFORM", P_KEYMODE, P_SPLIT, P_DETUNE, P_ARPDEST, P_VASSIGN, P_UTRANS, P_LTRANS, P_PART),
 };
 
 /* the performance parameters and the bytes of jp_perf they are */
-static const uint8_t perf_byte[P_PART - P_KEYMODE] = { PF_MODE, PF_SPLIT, PF_DETUNE, PF_VASSIGN, PF_UTRANS, PF_LTRANS };
+static const uint8_t perf_byte[P_PART - P_KEYMODE] = { PF_MODE, PF_SPLIT, PF_DETUNE, PF_ARPDEST, PF_VASSIGN, PF_UTRANS, PF_LTRANS };
 
 static void perf_to_values(void)
 {
@@ -212,7 +214,7 @@ static void format(int p, int v, char *out)
 }
 
 /* ---------- sound screen: the preset and the user patches, as bank select and Program Change pick them ---------- */
-enum { L_PRESET, L_USER, L_PERF, NLISTS };
+enum { L_PRESET, L_PERF, L_USER, NLISTS };      /* Home 000, 001, 002; CC 32 selects them */
 static int l_sound(int l, int i) { return (l == L_USER ? JP_NPATCHES : 0) + i; }
 static int l_end(int l) { return !jp_ready ? 0 : l == L_USER ? JP_NUSER : l == L_PERF ? JP_NPERF : JP_NPATCHES; }
 static int l_ok(int l, int i) { return l == L_PERF ? i < JP_NPERF && jp_ready : jp_sound_used(l_sound(l, i)); }
@@ -229,7 +231,7 @@ static void l_play(int l, int i)
     wake();
 }
 static void l_name(int l, int i, char *out) { if (l == L_PERF) jp_perf_name(i, out); else jp_sound_name(l_sound(l, i), out); }
-static int l_number(int l, int i, int *bank) { *bank = l == L_USER ? 80 : l == L_PERF ? JP_PERF_BANK : 0; return i; }
+static int l_number(int l, int i, int *bank) { *bank = l; return i; }
 static const struct va_lists lists = { NLISTS, l_end, l_ok, l_current, l_play, l_name, l_number };
 
 static int busy(void) { return jp_busy(); }
@@ -329,25 +331,30 @@ static void r_none_load(int slot) { (void)slot; }
 static void r_none_get(int slot, char *name, uint8_t *values) { (void)slot; (void)name; (void)values; }
 static void r_none_put(int user, const char *name, const uint8_t *values) { (void)user; (void)name; (void)values; }
 static void r_none_store(int user, const char *name) { (void)user; (void)name; }
-/* the PC program's list: the presets, then the user patches that exist */
+/* the PC program's list: the presets, the performances, then the user patches that exist */
 static int r_count(void)
 {
     int n = l_end(L_PRESET);
-    for (int i = 0; n && i < JP_NUSER; i++) n += jp_used[i];
+    if (!n) return 0;
+    n += JP_NPERF;
+    for (int i = 0; i < JP_NUSER; i++) n += jp_used[i];
     return n;
 }
-static int r_sound(int k)
+static int r_sound(int k)       /* a sound number; performances are JP_NPATCHES + JP_NUSER + n */
 {
     if (k < JP_NPATCHES) return k;
     k -= JP_NPATCHES;
+    if (k < JP_NPERF) return JP_NPATCHES + JP_NUSER + k;
+    k -= JP_NPERF;
     for (int i = 0; i < JP_NUSER; i++)
         if (jp_used[i] && !k--) return JP_NPATCHES + i;
     return -1;
 }
 static int r_index(int sound)
 {
+    if (jp_perf_no >= 0) return JP_NPATCHES + jp_perf_no;
     if (sound < JP_NPATCHES) return sound;
-    int k = JP_NPATCHES;
+    int k = JP_NPATCHES + JP_NPERF;
     for (int i = 0; i < sound - JP_NPATCHES; i++) k += jp_used[i];
     return k;
 }
@@ -391,12 +398,24 @@ static const char *r_entry(int i, int *is_dir)
 static void r_preset(int i, char *name, int *bank, int *program)
 {
     const int s = r_sound(i);
+    if (s >= JP_NPATCHES + JP_NUSER) {
+        jp_perf_name(s - JP_NPATCHES - JP_NUSER, name);
+        *bank = 1;
+        *program = s - JP_NPATCHES - JP_NUSER;
+        return;
+    }
     jp_sound_name(s, name);
-    *bank = s >= JP_NPATCHES ? 80 : 0;
+    *bank = s >= JP_NPATCHES ? 2 : 0;
     *program = s & 127;
 }
 static void r_open(int entry) { (void)entry; }
-static void r_select(int preset) { jp_panic = 1; jp_select(r_sound(preset)); wake(); }
+static void r_select(int preset)
+{
+    const int s = r_sound(preset);
+    jp_panic = 1;
+    if (s >= JP_NPATCHES + JP_NUSER) jp_select_perf(s - JP_NPATCHES - JP_NUSER); else jp_select(s);
+    wake();
+}
 static void r_drive(int d) { (void)d; }
 static const struct va_remote_browser browser = {
     r_browse, r_entry, r_preset, r_open, r_select, r_drive, request_save, r_write,

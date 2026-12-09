@@ -18,7 +18,6 @@
 #define JP_NAME         16
 #define JP_MAX_VOICES   6
 #define JP_MIN_VOICES   1
-#define JP_PERF_BANK    82              /* bank select MSB of the performances */
 #define JP_NPERF        65              /* the performances: 64 and the initial one */
 #define JP_PERF         0x180           /* a performance as the firmware holds it: name, 48 bytes, upper and lower patch */
 #define JP_PERF_BYTES   0x30            /* bytes 0x10..0x3F of it, the SysEx addresses of the common block and the part blocks */
@@ -37,7 +36,7 @@ enum {
 };
 
 /* the performance bytes, by SysEx address (index jp_perf[a - 0x10]) */
-enum { PF_MODE = 0x10, PF_SPLIT = 0x11, PF_DETUNE = 0x13, PF_VASSIGN = 0x16, PF_UCH = 0x32, PF_UTRANS = 0x33, PF_LCH = 0x3A, PF_LTRANS = 0x3B };
+enum { PF_MODE = 0x10, PF_SPLIT = 0x11, PF_DETUNE = 0x13, PF_ARPDEST = 0x15, PF_VASSIGN = 0x16, PF_UCH = 0x32, PF_UTRANS = 0x33, PF_LCH = 0x3A, PF_LTRANS = 0x3B };
 enum { MODE_SINGLE, MODE_DUAL, MODE_SPLIT };
 
 /* ---------- data from the card (store.c) ---------- */
@@ -106,7 +105,7 @@ enum {
     P_NPATCHBYTES,
     P_VOLUME = P_NPATCHBYTES, P_TRANSPOSE,
     P_ARP, P_ARPMODE, P_ARPPAT, P_ARPRANGE, P_ARPHOLD,
-    P_KEYMODE, P_SPLIT, P_DETUNE, P_VASSIGN, P_UTRANS, P_LTRANS, P_PART,       /* the performance: from jp_perf; P_PART picks the part the panel edits */
+    P_KEYMODE, P_SPLIT, P_DETUNE, P_ARPDEST, P_VASSIGN, P_UTRANS, P_LTRANS, P_PART,       /* the performance: from jp_perf; P_PART picks the part the panel edits */
     NPARAM
 };
 extern volatile uint8_t jp_value[NPARAM];
@@ -120,7 +119,7 @@ void jp_panel_init(void);
 /* ---------- effects (effects.c) ---------- */
 /* send gains at a level of 127 */
 #define JP_DELAY_SEND   0x09E0          /* echo level as measured on the original: -1.6 dB at 127 */
-extern volatile uint16_t jp_send_chorus, jp_send_delay;
+extern volatile uint16_t jp_send_chorus, jp_send_delay[2];     /* the delay send of each part */
 extern volatile int8_t jp_mfx_wanted;
 extern volatile uint8_t jp_fx_try[37];
 extern volatile float jp_dry_gain, jp_mfx_gain;

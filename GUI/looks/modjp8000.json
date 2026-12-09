@@ -9,8 +9,7 @@
  "tabs": [
   "Sound",
   "Modulation",
-  "Effects",
-  "Perform"
+  "Effects"
  ],
  "options": {
   "once": true,
@@ -101,8 +100,8 @@
    ]
   },
   {
-   "tab": 3,
-   "column": 0,
+   "tab": 0,
+   "column": 3,
    "title": "PERFORM",
    "pages": [
     "PERFORM"
@@ -188,7 +187,8 @@
   "88": "Voice assign (lower-upper)",
   "89": "Upper transpose",
   "90": "Lower transpose",
-  "91": "Edit part"
+  "91": "Edit part",
+  "100": "Arpeggio destination"
  },
  "choices": {
   "88": [

@@ -26,7 +26,7 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 | Modulation | LFO 1 (four waves, fade) and LFO 2 to pitch, filter and amplifier; pitch envelope to pitch, OSC 2 or cross modulation; mod wheel |
 | Effects | the 12 multi-effects (super chorus, flanger, phasing) and delay on the effects chip, with the SDK's effects (see below) |
 | Playing | 6 voices, velocity and the patch's velocity assignments, pitch bend, sustain pedal, mono, legato, portamento |
-| Performances | the 64 factory performances and the initial one: two parts, each with its own patch (OSC to effects, mono, pan, tone), single, dual and split key mode, split point, part detune (dual), voice assign, part transpose, the arpeggiator settings (below) |
+| Performances | the 64 factory performances and the initial one: two parts, each with its own patch (OSC to effects, mono, pan, tone), single, dual and split key mode, split point, part detune (dual), voice assign, part transpose, the arpeggiator settings and its destination (below) |
 | Arpeggiator | up, down, up and down, random; the 90 beat patterns; 1 to 4 octaves; hold (below) |
 | MIDI | the JP-8000's controller numbers for the patch (CC 4-95), CC 1, 64, 65, 120, 123; bank select and Program Change; SysEx (below) |
 | Panel and PC program | the parameters the engine plays (`GUI/looks/modjp8000.json`); a patch is stored to a user slot from the menu (Store) or the PC program |
@@ -36,22 +36,24 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 A preset whose name ends in `~` uses something that is not written; no preset does now.
 
 Not there at all: RPS, motion
-control, the controller assignments of the ribbon and pedal, the performance's output assign, pedal assign, arpeggio
-destination, part MIDI channels and the trigger section; user performances (a performance is read from the data file and
+control, the controller assignments of the ribbon and pedal, the performance's output assign, pedal assign, part MIDI
+channels and the trigger section; user performances (a performance is read from the data file and
 cannot be stored).
 
 ## Patches and SysEx
 
-Program Change 0-127 picks a preset; after bank select MSB 80 (CC 0) it picks a user patch, after MSB 82 a performance (0-64).
-The panel's SOUND screen has the three lists. A performance's parts are the upper (the patch the panel edits when PERFORM > Part
+Program Change 0-127 picks a preset; with CC 32 at 1 a performance (0-64), at 2 a user patch (as the other synths; bank select MSB 80
+still picks a user patch, as the original's). The panel's SOUND screen has the three lists, 000 presets, 001 performances, 002 user
+patches, and the PC program's list is in that order. A performance's parts are the upper (the patch the panel edits when PERFORM > Part
 is Upper) and the lower; every parameter, controller and SysEx edit goes to the part picked there. The keyboard (the synth's
 MIDI channel) plays the upper part in single mode, both in dual, and the lower part below the split point and the upper
 from it in split. Part MIDI channels are not used: the original's parts listen on their own channels, here the synth's one.
 
 Voices: the original has 8, 2 to 6 of them in the upper part (voice assign) and the rest in the lower in dual and split. Here
-there are 6 and the same split scaled to them (upper 2-5, lower 4-1). One multi-effect and one delay serve both parts, the
-upper part's, or the lower's when the upper has none (the original has one of each per part): such performances sound
-different in their effects.
+there are 6 and the same split scaled to them (upper 2-5, lower 4-1). One multi-effect and one delay serve both parts (the original has one of each per part). The multi-effect is the upper part's,
+or the lower's when the upper has none. The delay takes the settings of the part whose echoes repeat more (feedback), else the
+upper's, and each part sends by its own delay level: GR-300 Solo's fading echoes come from its lower part. Performances whose
+parts have different effects still sound different in them.
 
 The user patches are in `B:\SYX\JP8000\USER.syx`, in the JP-8000's own dump format. A dump of your unit's user
 patches can be copied there. **When the synth writes the file, only user patches are kept**: keep a copy of a file that
@@ -76,6 +78,12 @@ median 1.5 dB, Entropy 6.9. The worst are patches with ring modulation, cross mo
 single mode too. The detune is exact (+-25 cents, the original's tables as a formula).
 
 ## Arpeggiator
+
+In a performance the arpeggiator plays the part its destination names (PERFORM > ArpTo: upper, lower, both). In dual mode every
+key feeds it and the other part is silent; in split mode the keys on the destination's side feed it (the left hand, for a lower
+destination) and the other side plays as usual, hold keeping only the arpeggiated keys; single mode plays the upper part.
+Measured on JE-8086: dual destination 0 plays the upper part, 1 the lower, 2 both; in split JE-8086 receives the keys on one
+channel and arpeggiates the lower part, so the free right hand is from the original's manual, not measured.
 
 On the ARPEGGIO page. It takes the notes of the synth's MIDI channel (the original takes its own keyboard, or the
 Remote Control channel). The tempo is the framework's (MENU > MIDI > Tempo, or MIDI clock). Its settings belong to the

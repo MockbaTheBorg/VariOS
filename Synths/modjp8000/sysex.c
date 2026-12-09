@@ -114,6 +114,7 @@ static void perform(uint32_t at, const uint8_t *data, uint32_t n)
         if (o == 0x10) jp_set(P_KEYMODE, data[i]);
         else if (o == 0x11) jp_set(P_SPLIT, data[i]);
         else if (o == 0x13) jp_set(P_DETUNE, data[i]);
+        else if (o == 0x15) jp_set(P_ARPDEST, data[i]);
         else if (o == 0x16) jp_set(P_VASSIGN, data[i]);
         else if (o >= 0x17 && o <= 0x1B) {
             if (o != 0x18 || data[i] < 4) jp_set(param[o - 0x17], data[i]);     /* mode 4 (RPS) is not there */

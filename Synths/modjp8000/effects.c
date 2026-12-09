@@ -5,7 +5,7 @@
 #include "jp.h"
 #include "fx.h"
 
-volatile uint16_t jp_send_chorus, jp_send_delay;        /* send gains, 1.0 = 0x1000 */
+volatile uint16_t jp_send_chorus, jp_send_delay[2];     /* send gains, 1.0 = 0x1000 */
 volatile int8_t jp_mfx_wanted = -1;                     /* the multi-effect type in use, -1 none */
 volatile uint8_t jp_fx_try[37];                         /* test hook (Vemu poke): [0] SDK type + 1 replaces the patch's, [1] level, [2] to reverb, [3..34] parameters, [35] dry, [36] in, 1.0 = 255 */
 volatile float jp_dry_gain = 1.0f, jp_mfx_gain = 1.0f;  /* what goes to the outputs and into the multi-effect */
@@ -52,15 +52,17 @@ void jp_fx_poll(void)
 {
     if (!jp_ready) return;
     static struct va_fx f;
-    /* One multi-effect and one delay for both parts (the original has one of each per part): the upper part's, and
-     * the lower part's when the upper has none */
+    /* One multi-effect and one delay for both parts (the original has one of each per part). The multi-effect: the upper
+     * part's, or the lower part's when the upper has none. The delay: the settings of the part whose echoes repeat more
+     * (feedback), else the upper's; each part sends by its own delay level */
     const volatile uint8_t *const up = jp_patch, *const lo = jp_patch_lo;
     const int two = jp_perf[PF_MODE - 0x10] != MODE_SINGLE;
+    const int ulev = up[J_DLYLEV] & 127, llev = two ? lo[J_DLYLEV] & 127 : 0;
     const volatile uint8_t *const pm = two && !(up[J_MFXLEV] & 127) && (lo[J_MFXLEV] & 127) ? lo : up;
-    const volatile uint8_t *const pd = two && !(up[J_DLYLEV] & 127) && (lo[J_DLYLEV] & 127) ? lo : up;
+    const volatile uint8_t *const pd = llev && (!ulev || (lo[J_DLYFB] & 127) > (up[J_DLYFB] & 127)) ? lo : up;
     const int mfx = pm[J_MFXTYPE], mfx_level = pm[J_MFXLEV] & 127;
     const int type = pd[J_DLYTYPE], time = pd[J_DLYTIME] & 127;
-    const int fb = pd[J_DLYFB] & 127, level = pd[J_DLYLEV] & 127;
+    const int fb = pd[J_DLYFB] & 127;
 
     f.mfx_type = -1;
     f.mfx_level = 127;
@@ -116,5 +118,6 @@ void jp_fx_poll(void)
     va_fx_request(&f);
     /* both levels follow a square law, as the original's delay does */
     jp_send_chorus = 0;
-    jp_send_delay = (uint16_t)(level ? level * level * JP_DELAY_SEND / (127 * 127) : 0);
+    jp_send_delay[0] = (uint16_t)(ulev ? ulev * ulev * JP_DELAY_SEND / (127 * 127) : 0);
+    jp_send_delay[1] = (uint16_t)(llev ? llev * llev * JP_DELAY_SEND / (127 * 127) : 0);
 }
