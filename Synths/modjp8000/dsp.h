@@ -11,7 +11,7 @@
 #define JP_BLOCK 64                     /* 88.2 kHz samples: 32 output frames */
 enum { JP_HP, JP_BP, JP_LP };
 enum { JP_PULSE, JP_SAW, JP_TRI };      /* OSC 2 waveforms, as the patch numbers them */
-enum { JP1_SUPERSAW = 0, JP1_TWM = 1, JP1_NOISE = 2, JP1_PULSE = 4, JP1_SAW = 5, JP1_TRI = 6 };    /* OSC 1, the same */
+enum { JP1_SUPERSAW = 0, JP1_TWM = 1, JP1_NOISE = 2, JP1_FEEDBACK = 3, JP1_PULSE = 4, JP1_SAW = 5, JP1_TRI = 6 };    /* OSC 1, the same */
 
 /* the terms of an oscillator's shaper that follow its pitch */
 struct jp_shaper {
@@ -35,6 +35,10 @@ struct jp_dsp {
     uint32_t phm;                               /* sync: OSC 1's master phase */
     int32_t ratio, sp, se;                      /* sync: OSC 2's ratio; the saw's last phase and edge term */
     uint8_t type, slope24, wave1, wave2, ring, sync;
+    int32_t fb_x_to, fb_c1_to, fb_e_to;         /* feedback: the targets of the delay, the second tap's offset and the feedback gain */
+    int32_t fb_a, fb_c, fb_e, fb_z, fb_q;       /* ... their glides, the DC blocker and the saw's phase */
+    uint32_t fb_pos;                            /* ... the position in its history, counting down */
+    uint16_t fb_ram[1 << 14];                   /* ... its history, as the chips' external memory keeps it (14 bit mantissa, 2 bit exponent) */
 };
 
 static inline int32_t jp_mh(int32_t a, int32_t b) { return (int32_t)(((int64_t)a * b) >> 32); }
@@ -250,6 +254,57 @@ static __attribute__((noinline)) void jp_pass_twmx(struct jp_dsp *v, const int32
 static __attribute__((noinline)) void jp_pass_tri1x(struct jp_dsp *v, const int32_t *mod, int32_t *out)
 {
     jp_osc1_xmod(v, mod, out, JP1_TRI);
+}
+
+/* OSC 1 Feedback: a saw whose output comes back through a delay of one period and a second, shorter tap, the sound
+ * chips' external memory in 2^14 words (the longest delay, at the lowest keys, is 16383 samples). Chip 0 core 1 words
+ * 0x3C-0x9B; bit exact against the chip's program in research/fb_lean_test.c. mod = OSC 2 for cross modulation, or 0. */
+static inline __attribute__((always_inline)) uint16_t jp_fb_pack(int32_t v)
+{
+    for (unsigned e = 0; e < 4; ++e) {
+        const int32_t m = v >> (4 + 2 * e);
+        if (m >= -8192 && m <= 8191) return (uint16_t)((m & 0x3fff) | (e << 14));
+    }
+    return 0;
+}
+static inline __attribute__((always_inline)) int32_t jp_fb_unpack(uint16_t v)
+{
+    return (int32_t)(((v & 0x1fff) - (v & 0x2000)) * (1 << (4 + 2 * (v >> 14))));
+}
+/* two neighbouring words of the history, mixed by the 7 high bits of the offset's fraction, each product twice */
+static inline __attribute__((always_inline)) int32_t jp_fb_tap(const uint16_t *ram, uint32_t pos, uint32_t var)
+{
+    const uint32_t a = pos + ((var >> 12) & 0x3ffff);
+    const int32_t x0 = jp_fb_unpack(ram[a & 0x3fff]), x1 = jp_fb_unpack(ram[(a + 1) & 0x3fff]), h = (var >> 5) & 0x7f;
+    return jp_sat24(((x0 * (127 - h)) >> 7) * 2 + ((x1 * h) >> 7) * 2);
+}
+static __attribute__((noinline)) void jp_pass_feedback(struct jp_dsp *v, const int32_t *mod, int32_t *out)
+{
+    int32_t a = v->fb_a, c = v->fb_c, e = v->fb_e, z = v->fb_z, q = v->fb_q, depth = v->xd;
+    uint32_t pos = v->fb_pos;
+    const int32_t step = (int32_t)(v->step[0] >> 8), xt = v->fb_x_to, ct = v->fb_c1_to, et = v->fb_e_to, dt = v->xd_to;
+    uint16_t *const ram = v->fb_ram;
+    int n = JP_BLOCK;
+    do {
+        const int32_t k0 = jp_sat24((c >> 1) + 0x200000);
+        const int32_t s6 = jp_fb_tap(ram, pos, (uint32_t)a * 8);
+        const int32_t s11 = jp_fb_tap(ram, pos, (uint32_t)jp_mul15(a, k0, 3));
+        const int32_t k2 = jp_sat24((e * 51) >> 6), k1 = jp_sat24((depth * 51) >> 7);
+        const int32_t s12 = jp_sat24(((q * 70) >> 7) + ((s6 * 40) >> 7) + jp_mul15(s11, k2, 7));
+        const int32_t s14 = jp_sat24(((s12 * 127) >> 7) + (((s12 >> 7) * 96) >> 7) + z);
+        const int32_t s17 = jp_sat24((s14 * 42) >> 6);
+        ram[pos & 0x3fff] = jp_fb_pack(s17);
+        *out++ = jp_sat24((s17 * 23) >> 6) << 4;
+        z = jp_sat24((-s14 >> 7) + (((s14 >> 7) * 64) >> 7) + z);
+        q = (int32_t)((uint32_t)(jp_mul15(jp_sat24(mod ? *mod++ : 0), k1, 7) + step + q) << 8) >> 8;
+        a = jp_sat24(a + (jp_sat24(xt - a) >> 7));
+        e = jp_sat24(e + (((jp_sat24(et - e) >> 7) * 8) >> 7));
+        c = jp_sat24(c + (((jp_sat24(ct - c) >> 7) * 8) >> 7));
+        depth = jp_sat24(depth + (((jp_sat24(dt - depth) >> 7) * 32) >> 7));
+        pos--;
+    } while (--n);
+    v->fb_a = a; v->fb_c = c; v->fb_e = e; v->fb_z = z; v->fb_q = q; v->fb_pos = pos; v->xd = depth;
+    v->ph[0] += (uint32_t)JP_BLOCK * v->step[0];
 }
 
 /* OSC 1 noise: a two-value recursion that wraps at 24 bits (kept to the bit) through two state-variable stages. It
@@ -557,7 +612,8 @@ static inline void jp_dsp_block(struct jp_dsp *v, int32_t mix[JP_BLOCK])
         else if (v->wave2 == JP_PULSE) jp_pass_pulse2(v, o2, mod);
         else jp_pass_tri2(v, o2, mod);
     }
-    if (xmod) {
+    if (v->wave1 == JP1_FEEDBACK) jp_pass_feedback(v, xmod ? mod : 0, buf);
+    else if (xmod) {
         if (v->wave1 == JP1_PULSE) jp_pass_pulse1x(v, mod, buf);
         else if (v->wave1 == JP1_SAW) jp_pass_saw1x(v, mod, buf);
         else if (v->wave1 == JP1_TWM) jp_pass_twmx(v, mod, buf);

@@ -18,7 +18,7 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 | Part | State |
 |---|---|
 | Patches | the 128 presets and 128 user patches (below) |
-| Oscillators | OSC 1 Super Saw, pulse, saw, triangle, noise, Triangle Mod; OSC 2 pulse, saw, triangle; width and shape modulation; sync, cross and ring modulation; balance, range, fine, octave shift |
+| Oscillators | OSC 1 Super Saw, pulse, saw, triangle, noise, Triangle Mod, Feedback; OSC 2 pulse, saw, triangle; width and shape modulation; sync, cross and ring modulation; balance, range, fine, octave shift |
 | Filter | high, band and low pass, -12 and -24 dB, its envelope and key follow |
 | Amplifier | envelope and level |
 | Tone | bass and treble |
@@ -32,8 +32,7 @@ tables and preset patches come from your own copy of that firmware; none of Rola
 
 ## What is not there yet
 
-A preset whose name ends in `~` uses the Feedback oscillator, which is not written: it plays with
-what is there instead and **does not sound as the original**. 123 of the 128 presets have no `~`.
+A preset whose name ends in `~` uses something that is not written; no preset does now.
 
 Not there at all: dual and split, RPS, motion
 control, the controller assignments of the ribbon and pedal.
@@ -78,7 +77,7 @@ These are the SDK's effects, set up to resemble the original's, not its programs
 
 ## Compared with the original
 
-Against gearmulator's JE-8086 on the 123 presets without `~`, with effects, pan, portamento and mono switched off
+Against gearmulator's JE-8086 on the 123 presets without the Feedback oscillator, with effects, pan, portamento and mono switched off
 on both sides: level within 1 dB on 101 of them, median third-octave difference 1.0 dB. Pitch over time with
 portamento, mono and legato follows JE-8086's.
 
@@ -90,6 +89,10 @@ belong here too; both differ with them flat as well.
 * Ozone, Chimey, Snowman, Sonar Ping, Rough Day use resonant noise, which alone moves 1 to 2.9 dB from one take to another.
 * Velo FX Percs matches within 1 dB on held notes and not on its short percussive ones; cause not found.
 * Fine Wine: cause not found.
+* Feedback oscillator (OSC 1 waveform 3; 5 presets, 2.1 to 3.9 dB per third octave, +2 dB in level): the oscillator is bit
+  exact against the sound chip's program in the interpreter of gearmulator, and its three controls are the chip's
+  (control 1 and 2 as measured on the chip, the delay as 2^33 / step, within 0.07 %), but with strong feedback it does not
+  settle into one periodic sound, so two takes of the same note differ, in the original as well as here.
 * Where oscillators are locked in pitch (ring modulation, sync), their relative phase changes the result. It is as
   arbitrary on the original: Moody Organ is 2 dB quieter here than on JE-8086 at the phase this engine starts with, and
   within 0.4 dB at others.

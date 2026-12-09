@@ -111,7 +111,7 @@ void jp_sound_name(int sound, char *out)
     int n = JP_NAME;
     for (int i = 0; i < JP_NAME; i++) out[i] = (char)p[i];
     while (n && out[n - 1] == ' ') n--;
-    if (p[J_WAVE1] == 3 || p[J_WAVE2] > 2) {
+    if (p[J_WAVE2] > 2) {
         out[n++] = ' ';
         out[n++] = '~';
     }

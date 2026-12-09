@@ -93,7 +93,7 @@ static void voice_setup(struct voice *v)
 
     /* waveforms not written yet play as the Super Saw with both controls at 0 */
     const int wave1 = PATCH[J_WAVE1];
-    v->dsp.wave1 = wave1 == JP1_TWM || wave1 == JP1_NOISE || wave1 == JP1_PULSE || wave1 == JP1_SAW || wave1 == JP1_TRI ? (uint8_t)wave1 : JP1_SUPERSAW;
+    v->dsp.wave1 = wave1 == JP1_TWM || wave1 == JP1_NOISE || wave1 == JP1_FEEDBACK || wave1 == JP1_PULSE || wave1 == JP1_SAW || wave1 == JP1_TRI ? (uint8_t)wave1 : JP1_SUPERSAW;
     ctl_osc_setup(&v->osc, PATCH, wave1 == JP1_SUPERSAW, &m, jp_tab);
     v->shape_base = (uint8_t)ctl_value(PATCH, J_CTL1, m.vel, m.ctl, 0);
     v->shape_depth = (uint8_t)ctl_value(PATCH, J_CTL2, m.vel, m.ctl, 0);
@@ -161,6 +161,13 @@ static void tick(struct voice *v)
     const uint16_t shape = v->dsp.wave1 == JP1_TWM ? ctl_twm_shape(v->shape_base, v->shape_depth, v->lfo.lfo1)
                                                    : ctl_pulse_width(v->shape_base, v->shape_depth, v->lfo.lfo1);
     v->dsp.shape1_to = (int32_t)(shape & ~1) << 8;
+    if (v->dsp.wave1 == JP1_FEEDBACK) {         /* delay of one period, the second tap and the feedback from the two controls (measured: words 0x4A, 0x73, 0x68) */
+        const uint32_t x = inc > 0 ? ((0x80000000u / (uint32_t)inc) << 2) + (((0x80000000u % (uint32_t)inc) << 2) / (uint32_t)inc) : 0x7FFFFF;   /* 2^33 / step */
+        v->dsp.fb_x_to = x > 0x7FFFFF ? 0x7FFFFF : (int32_t)x;
+        const int c1 = v->shape_base, c2 = v->shape_depth;
+        v->dsp.fb_c1_to = c1 == 127 ? 0x400000 : (c1 >> 1) * 66048 + (c1 & 1) * 32768;
+        v->dsp.fb_e_to = c2 ? (int32_t)((((uint32_t)(c2 * (254 - c2)) * 33285u + 16384) >> 15) * 512) : -512;
+    }
 }
 
 /* portamento, as the original: the interval to the old pitch runs out linearly, at a rate from the patch */
