@@ -76,7 +76,7 @@ struct vs_look {
     int once;
     /* 1: no "Open file / Save file" next to the browser (the settings do not hold the whole sound) */
     int no_sound_files;
-    /* MIDI bank of our factory patches; the user patches are the next (0: 000 / 001, DX7, JV80, SF2: 126 / 127) */
+    /* MIDI bank of our Factory bank (default 0); the open user bank is 100..109 (an older unit: patch_bank + 1) */
     int patch_bank;
     /* 1: the synth's files are on one drive only: no drive choice above the browser */
     int card_only;

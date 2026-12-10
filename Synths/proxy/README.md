@@ -10,4 +10,6 @@ Build: `make -C ../../SDK proxy`.
 | `main.c` | Proxy 4 on the bare framework |
 | `proxy.c`, `Makefile` | the old OS 1.07 build (Proxy 3), kept until it is deleted |
 
-Drive A: (the internal flash) is not reachable from Proxy 4: it needs Roland's code.
+Drive A: (the internal flash) is reachable through the runtime's own flash driver (`SDK/nand.c`: the SmartMedia-type
+chip and the block translation Roland's code uses), read-only until the PC unlocks it (`VSF_INTERNAL`). Tested in Vemu
+only so far.

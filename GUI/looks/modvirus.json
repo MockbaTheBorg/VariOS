@@ -191,6 +191,14 @@
   {
    "tab": 4,
    "column": 0,
+   "title": "EFFECTS",
+   "pages": [
+    "EFFECTS"
+   ]
+  },
+  {
+   "tab": 4,
+   "column": 0,
    "title": "DELAY / REVERB",
    "pages": [
     "DELAY"

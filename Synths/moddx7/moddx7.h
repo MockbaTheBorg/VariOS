@@ -78,7 +78,7 @@ void dy_refresh_values(void);           /* mirrors from dy_voice */
 void dy_format(int param, int value, char *out);
 
 /* patches (sdk/patch.h): both parts' voices and the play settings */
-#define VA_FACTORY_VOICES 16            /* test/factory.c: the voices of B:\\SYX\\DX7\\Factory.syx (test/mksyx.c) */
+#define VA_FACTORY_VOICES 16            /* test/factory.c: the voices of the tests' SysEx file (test/mksyx.c) */
 extern char dy_name[17];                  /* of the current patch */
 extern volatile uint8_t dy_user;        /* the voices come from one of our user patches (U:), not a cartridge (P:) */
 void dy_factory_voice(int i, char *name, uint8_t *voice);     /* test/factory.c, for test/mksyx.c only */

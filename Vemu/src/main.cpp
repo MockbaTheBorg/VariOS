@@ -560,7 +560,8 @@ int main(int argc, char **argv)
     }
     config.firmware = home + "/vpd01.bin";
     config.ramDump = ramFile.empty() ? home + "/ram.bin" : ramFile == "none" ? "" : ramFile;
-    config.flashBase = home + "/flash";
+    // A:, the internal flash: the unit's own image (nand.img, Tools/setup-varios), else a folder
+    config.flashBase = fs::is_regular_file(home + "/nand.img", ec) ? home + "/nand.img" : home + "/flash";
     if (running) {
         // The card is the image itself, written as the unit writes it. --state keeps a run apart (tests): the
         // saved settings are not read and every change, the card's too, goes into that folder.

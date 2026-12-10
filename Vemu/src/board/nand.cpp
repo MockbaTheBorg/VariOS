@@ -128,7 +128,7 @@ void Nand::store(uint32_t page, const uint8_t *data)
     std::fflush(file_);
 }
 
-void Nand::control(uint8_t value) { ctl_ = value; }
+void Nand::control(uint8_t value) { if (trace && value != ctl_) std::fprintf(stderr, "nand ctl %02X\n", value); ctl_ = value; }
 
 void Nand::startAddress() { addressBytes_ = 0; std::memset(address_, 0, sizeof address_); }
 

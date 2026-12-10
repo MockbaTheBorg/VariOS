@@ -106,7 +106,7 @@ static void drive_show(char *r, int done) { (void)done; va_str(r, dy_dir[0] == '
 
 static void drive_turn(int d)
 {
-    dy_request_dir(d > 0 ? "A:\\" : "B:\\");
+    dy_request_dir(d > 0 ? "A:\\SYX\\DX7\\" : "B:\\SYX\\DX7\\");
     wake();
 }
 
@@ -262,7 +262,7 @@ static void r_preset(int i, char *name, int *bank, int *program)
 
 static void r_open(int entry) { dy_request_entry(entry); wake(); }
 static void r_select(int preset) { dy_select(preset); wake(); }
-static void r_drive(int d) { dy_request_dir(d ? "A:\\" : "B:\\"); wake(); }
+static void r_drive(int d) { dy_request_dir(d ? "A:\\SYX\\DX7\\" : "B:\\SYX\\DX7\\"); wake(); }
 
 static const struct va_remote_browser browser = {
     r_browse, r_entry, r_preset, r_open, r_select, r_drive, request_save, 0,
@@ -354,8 +354,8 @@ static int first_file(void)
     return -1;
 }
 
-/* settings from the file and the voice to load; without them ROM1A.syx or the first .syx of \SYX\DX7, of \SYX or of the card
- * root (the card keeps each synth's banks in its own folder under \SYX) */
+/* settings from the file and the voice to load; without them ROM1A.syx or the first .syx of \SYX\DX7 (the browser stays
+ * in that folder of each drive) */
 static void boot(void)
 {
     int have = !load_config();
@@ -378,13 +378,12 @@ static void boot(void)
     }
     int found = pick >= 0;
     if (pick < 0 && have && cfg.dir[0]) pick = first_file();
-    static const char *const folders[] = { "B:\\SYX\\DX7\\", "B:\\SYX\\", "B:\\" };
-    for (int f = 0; pick < 0 && f < 3; f++) {
-        dy_request_dir(folders[f]);
+    if (pick < 0) {
+        dy_request_dir("B:\\SYX\\DX7\\");
         dy_service();
         pick = first_file();
     }
-    if (pick < 0) { dy_request_dir("B:\\"); dy_service(); return; }
+    if (pick < 0) return;
     dy_request_entry(pick);
     dy_service();
     for (int part = 0; found && part < DY_PARTS; part++)

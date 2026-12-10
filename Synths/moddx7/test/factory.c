@@ -1,4 +1,4 @@
-/* Mod-DX7 factory voices: our own DX7 voices, built from a short description, for test/mksyx.c (B:\SYX\DX7\Factory.syx); the
+/* Mod-DX7 test voices: our own DX7 voices, built from a short description, for test/mksyx.c (the tests' SysEx file); the
  * program holds none. Nothing of Yamaha's factory voices is in here. */
 #include "moddx7.h"
 

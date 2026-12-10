@@ -126,7 +126,7 @@ bool Machine::load(const Config &config, std::string &error)
     }
     std::memcpy(ram, image.data(), std::min<size_t>(image.size(), RAM_SIZE));
     cpu_.flushCode();
-    if (!vfs_.drive[0].open(config.flashBase, config.flashOverlay, error) ||
+    if (!vfs_.drive[0].open(config.flashBase, config.flashOverlay, error, 1) ||
         !vfs_.drive[1].open(config.cardBase, config.cardOverlay, error)) return false;
     if (!loadElf(config.elf, error)) return false;
     // Roland's routines need the state a running VariOS-8 built up, so effects need the SDRAM dump

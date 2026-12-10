@@ -1,13 +1,43 @@
 #include "fat.h"
 #include "ata.h"
+#include "nand.h"
 
-/* ---- volume ---- */
-static uint8_t ready, fat32;
-static uint32_t part, fat_lba, root_lba, data_lba, root_cluster, clusters, spc, root_entries;
-static uint8_t sec[512];                    /* the sector cache of the FAT and the directories */
-static uint32_t sec_lba = 0xFFFFFFFFu;
-static uint8_t sec_fat_dirty;               /* sec is a sector of the first FAT, changed: written to every FAT copy later (fat_sync) */
-static uint32_t nfats, fat_size;
+/* ---- volumes: A: the internal flash (nand.h), B: the PC card ---- */
+struct vol {
+    uint8_t ready, fat32;
+    uint32_t part, fat_lba, root_lba, data_lba, root_cluster, clusters, spc, root_entries;
+    uint8_t sec[512];                       /* the sector cache of the FAT and the directories */
+    uint32_t sec_lba;
+    uint8_t sec_fat_dirty;                  /* sec is a sector of the first FAT, changed: written to every FAT copy later (fat_sync) */
+    uint32_t nfats, fat_size, alloc_hint;
+};
+static struct vol vols[2] = { { .sec_lba = 0xFFFFFFFFu, .alloc_hint = 2 }, { .sec_lba = 0xFFFFFFFFu, .alloc_hint = 2 } };
+static struct vol *V = &vols[1];
+#define FLASH (V == &vols[0])
+#define ready (V->ready)
+#define fat32 (V->fat32)
+#define part (V->part)
+#define fat_lba (V->fat_lba)
+#define root_lba (V->root_lba)
+#define data_lba (V->data_lba)
+#define root_cluster (V->root_cluster)
+#define clusters (V->clusters)
+#define spc (V->spc)
+#define root_entries (V->root_entries)
+#define sec (V->sec)
+#define sec_lba (V->sec_lba)
+#define sec_fat_dirty (V->sec_fat_dirty)
+#define nfats (V->nfats)
+#define fat_size (V->fat_size)
+#define alloc_hint (V->alloc_hint)
+
+/* the volume of a path: "A:..." the flash, anything else the card */
+static void pick(const char *path) { V = &vols[(path[0] | 32) == 'a' && path[1] == ':' ? 0 : 1]; }
+
+static int dev_read_many(uint32_t lba, uint8_t *buf, unsigned n) { return FLASH ? nand_read_many(lba, buf, n) : ata_read_many(lba, buf, n); }
+static int dev_write_many(uint32_t lba, const uint8_t *buf, unsigned n) { return FLASH ? nand_write_many(lba, buf, n) : ata_write_many(lba, buf, n); }
+static int dev_read(uint32_t lba, uint8_t *buf) { return FLASH ? nand_read_many(lba, buf, 1) : ata_read(lba, buf); }
+static int dev_write(uint32_t lba, const uint8_t *buf) { return FLASH ? nand_write_many(lba, buf, 1) : ata_write(lba, buf); }
 
 static uint32_t le16(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8; }
 static uint32_t le32(const uint8_t *p) { return le16(p) | le16(p + 2) << 16; }
@@ -21,7 +51,7 @@ static int fat_sync(void)
         return 0;
     sec_fat_dirty = 0;
     for (uint32_t f = 0; f < nfats; f++)
-        if (ata_write(sec_lba + f * fat_size, sec))
+        if (dev_write(sec_lba + f * fat_size, sec))
             return -1;
     return 0;
 }
@@ -42,17 +72,19 @@ static int load(uint32_t lba)
     if (fat_sync())
         return -1;
     sec_lba = 0xFFFFFFFFu;
-    if (ata_read(lba, sec))
+    if (dev_read(lba, sec))
         return -1;
     sec_lba = lba;
     return 0;
 }
-static int store(void) { return ata_write(sec_lba, sec); }
+static int store(void) { return dev_write(sec_lba, sec); }
 
 static int mount(void)
 {
     if (ready)
         return 0;
+    if (FLASH && !nand_present())
+        return -1;
     if (load(0))
         return -1;
     part = 0;
@@ -110,7 +142,6 @@ static int fat_set(uint32_t c, uint32_t v)
     sec_fat_dirty = 1;                      /* written to both FATs once sec moves on (fat_sync) */
     return 0;
 }
-static uint32_t alloc_hint = 2;
 static uint32_t cluster_alloc(void)                         /* a free cluster, marked end of chain; 0 = full */
 {
     for (uint32_t n = 0; n < clusters; n++) {
@@ -372,6 +403,7 @@ static int short_name(const char *s, int n, uint8_t *out)
 /* walks the path to its directory; name = the last component. Returns the directory cluster, or -1 */
 static int resolve(const char *path, uint8_t *name)
 {
+    pick(path);
     if (mount())
         return -1;
     if (path[0] && path[1] == ':')
@@ -411,6 +443,7 @@ static int resolve(const char *path, uint8_t *name)
 
 /* ---- files ---- */
 struct file {
+    struct vol *v;
     uint8_t used, writing;
     uint32_t first, cluster, size, pos;         /* first cluster, current cluster, size, position */
     uint32_t cluster_pos;                       /* file offset where the current cluster starts */
@@ -425,6 +458,7 @@ static int new_fd(void)
 {
     for (int i = 0; i < 4; i++)
         if (!files[i].used) {
+            files[i].v = V;
             files[i].used = 1; files[i].writing = 0; files[i].first = files[i].cluster = files[i].size = files[i].pos = 0;
             files[i].cluster_pos = 0; files[i].fill = 0; files[i].buf_lba = 0xFFFFFFFFu;
             return i;
@@ -450,6 +484,7 @@ int fat_open(const char *path)
 
 int fat_seek(int fd, int offset, int whence)
 {
+    if (fd >= 0 && fd < 4 && files[fd].used) V = files[fd].v;
     if (fd < 0 || fd >= 4 || !files[fd].used || files[fd].writing)
         return -1;
     struct file *f = &files[fd];
@@ -462,6 +497,7 @@ int fat_seek(int fd, int offset, int whence)
 
 int fat_read(int fd, void *buf, int n)
 {
+    if (fd >= 0 && fd < 4 && files[fd].used) V = files[fd].v;
     if (fd < 0 || fd >= 4 || !files[fd].used || files[fd].writing)
         return -1;
     struct file *f = &files[fd];
@@ -489,7 +525,7 @@ int fat_read(int fd, void *buf, int n)
                 k = (uint32_t)(n - done) / 512;
             if (k > (f->size - f->pos) / 512)
                 k = (f->size - f->pos) / 512;
-            if (ata_read_many(lba, out + done, k))
+            if (dev_read_many(lba, out + done, k))
                 return done ? done : -1;
             done += (int)(k * 512);
             f->pos += k * 512;
@@ -497,7 +533,7 @@ int fat_read(int fd, void *buf, int n)
         }
         if (f->buf_lba != lba) {
             f->buf_lba = 0xFFFFFFFFu;
-            if (ata_read(lba, f->buf))
+            if (dev_read(lba, f->buf))
                 return done ? done : -1;
             f->buf_lba = lba;
         }
@@ -537,14 +573,14 @@ static uint8_t name_case(void)
         if (want[i] == '.')
             dot = i;
     uint8_t flags = 0;
-    for (int part = 0; part < 2; part++) {
+    for (int ext = 0; ext < 2; ext++) {
         int lower = 0, upper = 0;
-        for (int i = part ? dot + 1 : 0; i < (part ? want_len : dot); i++) {
+        for (int i = ext ? dot + 1 : 0; i < (ext ? want_len : dot); i++) {
             lower |= want[i] >= 'a' && want[i] <= 'z';
             upper |= want[i] >= 'A' && want[i] <= 'Z';
         }
         if (lower && !upper)
-            flags |= part ? 0x10 : 0x08;
+            flags |= ext ? 0x10 : 0x08;
     }
     return flags;
 }
@@ -799,7 +835,7 @@ static int flush(struct file *f)                /* the sector in buf, which is f
     const uint32_t in = (f->size - f->fill) - f->cluster_pos;
     for (int i = f->fill; i < 512; i++)
         f->buf[i] = 0;
-    if (ata_write(cluster_lba(f->cluster) + in / 512, f->buf))
+    if (dev_write(cluster_lba(f->cluster) + in / 512, f->buf))
         return -1;
     f->fill = 0;
     return 0;
@@ -807,6 +843,7 @@ static int flush(struct file *f)                /* the sector in buf, which is f
 
 int fat_write(int fd, const void *buf, int n)
 {
+    if (fd >= 0 && fd < 4 && files[fd].used) V = files[fd].v;
     if (fd < 0 || fd >= 4 || !files[fd].used || !files[fd].writing)
         return -1;
     struct file *f = &files[fd];
@@ -819,7 +856,7 @@ int fat_write(int fd, const void *buf, int n)
             uint32_t k = (spc * 512 - at) / 512;
             if (k > (uint32_t)(n - i) / 512)
                 k = (uint32_t)(n - i) / 512;
-            if (ata_write_many(cluster_lba(f->cluster) + at / 512, in + i, k))
+            if (dev_write_many(cluster_lba(f->cluster) + at / 512, in + i, k))
                 return -1;
             f->size += k * 512;
             i += (int)(k * 512);
@@ -835,6 +872,7 @@ int fat_write(int fd, const void *buf, int n)
 
 int fat_close(int fd)
 {
+    if (fd >= 0 && fd < 4 && files[fd].used) V = files[fd].v;
     if (fd < 0 || fd >= 4 || !files[fd].used)
         return -1;
     struct file *f = &files[fd];
@@ -934,16 +972,16 @@ int fat_patch(const char *path, const void *data, int len)
     if (first < 2 || (uint32_t)len > le32(e + 28))
         return -1;
     static uint8_t buf[512];
-    if (ata_read(cluster_lba(first), buf))
+    if (dev_read(cluster_lba(first), buf))
         return -1;
     const uint8_t *in = data;
     for (int i = 0; i < len; i++)
         buf[i] = in[i];
-    return ata_write(cluster_lba(first), buf);
+    return dev_write(cluster_lba(first), buf);
 }
 
 /* ---- directory listing (the SDK's opendir / readdir / closedir; sdk/fs.h) ---- */
-static struct { int used; uint32_t dir, c, lba, in_cluster; int o; } dirs[2];
+static struct { int used; uint32_t dir, c, lba, in_cluster; int o; struct vol *v; } dirs[2];
 static uint8_t dirent[0x120];           /* the entry as the firmware returns it: name length at +8, long name at +10 */
 
 void *fat_opendir(const char *path)         /* path ends with a backslash */
@@ -960,6 +998,7 @@ void *fat_opendir(const char *path)         /* path ends with a backslash */
     for (int i = 0; i < 2; i++)
         if (!dirs[i].used) {
             dirs[i].used = 1;
+            dirs[i].v = V;
             dirs[i].dir = (uint32_t)dir;
             dirs[i].c = dir ? (uint32_t)dir : fat32 ? root_cluster : 0;
             dirs[i].lba = dir ? cluster_lba(dirs[i].c) : fat32 ? cluster_lba(root_cluster) : root_lba;
@@ -974,6 +1013,7 @@ void *fat_opendir(const char *path)         /* path ends with a backslash */
 const uint8_t *fat_readdir(void *h)
 {
     typeof(dirs[0]) *d = h;
+    V = d->v;
     for (;;) {
         if (d->o >= 512) {
             d->o = 0;

@@ -16,7 +16,8 @@ namespace vemu {
 
 class Drive {
 public:
-    bool open(const std::string &base, const std::string &overlay, std::string &error);
+    // vol: the image's vsfat volume (each image drive its own)
+    bool open(const std::string &base, const std::string &overlay, std::string &error, int vol = 0);
     // relative paths with '/' separators, no leading slash; "" = the root
     FILE *openFile(const std::string &rel, bool create);    // 0 = absent, or no parent folder
     bool exists(const std::string &rel) const;
@@ -27,6 +28,8 @@ public:
 
 private:
     std::string base_, overlay_;
+    int vol_ = 0;
+    std::string img(const std::string &rel) const;          // the path in the image, with its volume
     std::shared_ptr<struct CardImage> image_;               // set: the drive is a card image
     std::string readPath(const std::string &rel) const;     // host path to read, "" = absent
     std::string writePath(const std::string &rel);          // host path in the overlay, parents made; "" = no parent

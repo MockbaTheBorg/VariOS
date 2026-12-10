@@ -124,7 +124,7 @@ static void drive_show(char *r, int done) { (void)done; va_str(r, ms_dir[0] == '
 
 static void drive_turn(int d)
 {
-    ms_request_dir(d > 0 ? "A:\\" : "B:\\");
+    ms_request_dir(d > 0 ? "A:\\SF2\\" : "B:\\SF2\\");
     wake();
 }
 
@@ -262,7 +262,7 @@ static void r_preset(int i, char *name, int *bank, int *program)
 
 static void r_open(int entry) { ms_named = 0; ms_request_entry(entry); wake(); }
 static void r_select(int preset) { ms_named = 0; ms_request_preset(preset); wake(); }
-static void r_drive(int d) { ms_request_dir(d ? "A:\\" : "B:\\"); wake(); }
+static void r_drive(int d) { ms_request_dir(d ? "A:\\SF2\\" : "B:\\SF2\\"); wake(); }
 
 static const struct va_remote_browser browser = {
     r_browse, r_entry, r_preset, r_open, r_select, r_drive, request_save, 0,
@@ -348,7 +348,7 @@ static void boot(void)
     /* the remembered file, else the first file of the folder */
     int pick = -1;
     for (int f = remembered ? 0 : 1; pick < 0 && f < 3; f++) {
-        ms_request_dir(f == 0 ? cfg.dir : f == 1 ? "B:\\SF2\\" : "B:\\");
+        ms_request_dir(f == 0 ? cfg.dir : f == 1 ? "B:\\SF2\\" : "B:\\SFZ\\");
         ms_service();
         const char *base = cfg.file;
         for (int i = 0; have && cfg.file[i]; i++) if (cfg.file[i] == '\\') base = cfg.file + i + 1;

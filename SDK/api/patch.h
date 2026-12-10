@@ -152,6 +152,8 @@ char *va_patch_number(char *p, int slot);               /* "U001": for the botto
 void va_patch_name_of(int slot, char *out);             /* its name, NUL terminated (the current one as it is now) */
 void va_patch_home(char *row);                          /* the current patch: "U:Name", "*" in column 15 if edited */
 void va_patch_rename_only(const char *name);            /* the current name, not marking the patch edited */
+int va_patch_factory_open(int on);      /* the PC program (VSR_FACTORY): 1 lets saves into the Factory bank */
+void va_patch_store_factory(int slot, const char *name);        /* VSR_FSTORE: the current sound into slot 0..127 */
 
 /* the patterns of a patch (slot -1: of the current one), VA_PATTERN_BYTES; 0 = no such patch or it has none */
 const uint8_t *va_patch_pattern(int slot, int pattern);

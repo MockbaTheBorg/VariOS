@@ -30,6 +30,7 @@ struct Session {
         Config c = boot;
         c.cardBase = settings.card.empty() ? defaultCard : settings.card;
         c.cardOverlay = settings.protectCard ? state + "/card" : c.cardBase;     // same folder: written directly
+        c.flashOverlay = settings.protectCard ? state + "/flash" : c.flashBase;  // the flash as the card
         c.heldKeys = holdOnce;
         c.noCard = noCard;
         c.usbip = usbip;

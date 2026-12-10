@@ -36,6 +36,7 @@ struct app {
     const char *port, *shot;
     int first_tab;
     int velocity;               /* computer keyboard; 0 = not given on the command line */
+    int factory_write;          /* Store may write the Factory bank (this session; the unit forgets it at restart) */
     GtkWidget *tab_stack;
     GtkApplication *gtk;
     GtkWidget *tempo_box, *tempo;
@@ -943,6 +944,8 @@ static void do_store(struct question *q)
     if (note[0]) say(q->app, "%s", note);
 }
 
+static void do_store_factory(struct question *q) { vs_client_store_factory(q->app->client, q->user, q->name); }
+
 static void store_clicked(GtkButton *b, gpointer user)
 {
     (void)b;
@@ -950,7 +953,24 @@ static void store_clicked(GtkButton *b, gpointer user)
     if (!vs_client_ready(a->client)) return;
     const struct vs_synth *s = vs_client_synth(a->client);
     int slot = selected_slot(a);
-    if (slot < s->nfactory) { say(a, "Select a user slot (U…) in the list to store into."); return; }
+    if (slot >= 0 && slot < s->nfactory && a->factory_write && s->protocol >= 8 && !strcmp(vs_client_driver(a->client), "vsr")) {
+        struct question *q = g_new0(struct question, 1);
+        q->app = a;
+        q->user = slot;
+        q->yes = do_store_factory;
+        g_strlcpy(q->name, gtk_editable_get_text(GTK_EDITABLE(a->name)), sizeof q->name);
+        char text[200], where[16];
+        slot_number(s, slot - s->nfactory, where, sizeof where);
+        g_snprintf(text, sizeof text, "Replace factory patch “%s” in slot %s with “%s”?",
+                   vs_client_patch(a->client, slot)->name, where, q->name);
+        ask(q, text, "Replace");
+        return;
+    }
+    if (slot < s->nfactory) {
+        say(a, a->factory_write ? "This synth has no Factory bank to store into: select a user slot (U…)."
+                                : "Select a user slot (U…) in the list to store into (Settings: Factory bank, to tune it).");
+        return;
+    }
     if (s->nbanks && s->bank >= s->writable) {          /* unknown (-1): the unit's own bank, allowed */
         say(a, "%s cannot be written: choose a bank up to %s.", s->bank_name[s->bank], s->bank_name[s->writable - 1]);
         return;
@@ -1716,6 +1736,7 @@ static void client_event(void *user, enum vs_event e, int arg)
     switch (e) {
     case VS_EV_PROGRESS: show_waiting(a, "Reading the synth…", "Reading", arg); break;
     case VS_EV_READY:
+        if (a->factory_write) vs_client_factory_writable(a->client, 1);
         if (!strcmp(vs_client_driver(a->client), "vsr")) use_look(a, vs_client_synth(a->client)->name);
         else apply_look(a);
         {
@@ -1986,6 +2007,15 @@ static void save(struct app *a, const char *key, int value)
     g_free(path);
 }
 
+static void factory_toggled(GtkCheckButton *b, gpointer user)
+{
+    struct app *a = user;
+    a->factory_write = gtk_check_button_get_active(b);
+    if (vs_client_ready(a->client)) vs_client_factory_writable(a->client, a->factory_write);
+    say(a, a->factory_write ? "Store can now write the Factory bank: select a factory patch, then Store."
+                            : "The Factory bank is protected again.");
+}
+
 static void velocity_changed(GtkSpinButton *spin, gpointer user)
 {
     struct app *a = user;
@@ -2148,6 +2178,14 @@ static GtkWidget *settings_panels(struct app *a)
     g_signal_connect(velocity, "value-changed", G_CALLBACK(velocity_changed), a);
     settings_row(grid, 1, gtk_label_new("Key velocity"), velocity, 0);
     gtk_box_append(GTK_BOX(column), keyboard);
+
+    GtkWidget *patches = settings_section("PATCHES", &grid);
+    GtkWidget *factory = gtk_check_button_new_with_label("Store into the Factory bank");
+    gtk_widget_set_tooltip_text(factory, "Let Store write the synth's Factory bank, to tune the factory patches "
+                                         "(synths with one; until the unit or this program restarts)");
+    g_signal_connect(factory, "toggled", G_CALLBACK(factory_toggled), a);
+    settings_row(grid, 0, gtk_label_new("Factory bank"), factory, 0);
+    gtk_box_append(GTK_BOX(column), patches);
     return column;
 }
 

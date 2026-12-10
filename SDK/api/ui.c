@@ -352,13 +352,29 @@ static void pl_play(int l, int i) { va_patch_load(l ? NPRESET + i : i); }
 static void pl_name(int l, int i, char *out) { va_patch_name_of(l ? NPRESET + i : i, out); }
 static int pl_number(int l, int i, int *bank) { *bank = l ? 100 + va_patch_bank_open() : 0; return i; }   /* VA_USER_BANK_CC */
 static const struct va_lists patch_lists = { 2, pl_end, pl_ok, pl_current, pl_play, pl_name, pl_number };
-static int pb_count(void) { return va_patch_banks(); }
-static const char *pb_name(int i) { return va_patch_bank(i); }
-static int pb_current(void) { return va_patch_bank_open(); }
-static void pb_select(int i) { va_patch_bank_select(i); }
-static const struct va_sources patch_banks = { pb_count, pb_name, pb_current, pb_select };
 static const struct va_lists *LS;               /* Home's lists: the synth's, patch_lists or none */
 static const struct va_sources *SR;
+static int bank_of(int l, int i);
+static int seq_step(int *l, int *i, int dir);
+
+/* a synth without sources of its own: Home's right field is where the sound comes from, Factory or User0..User9
+ * (bank numbers 000.. and 100..109); turning it steps through them */
+static int pb_count(void) { return 1 + va_patch_banks(); }
+static const char *pb_name(int i) { return i ? va_patch_bank(i - 1) : "Factory"; }
+static int pb_current(void)
+{
+    int l = -1, i = LS->current(&l);
+    if (i < 0 || l < 0 || l >= LS->n) return -1;
+    int b = bank_of(l, i);
+    return b >= 100 ? 1 + b - 100 : 0;                                  /* VA_USER_BANK_CC */
+}
+static void pb_select(int i)
+{
+    if (i) { va_patch_bank_select(i - 1); return; }
+    int l = 0, k = -1;
+    if (seq_step(&l, &k, 1) && bank_of(l, k) < 100) LS->play(l, k);    /* the first factory sound */
+}
+static const struct va_sources patch_banks = { pb_count, pb_name, pb_current, pb_select };
 
 enum { H_BANK, H_PROG, H_SRC };                 /* Home's fields: aaa, bbb, the source */
 static int hfield = H_PROG;
@@ -506,7 +522,13 @@ static void home(char row[2][16])
         if (!browsing && *U->edited) row[0][7] = '*';
     }
     int s = hs_on ? hs_i : SR ? SR->current() : -1;
-    if (SR && s >= 0 && s < SR->count()) {
+    const int ub = have && !hs_on && SR != &patch_banks && va_patch_bank ? bank_of(l, i) - 100 : -1;
+    if (ub >= 0 && ub < 10) {                                   /* one of our user patches: its bank, not the source */
+        src_names(va_patch_bank(ub), shrt, lng);
+        int n = 0;
+        while (shrt[n]) n++;
+        put(row[0], 16 - n, shrt, n);
+    } else if (SR && s >= 0 && s < SR->count()) {
         src_names(SR->name(s), shrt, lng);
         int n = 0;
         while (shrt[n]) n++;

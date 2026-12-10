@@ -1,8 +1,9 @@
 /* A PC card image (FAT16 or FAT32, no partition table) read and written in place, on top of FatFs. Shared by the card
  * tool (libvsfat.so, through ctypes), Vemu and the PC program.
  *
- * One image is open at a time in a process: vsfat_open waits for another thread's vsfat_close. Across processes the
- * file is locked (flock), so two programs never write one card at once.
+ * One image is open at a time per volume in a process: vsfat_open waits for another thread's vsfat_close. Volume 0
+ * is the default; a second image opens as volume 1 (vsfat_open_volume), its paths start with "1:" ("1:SYX/DX7").
+ * Across processes the file is locked (flock), so two programs never write one card at once.
  *
  * Paths are UTF-8 with '/' separators, relative to the card's root ("" is the root); case does not matter.
  * Functions return 0, or a negative value: vsfat_error() says why. */
@@ -26,8 +27,11 @@ struct vsfat_stat { uint64_t size; int64_t mtime; int dir; };
 struct vsfat_file;
 struct vsfat_dir;
 
+#define VSFAT_VOLUMES 2
 int vsfat_open(const char *image, int mode);
 void vsfat_close(void);                         /* closes the files still open too */
+int vsfat_open_volume(int vol, const char *image, int mode);    /* vsfat_open: volume 0 */
+void vsfat_close_volume(int vol);
 const char *vsfat_error(void);
 
 int vsfat_stat(const char *path, struct vsfat_stat *st);

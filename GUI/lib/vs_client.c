@@ -877,6 +877,22 @@ void vs_client_store(struct vs_client *c, int user, const char *name)
     push3(c, VSR_STATE, 0, 0, 0, 0);
 }
 
+int vs_client_factory_writable(struct vs_client *c, int on)
+{
+    if (!c->ready || c->map || c->synth.protocol < 8 || !c->synth.nfactory) return 0;
+    uint8_t x[1] = { (uint8_t)(on != 0) };
+    push(c, VSR_FACTORY, x, 1);
+    return 1;
+}
+
+void vs_client_store_factory(struct vs_client *c, int slot, const char *name)
+{
+    if (!c->ready || c->map || c->synth.protocol < 8 || slot < 0 || slot >= c->synth.nfactory) return;
+    flush_sets(c);
+    push_slot_name(c, VSR_FSTORE, slot, name);
+    push3(c, VSR_STATE, 0, 0, 0, 0);
+}
+
 void vs_client_write(struct vs_client *c, int user, const struct vs_patch *p)
 {
     if (!c->ready || c->map || user < 0 || user >= c->synth.nuser) return;

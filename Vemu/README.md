@@ -39,11 +39,12 @@ It needs VariOS-8 1.20 and, for effects, an image of its memory; `Tools/setup-va
 |---|---|---|
 | `card.img` | the PC card | `Tools/newcard`; Vemu writes into it as the unit writes its card |
 | `nor.bin`, `nand.img` | the unit's flash chips | `Tools/setup-varios`; Vemu writes into them |
+| | `run SYNTH` uses `nand.img` as `A:`, the internal flash, written in place as the card is (empty and formatted as it leaves the factory) | |
 | `eeprom.bin` | the unit's settings memory | Vemu |
 | `ram.bin` | memory of a running VariOS-8 (`run SYNTH`, effects) | `Tools/setup-varios` |
 | `vpd01.bin` | VariOS-8 1.20, unpacked (`run SYNTH`) | `Tools/setup-varios` |
 | `vemu.ini` | Vemu's settings | Vemu |
-| `state/<name>/` | what `run SYNTH` changed on the internal flash | Vemu |
+| `state/<name>/` | what a `run SYNTH --state` or protected-card run changed | Vemu |
 
 ## The card
 

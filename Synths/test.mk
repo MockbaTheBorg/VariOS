@@ -31,7 +31,8 @@ NEEDS = if [ ! -e "$(1)" ]; then echo "$@: skipped, no $(1)"; else $(2); fi
 # the synth's Factory bank (patch.h) in a test's card folder, without a user bank: $(call FAC,KEY,folder). A test
 # that needs it depends on RomCard's copy, which "make factory-<synth>" writes when it is missing.
 FACBNK = $(CARD)/BNK/$(1)/Factory.bnk
-DX7SYX = $(CARD)/SYX/DX7/Factory.syx
+# Mod-DX7 test voices (test/factory.c), never on the card: ROM1A.syx is the factory cartridge
+DX7SYX = moddx7/build/Factory.syx
 FAC = mkdir -p $(2)/BNK/$(1) && cp $(call FACBNK,$(1)) $(2)/BNK/$(1)/ && rm -f $(2)/BNK/$(1)/User*.bnk
 
 test-modarp: $(call FACBNK,ARP)
@@ -125,8 +126,7 @@ test-modvs:
 	  $(call HOSTCC,-DVS_PC_TEST) $(SAN) -o build/render_san test/render.c $(VSSRC) -lm && \
 	  ASAN_OPTIONS=detect_leaks=0 VA_ROOT=build build/render_san --all)
 
-# The Factory banks (patch.h) from the factory patches the programs still hold: RomCard/BNK/<KEY>/Factory.bnk; and
-# Mod-DX7's factory voices as a SysEx file, RomCard/SYX/DX7/Factory.syx (its sources are its factory sounds).
+# The Factory banks (patch.h) from the factory patches the programs still hold: RomCard/BNK/<KEY>/Factory.bnk.
 #   make factory          all of them (a file already in RomCard is replaced)
 FACTORY := modarp modcz modmoog modwave modphys
 FACSRC_modarp   := engine.c params.c menu.c $(UI) $(API)/mm.c
@@ -136,10 +136,7 @@ FACSRC_modwave  := waves.c ../modcz/engine.c $(MOOGSRC)
 FACSRC_modphys  := $(PHYSSRC)
 FACFLAGS_modmoog := $(MOOG)
 FACFLAGS_modwave := -DMOD_WAVE -I../modcz
-factory: $(FACTORY:%=factory-%) factory-moddx7
-factory-moddx7:
-	@cd moddx7 && mkdir -p build $(CARD)/SYX/DX7 && $(call HOSTCC,-fwrapv) -o build/mksyx test/mksyx.c test/factory.c $(DX7SRC) -lm && \
-	build/mksyx $(DX7SYX) && echo "moddx7: $(DX7SYX)"
+factory: $(FACTORY:%=factory-%)
 $(FACTORY:%=factory-%):
 	@s=$(@:factory-%=%); cd $$s && mkdir -p build/fac && rm -f build/fac/BNK/*/Factory.bnk && \
 	$(call HOSTCC,$(FACFLAGS_$(@:factory-%=%))) -o build/mkfactory $(API)/host/mkfactory.c $(FACSRC_$(@:factory-%=%)) -lm && \
@@ -152,6 +149,8 @@ $(call FACBNK,CZ): ; $(MAKE) --no-print-directory factory-modcz
 $(call FACBNK,MOOG): ; $(MAKE) --no-print-directory factory-modmoog
 $(call FACBNK,WAVE): ; $(MAKE) --no-print-directory factory-modwave
 $(call FACBNK,PHYS): ; $(MAKE) --no-print-directory factory-modphys
-$(DX7SYX): ; $(MAKE) --no-print-directory factory-moddx7
+$(DX7SYX): moddx7/test/mksyx.c moddx7/test/factory.c
+	@cd moddx7 && mkdir -p build && $(call HOSTCC,-fwrapv) -o build/mksyx test/mksyx.c test/factory.c $(DX7SRC) -lm && \
+	build/mksyx build/Factory.syx
 
-.PHONY: test $(TESTED:%=test-%) factory $(FACTORY:%=factory-%) factory-moddx7
+.PHONY: test $(TESTED:%=test-%) factory $(FACTORY:%=factory-%)

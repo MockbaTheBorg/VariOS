@@ -86,6 +86,8 @@ int va_patch_bank_rev(void) __attribute__((weak));      /* patch.c: another user
 int va_patch_factory_rev(void) __attribute__((weak));   /* patch.c: the Factory bank read or changed */
 int va_patch_bank_open(void) __attribute__((weak));     /* patch.c: the open user bank */
 void va_patch_bank_select(int i) __attribute__((weak));
+int va_patch_factory_open(int on) __attribute__((weak));   /* patch.c: the Factory bank takes saves (0: refused) */
+void va_patch_store_factory(int slot, const char *name) __attribute__((weak));
 
 static uint32_t bank_rev(void)
 {
@@ -335,6 +337,13 @@ static int command(int cmd, const uint8_t *a, int n)
         if (cmd == VSR_COMMIT) R->put_patch(a[0] | a[1] << 7, (const char *)a + 2, staging);
         else R->store(a[0] | a[1] << 7, (const char *)a + 2);
         bank_touch(a[0] | a[1] << 7);
+        return 1;
+    case VSR_FACTORY:
+        if (n != 1 || !va_patch_factory_open || !R->nfactory) return 0;
+        return va_patch_factory_open(a[0] & 1);
+    case VSR_FSTORE:
+        if (n != 2 + VSR_NAME_LEN || (a[0] | a[1] << 7) >= R->nfactory || !va_patch_store_factory) return 0;
+        va_patch_store_factory(a[0] | a[1] << 7, (const char *)a + 2);
         return 1;
     case VSR_LOAD:
         if (n != 2 || (a[0] | a[1] << 7) >= total) return 0;

@@ -55,7 +55,7 @@ $(FXLIB_OUT)/fxours.h: $(wildcard $(FXLIB)/ours/mfx/*.esp) $(FXLIB)/tools/gen_ou
 # ---- the synths on the bare runtime (instrument_rt.c): one entry per synth ----
 INST_FLAGS := -DIRQ_VECTOR -m4 -fsingle-precision-constant -O2 -ffinite-math-only -fno-signed-zeros -fno-math-errno -Iapi -DVA_HOST -DVA_BARE
 SDK_UI     := api/panel.c api/ui.c api/bank.c api/patch.c api/remote.c api/fx.c api/fx_data.c api/fxstd.c api/settings.c api/tempo.c
-RT         := irq.c din.c instrument_rt.c instrument_stubs.c fxchip.c $(FXLIB_OBJS) ata.c fat.c audio.c panel.c usbmidi.c esp.c inflate.c
+RT         := irq.c din.c instrument_rt.c instrument_stubs.c fxchip.c $(FXLIB_OBJS) ata.c nand.c fat.c audio.c panel.c usbmidi.c esp.c inflate.c
 MP         := ../Synths/modphys
 MX         := ../Synths/modcz
 MO         := ../Synths/modarp

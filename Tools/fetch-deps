@@ -31,9 +31,10 @@ if [ ! -d "$OUT/fatfs" ]; then
     curl -sSfL -o "$WORK/ff.zip" "$FATFS_URL"
     echo "$FATFS_SHA  $WORK/ff.zip" | sha256sum -c --quiet
     unzip -q "$WORK/ff.zip" -d "$WORK/ff"
-    # long names in UTF-8, code page 437, and file times can be set
+    # long names in UTF-8, code page 437, file times can be set, two volumes (a card and the internal flash)
     sed -i -e 's/^\(#define FF_CODE_PAGE[[:space:]]*\)[0-9]*/\1437/' -e 's/^\(#define FF_USE_LFN[[:space:]]*\)[0-9]/\12/' \
         -e 's/^\(#define FF_LFN_UNICODE[[:space:]]*\)[0-9]/\12/' -e 's/^\(#define FF_USE_CHMOD[[:space:]]*\)[0-9]/\11/' \
+        -e 's/^\(#define FF_VOLUMES[[:space:]]*\)[0-9]/\12/' \
         "$WORK/ff/source/ffconf.h"
     cp "$WORK/ff/LICENSE.txt" "$WORK/ff/source/"
     mv "$WORK/ff/source" "$OUT/fatfs"

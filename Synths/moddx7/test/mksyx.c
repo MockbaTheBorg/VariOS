@@ -1,4 +1,4 @@
-/* Writes Mod-DX7's factory voices (test/factory.c) as a 32-voice SysEx dump, the rest of the 32 INIT VOICE:
+/* Writes Mod-DX7's test voices (test/factory.c) as a 32-voice SysEx dump, the rest of the 32 INIT VOICE:
  *   mksyx OUT.syx */
 #include <stdio.h>
 #include <stdint.h>

@@ -117,6 +117,10 @@ static void put_data(const uint8_t *p, uint32_t n)
 static uint32_t get14(const uint8_t *p) { return p[0] | (uint32_t)p[1] << 7; }
 static uint32_t get35(const uint8_t *p) { uint32_t v = 0; for (int i = 4; i >= 0; i--) v = v << 7 | p[i]; return v; }
 static int str_len(const uint8_t *p, int n) { int k = 0; while (k < n && p[k]) k++; return k < n ? k : -1; }
+#ifdef VA_BARE
+int nand_present(void) __attribute__((weak));   /* the runtime's flash driver (nand.c) */
+static int flash_there(void) { return nand_present && nand_present(); }
+#endif
 static int internal_writable;               /* INTERNAL 1: drive A: may be written until the next boot */
 static int read_only(const char *path) { return (path[0] | 32) == 'a' && !internal_writable; }
 
@@ -392,10 +396,10 @@ int va_files_handle(const uint8_t *in, int n, uint8_t *out)
     }
     if (!setup()) r = VSF_E_NOMEM;
 #ifdef VA_BARE
-    /* the bare runtime has the card only: drive A: (the internal flash) needs Roland's code */
-    else if (cmd == VSF_INTERNAL) r = VSF_E_UNSUPPORTED;
-    else if (cmd != VSF_HELLO && cmd != VSF_LCD && cmd != VSF_READ && cmd != VSF_WRITE && cmd != VSF_CLOSE && m > 2 &&
-             (a[cmd == VSF_LIST ? 2 : cmd == VSF_OPEN ? 1 : 0] | 32) == 'a') r = VSF_E_NOTFOUND;
+    /* drive A: (the internal flash) through the runtime's flash driver (nand.c), when the chip answers */
+    else if (!flash_there() && cmd == VSF_INTERNAL) r = VSF_E_UNSUPPORTED;
+    else if (!flash_there() && cmd != VSF_HELLO && cmd != VSF_LCD && cmd != VSF_READ && cmd != VSF_WRITE &&
+             cmd != VSF_CLOSE && m > 2 && (a[cmd == VSF_LIST ? 2 : cmd == VSF_OPEN ? 1 : 0] | 32) == 'a') r = VSF_E_NOTFOUND;
 #endif
     else switch (cmd) {
     case VSF_HELLO:

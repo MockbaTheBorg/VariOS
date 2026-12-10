@@ -115,7 +115,7 @@ int runTerminal(Session &session)
     std::signal(SIGINT, onSignal);
     std::signal(SIGTERM, onSignal);
     std::printf("Vemu: audio %s, card %s%s. Type help for panel commands, power [nocard] [keys] to switch off and on, quit to end.\n",
-                session.settings.audio.c_str(), session.config().cardBase.c_str(),
+                session.settings.audio.c_str(), (session.boot.board ? session.boot.cardImage : session.config().cardBase).c_str(),
                 session.settings.protectCard ? " (kept unchanged)" : "");
     std::fflush(stdout);
 

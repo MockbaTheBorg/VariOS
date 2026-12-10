@@ -67,7 +67,7 @@ The VariOS's own reverb, chorus and multi-effects (42 types), as in MOD-CZ; they
 `make -C ../../GUI run`: files and presets of the unit with search, every
 sound and effect setting, load progress, settings files on the PC, "Save on unit", on-screen keyboard.
 
-MENU: `User bank`, `Load patch`, `Save patch`, `Rename`, `Revert`, `Delete`, `Init patch`, `Load file` (folders and files; VALUE, then ENTER), `Drive` (B: card, A: internal flash), `MIDI Ch`,
+MENU: `User bank`, `Load patch`, `Save patch`, `Rename`, `Revert`, `Delete`, `Init patch`, `Load file` (`SF2\` and `SFZ\` of the drive and the folders under them, nothing else; VALUE, then ENTER), `Drive` (B: card, A: internal flash), `MIDI Ch`,
 `Voices` (4-48, default 32), `Knob mode`, `Save cfg`, `Panic`, `Memory`, `Load`, `About`, after the patch items.
 
 `Save cfg` writes `B:\MODSF2.cfg`: folder, file, preset and the values above. They come back at the next boot.

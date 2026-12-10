@@ -267,13 +267,48 @@ static void insert(const struct ms_entry *e, int first, int n)
     ms_bytes(&ms_entries[at], e, sizeof *e);
 }
 
+/* the browser stays in Mod-SF2's folders of each drive, X:\SF2\ and X:\SFZ\, and the folders under them; the
+ * drive's top shows those two only */
+static const char *const roots[2] = { "SF2\\", "SFZ\\" };
+static int in_root(const char *dir, int r)
+{
+    int i = 0;
+    for (; roots[r][i]; i++) if ((dir[3 + i] | 32) != (roots[r][i] | 32)) return 0;
+    return 1;
+}
+static void keep_in_root(char *dir)
+{
+    dir[0] = dir[0] == 'A' || dir[0] == 'a' ? 'A' : 'B';
+    if (dir[1] != ':' || dir[2] != '\\') dir[3] = 0;
+    if (!dir[3] || in_root(dir, 0) || in_root(dir, 1)) { dir[1] = ':'; dir[2] = '\\'; return; }
+    dir[1] = ':'; dir[2] = '\\';
+    ms_copy(dir + 3, roots[0], MS_PATH - 3);
+}
+static int is_root_name(const char *name)
+{
+    for (int r = 0; r < 2; r++) {
+        int i = 0;
+        while (roots[r][i] != '\\' && (name[i] | 32) == (roots[r][i] | 32)) i++;
+        if (roots[r][i] == '\\' && !name[i]) return 1;
+    }
+    return 0;
+}
+
+static int drive_ready(char drive)
+{
+    char root[4] = { drive, ':', '\\', 0 };
+    void *d = va_fs_opendir(root);
+    if (d) va_fs_closedir(d);
+    return d != 0;
+}
+
 static void scan(void)
 {
     static struct ms_entry e;
     int n = 0;
     ms_nentries = 0;
     int len = ms_len(ms_dir);
-    if (len > 3) {                                      /* not a drive root */
+    if (len > 3) {                                      /* not the drive's top */
         ms_copy(ms_entries[0].name, "..", MS_NAME);
         ms_entries[0].is_dir = 1;
         n = 1;
@@ -282,7 +317,8 @@ static void scan(void)
     static struct ms_entry other[32];                   /* names that may be folders: checked after the listing */
     int nother = 0;
     void *d = va_fs_opendir(ms_dir);
-    ms_dir_error = d ? "" : len > 3 ? "No folder" : ms_dir[0] == 'A' ? "Drive not ready" : "Card not ready";
+    /* a root missing on a drive that is there: nothing there yet, not an error */
+    ms_dir_error = d ? "" : len > 7 ? "No folder" : drive_ready(ms_dir[0]) ? "" : ms_dir[0] == 'A' ? "Drive not ready" : "Card not ready";
     if (!d) {
         ms_listrev++;
         return;
@@ -296,6 +332,10 @@ static void scan(void)
         e.name[l] = 0;
         if (e.name[0] == '.') continue;
         e.is_dir = 0;
+        if (len <= 3) {                                 /* the top: the two folders only */
+            if (is_root_name(e.name) && nother < 32) ms_bytes(&other[nother++], &e, sizeof e);
+            continue;
+        }
         if (ms_has_ext(e.name, ".sf2") || ms_has_ext(e.name, ".sfz")) insert(&e, first, n++);
         else if (nother < 32 && !ms_has_ext(e.name, ".bin") && !ms_has_ext(e.name, ".wav"))
             ms_bytes(&other[nother++], &e, sizeof e);
@@ -496,6 +536,7 @@ void ms_service(void)
         if (serial_dir != done_dir) {
             done_dir = serial_dir;
             ms_copy(ms_dir, req_dir, MS_PATH);
+            keep_in_root(ms_dir);
             scan();
         }
         if (serial_path != done_path) {

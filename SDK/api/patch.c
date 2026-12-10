@@ -41,6 +41,8 @@ static int ub;                                      /* the open user bank, 0..VA
 static uint8_t bank_there[VA_USER_BANKS];           /* its file is on the card */
 static uint8_t prot[2];                             /* the bank is protected */
 static uint8_t factory_ok;                          /* Factory.bnk was read */
+static uint8_t factory_open;                        /* the PC program lets saves into the Factory bank (VSR_FACTORY) */
+
 static uint8_t migrate;                             /* the open user bank came from an older version's file ... */
 static char migrate_path[64];                       /* ... this one, deleted once User0.bnk is written */
 static uint8_t settings_new;                        /* the settings file read last numbers slots 0..255 */
@@ -153,6 +155,7 @@ static void clear_bank(int b)
 void va_patch_init(const struct va_patch_def *def)
 {
     D = def;
+    factory_open = 0;
     nids = 0;
     for (int p = 0; p < nvals(); p++)
         if (id_of(p)) put16(D->image + HEAD + 2 * nids++, id_of(p));
@@ -190,6 +193,8 @@ const char *va_patch_error(void)
 {
     return D && !D->user_only && !factory_ok && va_patch_slot < VA_NFACTORY ? "No Factory bank" : 0;
 }
+
+static int unlocked(int b) { return !prot[b] || (!b && factory_open); }
 
 static void request_save(int b)
 {
@@ -328,7 +333,7 @@ static int store_slot(int slot)
 {
     uint8_t v[VBUF];
     if (slot < 0 || slot >= VA_NSLOTS) return -1;
-    if (prot[bank_of(slot)]) {
+    if (!unlocked(bank_of(slot))) {
         save_msg = "Bank protected";
         va_patch_state = VSR_SAVE_ERROR;
         return -1;
@@ -355,6 +360,20 @@ static int store_slot(int slot)
 }
 
 void va_patch_store(int user) { if (user >= 0 && user < VA_NUSER) store_slot(VA_NFACTORY + user); }
+
+/* the PC program's setting: saves into the Factory bank (it must have been read), its file still marked protected */
+int va_patch_factory_open(int on)
+{
+    if (on && (!D || D->user_only || !factory_ok)) return 0;
+    factory_open = (uint8_t)(on != 0);
+    return 1;
+}
+void va_patch_store_factory(int slot, const char *name)
+{
+    if (!factory_open || slot < 0 || slot >= VA_NFACTORY) return;
+    va_patch_rename_only(name);
+    store_slot(slot);
+}
 
 void va_patch_put(int user, const char *name, const uint8_t *values)
 {
@@ -790,7 +809,7 @@ static int step(int s, int d, int (*ok)(int))
 
 static int in_slot(void) { return !detached && (!D->is_slot || D->is_slot()); }
 static int loadable(int slot) { return va_patch_slot_used(slot) && !(D->user_only && slot < VA_NFACTORY); }
-static int writable(int slot) { return slot >= 0 && slot < VA_NSLOTS && !prot[bank_of(slot)] && (bank_of(slot) || factory_ok); }
+static int writable(int slot) { return slot >= 0 && slot < VA_NSLOTS && unlocked(bank_of(slot)) && (bank_of(slot) || factory_ok); }
 static int deletable(int slot) { return writable(slot) && slot_at(slot)[0]; }
 
 void va_patch_load_show(char *r, int done)

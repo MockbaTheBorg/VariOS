@@ -45,7 +45,7 @@ for n in os.listdir(BUILTIN):
     if n.startswith(("Dexed_", "SynprezFM_")):
         shutil.copy(os.path.join(BUILTIN, n), os.path.join(CARD, "SYX"))
 banks = sorted(n for n in os.listdir(os.path.join(CARD, "SYX")) if n.lower().endswith(".syx"))
-FACTORY = os.path.join(HERE, "..", "..", "RomCard", "SYX", "DX7", "Factory.syx")     # our factory voices (test.mk)
+FACTORY = os.path.join(HERE, "..", "build", "Factory.syx")     # our test voices (test.mk), not on the card
 
 # every voice of every bank sounds and stays finite
 out = run("boot\n" + "".join("load %s\nsweep\n" % b for b in banks))
@@ -148,7 +148,7 @@ out = run("boot\nstore 2\ninfo\n")
 check("store: other USER.syx untouched", open(user, "rb").read() == b"mine" and "store 3" in out, out)
 os.remove(user)
 
-# our factory voices: a SysEx file, Factory.syx, its first 16 voices; user patches (CC 0 = 100) keep both voices and
+# our test voices: a SysEx file, its first 16 voices; user patches (CC 0 = 100) keep both voices and
 # the settings
 names = ["Init", "Tine Piano", "Glass Bell", "FM Bass", "Drawbars", "Soft Brass", "Strings", "Warm Pad", "Marimba",
          "Pluck Clav", "Flute", "Reed Lead", "Harpsi", "Tube Chime", "Solid Bass", "Log Drum"]

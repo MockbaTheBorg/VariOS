@@ -255,13 +255,36 @@ static void insert(const struct dy_entry *e, int first, int n)
     bytes(&dy_entries[at], e, sizeof *e);
 }
 
+/* the browser stays in Mod-DX7's folder of each drive, X:\SYX\DX7\, and the folders under it */
+#define ROOT_REL    "SYX\\DX7\\"
+#define ROOT_LEN    (3 + (int)sizeof ROOT_REL - 1)
+static void keep_in_root(char *dir)
+{
+    static char root[DY_PATH];
+    root[0] = dir[0] == 'A' || dir[0] == 'a' ? 'A' : 'B';
+    root[1] = ':';
+    root[2] = '\\';
+    dy_copy(root + 3, ROOT_REL, DY_PATH - 3);
+    int i = 0;
+    while (i < ROOT_LEN && dir[i] && (dir[i] | 32) == (root[i] | 32)) i++;
+    if (i < ROOT_LEN) dy_copy(dir, root, DY_PATH);
+}
+
+static int drive_ready(char drive)
+{
+    char root[4] = { drive, ':', '\\', 0 };
+    void *d = va_fs_opendir(root);
+    if (d) va_fs_closedir(d);
+    return d != 0;
+}
+
 static void scan(void)
 {
     static struct dy_entry e;
     int n = 0;
     dy_nentries = 0;
     int len = dy_len(dy_dir);
-    if (len > 3) {                                      /* not a drive root */
+    if (len > ROOT_LEN) {                               /* a folder under the root: the way back up */
         dy_copy(dy_entries[0].name, "..", DY_NAME);
         dy_entries[0].is_dir = 1;
         n = 1;
@@ -270,7 +293,8 @@ static void scan(void)
     static struct dy_entry other[32];                   /* names that may be folders: checked after the listing */
     int nother = 0;
     void *d = va_fs_opendir(dy_dir);
-    dy_dir_error = d ? "" : len > 3 ? "No folder" : dy_dir[0] == 'A' ? "Drive not ready" : "Card not ready";
+    /* the root missing on a drive that is there: nothing there yet, not an error */
+    dy_dir_error = d ? "" : len > ROOT_LEN ? "No folder" : drive_ready(dy_dir[0]) ? "" : dy_dir[0] == 'A' ? "Drive not ready" : "Card not ready";
     if (!d) {
         dy_listrev++;
         return;
@@ -335,6 +359,7 @@ void dy_service(void)
     if (serial_dir != done_dir) {
         done_dir = serial_dir;
         dy_copy(dy_dir, req_dir, DY_PATH);
+        keep_in_root(dy_dir);
         scan();
     }
     if (serial_entry != done_entry) {

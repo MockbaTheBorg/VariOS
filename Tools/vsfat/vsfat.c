@@ -15,16 +15,24 @@
 
 #define SECTOR 512
 
-struct vsfat_file { FIL f; struct vsfat_file *next; };
+struct vsfat_file { FIL f; struct vsfat_file *next; int vol; };
 struct vsfat_dir { DIR d; FILINFO info; };
 
-static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-static int fd = -1, mode;
-static LBA_t sectors;
-static uint8_t **private_sectors;               /* VSFAT_PRIVATE: the sectors written, by number */
-static FATFS fs;
-static struct vsfat_file *files;
+/* one per volume (FatFs's drive number, "1:" in a path) */
+static struct volume {
+    pthread_mutex_t lock;
+    int fd, mode;
+    LBA_t sectors;
+    uint8_t **private_sectors;                  /* VSFAT_PRIVATE: the sectors written, by number */
+    FATFS fs;
+    struct vsfat_file *files;
+} vols[VSFAT_VOLUMES] = { { .lock = PTHREAD_MUTEX_INITIALIZER, .fd = -1 }, { .lock = PTHREAD_MUTEX_INITIALIZER, .fd = -1 } };
+_Static_assert(VSFAT_VOLUMES == 2 && FF_VOLUMES >= VSFAT_VOLUMES, "ffconf.h: FF_VOLUMES (Tools/fetch-deps sets 2)");
 static __thread char message[300];
+
+static int vol_of(const char *path) { return path[0] >= '0' && path[0] < '0' + VSFAT_VOLUMES && path[1] == ':' ? path[0] - '0' : 0; }
+/* the volume's root: "", "1:" or "1:/" */
+static int is_root(const char *path) { const char *p = path + (vol_of(path) || path[0] == '0' ? 2 : 0); return !p[0] || (p[0] == '/' && !p[1]); }
 
 const char *vsfat_error(void) { return message; }
 
@@ -40,28 +48,28 @@ static int fail(const char *what, FRESULT r)
 
 /* ---------- the image as FatFs's disk ---------- */
 
-DSTATUS disk_initialize(BYTE drv) { (void)drv; return fd < 0 ? STA_NOINIT : 0; }
-DSTATUS disk_status(BYTE drv) { (void)drv; return fd < 0 ? STA_NOINIT : 0; }
+DSTATUS disk_initialize(BYTE drv) { return drv >= VSFAT_VOLUMES || vols[drv].fd < 0 ? STA_NOINIT : 0; }
+DSTATUS disk_status(BYTE drv) { return drv >= VSFAT_VOLUMES || vols[drv].fd < 0 ? STA_NOINIT : 0; }
 
 DRESULT disk_read(BYTE drv, BYTE *buf, LBA_t at, UINT n)
 {
-    (void)drv;
-    if (at + n > sectors) return RES_PARERR;
-    if (pread(fd, buf, (size_t)n * SECTOR, (off_t)at * SECTOR) != (ssize_t)n * SECTOR) return RES_ERROR;
-    if (private_sectors)
+    struct volume *v = &vols[drv];
+    if (at + n > v->sectors) return RES_PARERR;
+    if (pread(v->fd, buf, (size_t)n * SECTOR, (off_t)at * SECTOR) != (ssize_t)n * SECTOR) return RES_ERROR;
+    if (v->private_sectors)
         for (UINT i = 0; i < n; i++)
-            if (private_sectors[at + i]) memcpy(buf + (size_t)i * SECTOR, private_sectors[at + i], SECTOR);
+            if (v->private_sectors[at + i]) memcpy(buf + (size_t)i * SECTOR, v->private_sectors[at + i], SECTOR);
     return RES_OK;
 }
 
 DRESULT disk_write(BYTE drv, const BYTE *buf, LBA_t at, UINT n)
 {
-    (void)drv;
-    if (at + n > sectors) return RES_PARERR;
-    if (!private_sectors)
-        return pwrite(fd, buf, (size_t)n * SECTOR, (off_t)at * SECTOR) == (ssize_t)n * SECTOR ? RES_OK : RES_ERROR;
+    struct volume *v = &vols[drv];
+    if (at + n > v->sectors) return RES_PARERR;
+    if (!v->private_sectors)
+        return pwrite(v->fd, buf, (size_t)n * SECTOR, (off_t)at * SECTOR) == (ssize_t)n * SECTOR ? RES_OK : RES_ERROR;
     for (UINT i = 0; i < n; i++) {
-        uint8_t **s = &private_sectors[at + i];
+        uint8_t **s = &v->private_sectors[at + i];
         if (!*s && !(*s = malloc(SECTOR))) return RES_ERROR;
         memcpy(*s, buf + (size_t)i * SECTOR, SECTOR);
     }
@@ -70,8 +78,7 @@ DRESULT disk_write(BYTE drv, const BYTE *buf, LBA_t at, UINT n)
 
 DRESULT disk_ioctl(BYTE drv, BYTE cmd, void *buf)
 {
-    (void)drv;
-    if (cmd == GET_SECTOR_COUNT) *(LBA_t *)buf = sectors;
+    if (cmd == GET_SECTOR_COUNT) *(LBA_t *)buf = vols[drv].sectors;
     else if (cmd == GET_SECTOR_SIZE) *(WORD *)buf = SECTOR;
     else if (cmd == GET_BLOCK_SIZE) *(DWORD *)buf = 1;
     return RES_OK;
@@ -89,50 +96,60 @@ DWORD get_fattime(void) { return fat_time(time(NULL)); }
 
 /* ---------- open and close ---------- */
 
-static void release(void)
+static void release(struct volume *v)
 {
-    if (private_sectors) {
-        for (LBA_t i = 0; i < sectors; i++) free(private_sectors[i]);
-        free(private_sectors);
-        private_sectors = NULL;
+    if (v->private_sectors) {
+        for (LBA_t i = 0; i < v->sectors; i++) free(v->private_sectors[i]);
+        free(v->private_sectors);
+        v->private_sectors = NULL;
     }
-    if (fd >= 0) close(fd);
-    fd = -1;
+    if (v->fd >= 0) close(v->fd);
+    v->fd = -1;
 }
 
-int vsfat_open(const char *image, int how)
+static const char *const roots[VSFAT_VOLUMES] = { "0:", "1:" };
+
+int vsfat_open_volume(int vol, const char *image, int how)
 {
-    pthread_mutex_lock(&lock);
-    mode = how;
+    if (vol < 0 || vol >= VSFAT_VOLUMES) { snprintf(message, sizeof message, "no volume %d", vol); return -1; }
+    struct volume *v = &vols[vol];
+    pthread_mutex_lock(&v->lock);
+    v->mode = how;
     struct stat st;
-    fd = open(image, (how == VSFAT_WRITE ? O_RDWR : O_RDONLY) | O_CLOEXEC);
-    if (fd < 0 || fstat(fd, &st)) snprintf(message, sizeof message, "%s: %s", image, strerror(errno));
-    else if (how != VSFAT_PEEK && flock(fd, (how == VSFAT_WRITE ? LOCK_EX : LOCK_SH) | LOCK_NB))
+    v->fd = open(image, (how == VSFAT_WRITE ? O_RDWR : O_RDONLY) | O_CLOEXEC);
+    if (v->fd < 0 || fstat(v->fd, &st)) snprintf(message, sizeof message, "%s: %s", image, strerror(errno));
+    else if (how != VSFAT_PEEK && flock(v->fd, (how == VSFAT_WRITE ? LOCK_EX : LOCK_SH) | LOCK_NB))
         snprintf(message, sizeof message, "%s is in use (Vemu, the PC program or a card tool has it open)", image);
     else {
-        sectors = (LBA_t)(st.st_size / SECTOR);
-        if (how == VSFAT_PRIVATE && !(private_sectors = calloc(sectors, sizeof *private_sectors)))
+        v->sectors = (LBA_t)(st.st_size / SECTOR);
+        if (how == VSFAT_PRIVATE && !(v->private_sectors = calloc(v->sectors, sizeof *v->private_sectors)))
             snprintf(message, sizeof message, "out of memory");
         else {
-            FRESULT r = f_mount(&fs, "", 1);
+            FRESULT r = f_mount(&v->fs, roots[vol], 1);
             if (r == FR_OK) return 0;
             fail(image, r);
         }
     }
-    release();
-    pthread_mutex_unlock(&lock);
+    release(v);
+    pthread_mutex_unlock(&v->lock);
     return -1;
 }
 
-void vsfat_close(void)
+int vsfat_open(const char *image, int how) { return vsfat_open_volume(0, image, how); }
+
+void vsfat_close_volume(int vol)
 {
-    if (fd < 0) return;
-    while (files) vsfat_fclose(files);
-    f_unmount("");
-    if (mode == VSFAT_WRITE) fsync(fd);
-    release();
-    pthread_mutex_unlock(&lock);
+    if (vol < 0 || vol >= VSFAT_VOLUMES) return;
+    struct volume *v = &vols[vol];
+    if (v->fd < 0) return;
+    while (v->files) vsfat_fclose(v->files);
+    f_unmount(roots[vol]);
+    if (v->mode == VSFAT_WRITE) fsync(v->fd);
+    release(v);
+    pthread_mutex_unlock(&v->lock);
 }
+
+void vsfat_close(void) { vsfat_close_volume(0); }
 
 /* ---------- names and folders ---------- */
 
@@ -147,7 +164,7 @@ static void fill(struct vsfat_stat *st, const FILINFO *i)
 
 int vsfat_stat(const char *path, struct vsfat_stat *st)
 {
-    if (!*path) { st->size = 0; st->mtime = 0; st->dir = 1; return 0; }
+    if (is_root(path)) { st->size = 0; st->mtime = 0; st->dir = 1; return 0; }
     FILINFO i;
     FRESULT r = f_stat(path, &i);
     if (r) return fail(path, r);
@@ -186,8 +203,9 @@ struct vsfat_file *vsfat_fopen(const char *path, const char *how)
     struct vsfat_file *f = calloc(1, sizeof *f);
     FRESULT r = f ? f_open(&f->f, path, flags) : FR_NOT_ENOUGH_CORE;
     if (r) { fail(path, r); free(f); return NULL; }
-    f->next = files;
-    files = f;
+    f->vol = vol_of(path);
+    f->next = vols[f->vol].files;
+    vols[f->vol].files = f;
     return f;
 }
 
@@ -217,7 +235,7 @@ long long vsfat_fseek(struct vsfat_file *f, long long offset, int whence)
 
 int vsfat_fclose(struct vsfat_file *f)
 {
-    for (struct vsfat_file **p = &files; *p; p = &(*p)->next)
+    for (struct vsfat_file **p = &vols[f->vol].files; *p; p = &(*p)->next)
         if (*p == f) { *p = f->next; break; }
     FRESULT r = f_close(&f->f);
     free(f);

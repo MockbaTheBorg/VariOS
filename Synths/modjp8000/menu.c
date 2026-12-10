@@ -237,11 +237,16 @@ static const struct va_lists lists = { NLISTS, l_end, l_ok, l_current, l_play, l
 
 static int busy(void) { return jp_busy() || jp_bank_loading(); }
 
-/* the bank files of B:\SYX\JP8000\ for Home's right field */
-static int s_count(void) { return jp_nbanks; }
-static const char *s_name(int i) { return jp_bank_file[i]; }
-static int s_current(void) { return jp_bank_cur; }
-static void s_select(int i) { jp_bank_request(i); wake(); }
+/* Home's right field: the presets, then the bank files of B:\SYX\JP8000\ */
+static int s_count(void) { return jp_ready ? 1 + jp_nbanks : 0; }
+static const char *s_name(int i) { return i ? jp_bank_file[i - 1] : "Presets"; }
+static int s_current(void) { return jp_sound >= JP_BANK_BASE && jp_bank_cur >= 0 ? 1 + jp_bank_cur : 0; }
+static void s_select(int i)
+{
+    if (i) jp_bank_request(i - 1);              /* loads it and plays its first patch */
+    else { jp_panic = 1; jp_select(0); }        /* the presets: the first */
+    wake();
+}
 static const struct va_sources sources = { s_count, s_name, s_current, s_select };
 static const char *error(void) { return jp_state == JP_ERROR ? jp_error : 0; }
 
@@ -455,6 +460,7 @@ static void r_open(int entry)
     if (entry < 0 || entry > jp_nbanks) return;
     r_view = entry;
     if (entry && jp_bank_cur != entry - 1) { jp_bank_request(entry - 1); wake(); }      /* loads it and plays its first patch */
+    else if (!entry && jp_sound >= JP_BANK_BASE) { jp_panic = 1; jp_select(0); wake(); }  /* back to the presets: the first */
 }
 static void r_select(int preset)
 {

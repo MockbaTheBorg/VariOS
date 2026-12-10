@@ -46,9 +46,8 @@ Our own patches are on top of the sources, which are the factory sounds (no Fact
 version's bank becomes User0.bnk. MENU: `User bank`, `Load patch`, `Save patch`, `Rename`, `Revert`, `Delete`, `Init patch`. Program change: CC 0 =
 100..109 User0..User9. The PC program lists them under `Patches`, next to `Sources`. PC tests only.
 
-A patch keeps both parts' voices and the play and effect settings. Our factory voices are a SysEx file,
-`B:\SYX\DX7\Factory.syx` (16 voices, the rest INIT VOICE; our own, not Yamaha's), written by
-`make -C Synths factory-moddx7` from `test/factory.c` into `RomCard/SYX/DX7/`.
+A patch keeps both parts' voices and the play and effect settings. The factory sounds are the DX7's own
+cartridges, `B:\SYX\DX7\ROM1A.syx` first; `test/factory.c` holds our own voices for the tests only.
 
 ## Two parts
 
@@ -76,7 +75,7 @@ between part A and B when two parts are on.
 Pages: parts; algorithm; operator (choose OP1-OP6 here), its frequency, tuning, envelope, key scaling; LFO; pitch
 envelope; play and portamento; wheel, aftertouch, breath, foot; global (volume, engine, tune); effects.
 
-MENU: User bank, Load patch, Save patch, Rename, Revert, Delete, Init patch, Load file, Drive, Store syx, Init voice, MIDI Ch, Voices (2-24, default 16), Knob mode, CC
+MENU: User bank, Load patch, Save patch, Rename, Revert, Delete, Init patch, Load file (`SYX\DX7\` of the drive and the folders under it, nothing above), Drive, Store syx, Init voice, MIDI Ch, Voices (2-24, default 16), Knob mode, CC
 edits, Save cfg (`B:\MODDX7.cfg`), Reset cfg, Panic, Load, About.
 
 Name patch: `<CURSOR` / `CURSOR>` move the underline cursor over the 10 characters, VALUE changes the character

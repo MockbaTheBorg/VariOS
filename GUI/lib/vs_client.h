@@ -288,6 +288,10 @@ void vs_client_rename(struct vs_client *c, const char *name);
 void vs_client_user_bank(struct vs_client *c, int bank);    /* protocol 7: open User0..User9 on the unit */
 void vs_client_apply(struct vs_client *c, const struct vs_patch *p);            /* into the edit buffer */
 void vs_client_store(struct vs_client *c, int user, const char *name);          /* edit buffer -> user slot */
+/* protocol 8: let the unit save into its Factory bank (until it restarts), and store the edit buffer into factory
+ * slot 0..nfactory-1; 0 = the unit cannot */
+int vs_client_factory_writable(struct vs_client *c, int on);
+void vs_client_store_factory(struct vs_client *c, int slot, const char *name);
 void vs_client_write(struct vs_client *c, int user, const struct vs_patch *p);  /* patch -> user slot */
 /* roland: the bank the user slots come from (bank select and its first patch) */
 void vs_client_bank(struct vs_client *c, int bank);

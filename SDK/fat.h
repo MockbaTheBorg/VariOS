@@ -1,8 +1,8 @@
 #ifndef BARE_FAT_H
 #define BARE_FAT_H
 #include <stdint.h>
-/* FAT16 / FAT32 on the PC card, with long names (up to 64 characters, read and written; ASCII, other characters read as "?"). Paths like the SDK's: "B:\BNK\MODPHYS.BNK" (the drive letter is ignored,
- * "\" or "/" separate). Up to 4 files open at once; a file open for writing is written in order. Every call returns < 0 on error. */
+/* FAT16 / FAT32 on the PC card (B:) and the internal flash (A:, nand.h), with long names (up to 64 characters, read and written; ASCII, other characters read as "?"). Paths like the SDK's: "B:\BNK\MODPHYS.BNK" ("A:" is the
+ * flash, any other letter or none the card; "\" or "/" separate). Up to 4 files open at once; a file open for writing is written in order. Every call returns < 0 on error. */
 int fat_open(const char *path);                         /* for reading: a descriptor */
 int fat_read(int fd, void *buf, int n);                 /* bytes read, 0 at the end */
 int fat_seek(int fd, int offset, int whence);           /* whence 0 set, 1 current, 2 end; returns the new position */
