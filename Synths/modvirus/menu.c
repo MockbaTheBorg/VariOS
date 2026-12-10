@@ -360,7 +360,6 @@ static void format(int p, int v, char *out)
     *va_dec(out, (uint32_t)v) = 0;
 }
 
-/* ---------- patch screen: six banks of 128, CC32 and Program Change ---------- */
 /* ---------- user patches (patch.c): the whole patch and the settings; the factory patches are the sources ---------- */
 volatile uint8_t mv_user;
 static char mv_uname[VA_PATCH_NAME + 1];
@@ -409,7 +408,7 @@ static int revert(void)
 
 /* ---------- sound screen: banks of 128 (CC32 and Program Change), then the open user bank (CC0 100..109) ---------- */
 enum { L_FACTORY, L_USER, NLISTS };
-static int l_end(int l) { return l == L_USER ? VA_NUSER : mv_patches ? MV_NPATCHES : 0; }
+static int l_end(int l) { return l == L_USER ? VA_NUSER : mv_patches ? mv_npatches : 0; }
 static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : 1; }
 static int l_current(int *l)
 {

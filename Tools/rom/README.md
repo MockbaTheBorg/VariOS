@@ -24,3 +24,8 @@ Two synths need no converter:
 
 - **Mod-DX7**: copy DX7 SysEx banks (`.syx`) into `RomCard/SYX/DX7/`.
 - **Mod-SF2**: copy SoundFonts (`.sf2`, `.sfz`) into `RomCard/SF2/` or `RomCard/SFZ/`.
+
+## Jarrelook banks (`jmj/jmjbanks.py`)
+
+Appends the Jarrelook Nord Lead II and Access Virus SysEx banks (RomCard/SYX/NORD and VIRUS, from jarrelook.co.uk) to
+`NORD.DAT` and `VIRUS.DAT` as extra selectable banks. Run it after `nordrom.py` / `virusrom.py`; running it again is safe.

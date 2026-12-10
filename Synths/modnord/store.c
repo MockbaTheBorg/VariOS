@@ -6,6 +6,7 @@
 
 const uint8_t *mn_patches;
 volatile int mn_ready;
+volatile int mn_npatches = MN_NPATCHES;
 volatile uint8_t mn_state;
 const char *volatile mn_error = "";
 volatile uint8_t mn_patch[MN_PATCH];
@@ -22,12 +23,24 @@ static void fail(const char *why) { mn_error = why; mn_state = MN_ERROR; }
 
 static void load(void)
 {
-    const uint32_t total = HEAD + MN_NPATCHES * MN_PATCH;
+    uint8_t head[HEAD];
     mn_state = MN_LOADING;
     int fd = va_fs_open(MN_DATA_FILE);
     if (fd < 0) { fail("No NORD.DAT"); return; }
+    if (va_fs_read(fd, head, HEAD) != HEAD) { va_fs_close(fd); fail("Bad NORD.DAT"); return; }
+    const uint32_t n = le32(head + 4);
+    if (le32(head) != 0x3144524Eu /* "NRD1" */ || n < MN_NPATCHES || n > MN_MAX_BANKS * MN_PER_BANK ||
+        n % MN_PER_BANK || le32(head + 8) != MN_PATCH) {
+        va_fs_close(fd);
+        fail("Bad NORD.DAT");
+        return;
+    }
+    const uint32_t total = HEAD + n * MN_PATCH;
     uint8_t *buf = va_fw_malloc(total);
     if (!buf) { va_fs_close(fd); fail("No memory"); return; }
+    va_fs_close(fd);                    /* read the whole file again from its start, as before the header was looked at first */
+    fd = va_fs_open(MN_DATA_FILE);
+    if (fd < 0) { fail("No NORD.DAT"); return; }
     uint32_t got = 0;
     while (got < total) {
         int r = va_fs_read(fd, buf + got, (int)(total - got));
@@ -35,11 +48,11 @@ static void load(void)
         got += (uint32_t)r;
     }
     va_fs_close(fd);
-    if (got != total || le32(buf) != 0x3144524Eu /* "NRD1" */ || le32(buf + 4) != MN_NPATCHES ||
-        le32(buf + 8) != MN_PATCH) {
+    if (got != total) {
         fail("Bad NORD.DAT");
         return;
     }
+    mn_npatches = (int)n;
     mn_patches = buf + HEAD;
     mn_state = MN_OK;
 }
@@ -54,7 +67,7 @@ static void take(const uint8_t *p)
 
 void mn_select(int sound)
 {
-    if (sound < 0 || sound >= MN_NPATCHES) return;
+    if (sound < 0 || sound >= mn_npatches) return;
     mn_user = 0;
     if (!mn_patches) { want = sound; return; }
     mn_sound = sound;
@@ -87,7 +100,7 @@ int mn_busy(void) { return mn_state == MN_IDLE || mn_state == MN_LOADING; }
 /* Nord Lead sounds have no names: bank letter and program number as the original shows them */
 void mn_sound_name(int sound, char *out)
 {
-    if (sound < 0 || sound >= MN_NPATCHES) {
+    if (sound < 0 || sound >= mn_npatches) {
         const char *s = "SysEx";
         while ((*out++ = *s++)) { }
         return;
@@ -98,7 +111,7 @@ void mn_sound_name(int sound, char *out)
     out[2] = 'r';
     out[3] = 'd';
     out[4] = ' ';
-    out[5] = (char)('A' + sound / MN_PER_BANK);
+    out[5] = (char)('A' + sound / MN_PER_BANK);   /* E onward: Tools/rom/jmj */
     out[6] = (char)('0' + program / 10);
     out[7] = (char)('0' + program % 10);
     out[8] = 0;

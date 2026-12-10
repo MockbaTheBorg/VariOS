@@ -221,7 +221,7 @@ static int revert(void)
 
 /* ---------- sound screen: four banks of 99 (CC32 and Program Change), then the open user bank (CC0 100..109) ---------- */
 enum { L_FACTORY, L_USER, NLISTS };
-static int l_end(int l) { return l == L_USER ? VA_NUSER : mn_patches ? MN_NPATCHES : 0; }
+static int l_end(int l) { return l == L_USER ? VA_NUSER : mn_patches ? mn_npatches : 0; }
 static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : 1; }
 static int l_current(int *l)
 {
