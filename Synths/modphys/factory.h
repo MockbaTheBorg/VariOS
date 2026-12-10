@@ -62,11 +62,11 @@ static const uint8_t f_15[] = {      /* Skin Drums */
     P_VOICES, 5, P_EXCITER, 5, P_STRUCT, 5, P_MODES, 19, P_POSITION, 28, P_HARDNESS, 72, P_DECAY, 55, P_RELEASE, 90,
     P_BRIGHT, 70, P_RVTYPE, 3, P_RVSEND, 25, 255,
 };
-static const char factory_name[VA_NFACTORY][MP_NAME] = {
+static const char factory_name[VA_FACTORY_BUILTIN][MP_NAME] = {
     "Init", "Nylon Guitar", "Steel Guitar", "Harp", "Finger Bass", "Clavi", "Hammer Str", "Bowed Cello",
     "Solo Violin", "Clarinet", "Flute", "Marimba", "Vibraphone", "Church Bell", "Organ Plenum", "Skin Drums",
 };
-static const uint8_t *const factory[VA_NFACTORY] = {
+static const uint8_t *const factory[VA_FACTORY_BUILTIN] = {
     f_init, f_1, f_2, f_3, f_4, f_5, f_6, f_7,
     f_8, f_9, f_10, f_11, f_12, f_13, f_14, f_15,
 };

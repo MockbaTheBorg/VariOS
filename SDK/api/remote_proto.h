@@ -17,7 +17,8 @@
  * (VSR_FX_SLOT ids) show their values as plain numbers, so the PC asks no TEXT for them.
  *
  *   cmd      request payload              reply payload
- *   INFO     -                            version, nparams ix, npages, nfactory, nuser u14, synth str, firmware str
+ *   INFO     -                            version, nparams ix, npages, nfactory u14, nuser u14, synth str, firmware str
+ *                                         (nfactory: one byte before version 6)
  *   PARAM    index ix                     index ix, cc u14, choices, default, label str, choices x name str
  *                                         (no names if choices > VSR_MAX_CHOICE_NAMES)
  *   PAGE     index                        index, count, count x param ix, title str (param >= nparams:
@@ -27,6 +28,10 @@
  *                                         count may come back smaller than asked)
  *   STATE    -                            rev u28, bankrev u28, slot u14, edited, cpu u14, voice limit, voices,
  *                                         MIDI channel (0 = omni), save state, name,
+ *                                         then (version 6) factoryrev u14
+ *                                         (bankrev changes with the user slots, and since version 6 when another
+ *                                         user bank opens: the PC reads the user slots again; factoryrev changes
+ *                                         with the factory slots: the PC reads those again)
  *                                         then the voices sounding now (127 = not counted; older builds end
  *                                         without this byte)
  *   VALUES   first ix, count              first ix, count, values
@@ -93,7 +98,7 @@
 
 #define VSR_ID0         0x7D
 #define VSR_ID1         0x57
-#define VSR_VERSION     5           /* the PC program also speaks 1 to 4 (older builds) */
+#define VSR_VERSION     6           /* the PC program also speaks 1 to 5 (older builds) */
 #define VSR_NOT_COUNTED 127
 /* an effect type's parameter of the standard effects block (NRPN MSB 1-3, LSB 16..): a plain number */
 #define VSR_FX_SLOT(id) ((id) >= 256 && (id) < 640 && ((id) & 127) >= 16)

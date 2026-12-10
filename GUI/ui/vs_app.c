@@ -850,6 +850,14 @@ static void slot_text(const struct vs_synth *s, int slot, char *out, size_t size
     g_snprintf(out, size, s->d50_numbers ? "%s   %s" : "%s  %s", n, name);
 }
 
+/* an unused slot's name: "Empty" and spaces */
+static int unused_name(const char *n)
+{
+    if (strncmp(n, "Empty", 5)) return 0;
+    for (n += 5; *n; n++) if (*n != ' ') return 0;
+    return 1;
+}
+
 static void refresh_bank(struct app *a)
 {
     const struct vs_synth *s = vs_client_synth(a->client);
@@ -863,7 +871,10 @@ static void refresh_bank(struct app *a)
             GtkWidget *l = gtk_label_new(t);
             gtk_label_set_xalign(GTK_LABEL(l), 0);
             gtk_list_box_append(GTK_LIST_BOX(a->list), l);
+            r = gtk_list_box_get_row_at_index(GTK_LIST_BOX(a->list), i);
         }
+        /* the Factory bank's unused slots (patch.h: they read "Empty") are not listed */
+        if (r) gtk_widget_set_visible(GTK_WIDGET(r), i >= s->nfactory || !unused_name(vs_client_patch(a->client, i)->name));
     }
 }
 

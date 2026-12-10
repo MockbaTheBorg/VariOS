@@ -5,7 +5,7 @@ enum {
     W_ORGLP, W_EPLP, W_GTRLP, W_VIOLP, W_SAXLP, W_AAHLP, W_SPECT, W_NOILP,
     W_MARIM, W_VIBES, W_LPNO, W_MPNO, W_NYLON, W_PBASS, W_CLRNT, W_PIZZ, W_MALLT, W_VTINE, W_THUMP,
 };
-static const char factory_name[VA_NFACTORY][NAME_LEN + 1] = {
+static const char factory_name[VA_FACTORY_BUILTIN][NAME_LEN + 1] = {
     "Init", "LA Piano", "Choir Pad", "Organ", "Pick Bass", "Mallet Bell", "Nylon", "Strings",
     "E.Piano", "Sax Lead", "Clav", "Marimba", "Vibes", "Flute", "Chip Tune", "Thump Bass",
 };
@@ -85,7 +85,7 @@ static const uint8_t f_thump[] = {
     P_CUTOFF, 40, P_CONTOUR, 60, P_FA, 0, P_FD, 55, P_FS, 15, P_LA, 0, P_LD, 70, P_LS, 100,
     P_VMODE, VM_MONO, P_VOLUME, 90, 255,
 };
-static const uint8_t *const factory[VA_NFACTORY] = {
+static const uint8_t *const factory[VA_FACTORY_BUILTIN] = {
     f_init, f_piano, f_choir, f_organ, f_bass, f_bell, f_nylon, f_strings,
     f_epiano, f_sax, f_clavi, f_marimba, f_vibes, f_flute, f_chip, f_thump,
 };

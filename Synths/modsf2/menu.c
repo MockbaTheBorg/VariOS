@@ -53,7 +53,7 @@ static char *megabytes(char *p, uint32_t bytes)
 enum { L_FILE, L_PRESET, L_USER, NLISTS };
 
 static int l_end(int l) { return l == L_FILE ? (ms_file[0] ? ms_npresets : 0) : l == L_PRESET ? VA_NFACTORY : VA_NUSER; }
-static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : 1; }
+static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : l == L_PRESET ? va_patch_slot_used(i) : 1; }
 static int l_current(int *l)
 {
     if (ms_named) { *l = va_patch_slot >= VA_NFACTORY ? L_USER : L_PRESET; return *l == L_USER ? va_patch_slot - VA_NFACTORY : va_patch_slot; }

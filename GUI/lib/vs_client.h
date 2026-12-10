@@ -14,7 +14,7 @@
 #define VS_MAX_PAGES    128
 #define VS_PAGE_PARAMS  32          /* vsr: 3 before version 5 */
 #define VS_NAME_LEN     24          /* longest patch name (vs_synth.name_len) */
-#define VS_MAX_PATCHES  144         /* 16 factory + 128 user */
+#define VS_MAX_PATCHES  256         /* 128 factory + 128 user (16 + 128 before protocol 6) */
 #define VS_MAX_CHOICES  64
 #define VS_TEXT         24          /* parameter labels, choice names and value texts, with the end byte */
 
@@ -62,6 +62,7 @@ struct vs_state {
     uint32_t rev, bankrev;
     int slot, edited, cpu, voice_limit, voices, channel, save;
     int active;                                 /* voices sounding now, -1 = the synth does not say */
+    int factoryrev;                             /* protocol 6: changes with the factory slots (else 0) */
     char name[VS_NAME_LEN + 1];
 };
 

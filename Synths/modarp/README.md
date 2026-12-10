@@ -5,7 +5,7 @@ separate engine (`engine.c`, oscillators in `odyosc.h`); panel, menu, bank, effe
 guard work as in MOD-CZ (`../modcz/README.md`), so only the differences are listed here.
 
 **Status: version 0.1, tested on the PC only. Not yet run on hardware; CPU load not measured.**
-Card file `Mod-ARP.APP`. User patches in `B:\BNK\Mod-ARP.bnk` (an older `B:\BNK\Mod-ARP.bnk` still loads and moves there at the next save). PC program: `make -C ../../GUI run`.
+Card file `Mod-ARP.APP`. User patches in `B:\BNK\ARP\` (an older `B:\BNK\Mod-ARP.bnk` becomes `User.bnk` at the first start). PC program: `make -C ../../GUI run`.
 
 ## Sources
 
@@ -120,7 +120,7 @@ portamento (5), cutoff (74) and resonance (71) use MOD-CZ's numbers.
 | 46 / 47 / 48 | mixer sources | 83 / 84 | LFO rate, noise type |
 | 85 / 86 / 87 | transpose, voice mode, vib depth | 88 / 89 | velocity to VCA / VCF |
 
-CC 1 and channel pressure: vibrato. CC 64: sustain pedal. Program change: CC 0 = 0 factory (P001-P016), 1 user (U001-U128).
+CC 1 and channel pressure: vibrato. CC 64: sustain pedal. Program change: CC 0 = 0 Factory bank (P001-P128), 1 the open user bank (U001-U128).
 
 ## Factory patches
 
@@ -156,9 +156,9 @@ make -C ../../SDK modarp                # Mod-ARP.app into ModCard/
 
 ## Patches and controllers (all Model-* synths, 2026-12-01)
 
-16 factory patches (P001-P016) and 128 user slots (U001-U128) in `B:\BNK\Mod-ARP.bnk` (format: `../../SDK/api/patch.h`);
+The Factory bank `B:\BNK\ARP\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/ARP/`) and the open user bank (U001-U128): `B:\BNK\ARP\User.bnk` or another `.bnk` of that folder, picked with Disk > User bank or Home's right field (format: `../../SDK/api/patch.h`);
 a bank of an older version is converted when there is no new one. Each patch also keeps 8 sequencer patterns for the PC
-program. Program change: CC 0 = 0 factory, 1 user. **Controller numbers changed: `../../docs/midi.md` replaces any
+program. Program change: CC 0 = 0 Factory bank, 1 the open user bank. **Controller numbers changed: `../../docs/midi.md` replaces any
 numbers above.** PC tests only.
 
 ## Matrix (2026-12-01, PC tests only)

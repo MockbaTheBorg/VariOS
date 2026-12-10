@@ -98,7 +98,7 @@ int main(void)
     run(8000);
     CHECK(vs_client_ready(cl) && !events[VS_EV_ERROR]);
     const struct vs_synth *s = vs_client_synth(cl);
-    CHECK(!strcmp(s->name, "MOD-SF2") && s->nparams == NPARAM && s->npages == NPAGES && s->nfactory == 16 && s->nuser == 128);
+    CHECK(!strcmp(s->name, "MOD-SF2") && s->nparams == NPARAM && s->npages == NPAGES && s->nfactory == VA_NFACTORY && s->nuser == VA_NUSER);
     const struct vs_browser *b = vs_client_browser(cl);
     CHECK(b != 0);
     if (!b) return 1;
@@ -144,7 +144,7 @@ int main(void)
     instrument_midi(pc3);
     instrument_midi(off0);
     run(3000);
-    CHECK(va_patch_slot == 16 + 3 && ms_preset == 40 && ms_value[P_CUTOFF] == 30 && ms_named);
+    CHECK(va_patch_slot == VA_NFACTORY + 3 && ms_preset == 40 && ms_value[P_CUTOFF] == 30 && ms_named);
     cc0[2] = 126;                                       /* factory: GM Strings, program 48 */
     pc3[1] = 8;
     instrument_midi(cc0);

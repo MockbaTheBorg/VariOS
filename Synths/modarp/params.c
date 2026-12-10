@@ -90,7 +90,7 @@ const struct va_page mo_pages[NPAGES] = {
 /* ---------- patches ---------- */
 
 /* factory patches: Init plus {parameter, value} pairs, ended by 255 */
-static const char factory_name[VA_NFACTORY][NAME_LEN + 1] = {
+static const char factory_name[VA_FACTORY_BUILTIN][NAME_LEN + 1] = {
     "Init", "Sync Lead", "Duo Brass", "Ring Bell", "S/H Bubbles", "PWM Bass", "Rev1 Squelch", "Repeat Pluck",
     "Odyssey Bass", "Brass Stab", "Pink Wind", "PWM Strings", "Hollow Lead", "Metal Ring", "LFO Wobble", "Touch Keys",
 };
@@ -173,7 +173,7 @@ static const uint8_t f_keys[] = {       /* poly keys, velocity opens the filter 
     P_CUT, 38, P_VF3, 65, P_VF1, 80, P_A, 0, P_D, 70, P_S, 20, P_R, 35,
     P_VELA, 60, P_VELF, 50, P_CHTYPE, 2, P_REVERB, 35, P_VOLUME, 90, 255,
 };
-static const uint8_t *const factory[VA_NFACTORY] = {
+static const uint8_t *const factory[VA_FACTORY_BUILTIN] = {
     f_init, f_sync, f_brass, f_bell, f_bubbles, f_pwm, f_squelch, f_pluck,
     f_bass, f_stab, f_wind, f_strings, f_hollow, f_metal, f_wobble, f_keys,
 };
@@ -205,9 +205,16 @@ static void apply_patch(const uint8_t *v, const uint8_t *extra, int extra_len)
 
 static uint8_t bank_image[VA_BANK_BYTES(NPARAM, 0)];
 
+/* the Init sound: factory patch 1 (the defaults, with the effect types' own settings) */
+static void init_patch(uint8_t *values, uint8_t *extra)
+{
+    char name[16];
+    factory_patch(0, name, values, extra);
+}
+
 static const struct va_patch_def patch_def = {
     "B:\\Mod-ARP.bnk", mo_params, NPARAM, 0, bank_image, mo_value, mo_name, &mo_edited,
-    factory_patch, apply_patch, 0,
+    factory_patch, apply_patch, 0, 0, 0, init_patch,
 };
 
 void mo_params_init(void)

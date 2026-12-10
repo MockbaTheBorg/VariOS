@@ -49,8 +49,13 @@ SYNTH_CC  = cc -std=gnu11 -O1 -g -Wall -fwrapv -fsingle-precision-constant $(ASA
             -I$(HOST) -I../Synths/$(1) -Ilib -idirafter $(SDK)
 RUN_IN    = cd build/test/$(1) && ASAN_OPTIONS=detect_leaks=0 VA_ROOT=. ../../test_$(1)
 
+# the synth's Factory bank (SDK/api/patch.h) in its test folder: $(call FACTORY,KEY,folder); made in RomCard when it
+# is missing (../Synths/test.mk, make factory)
+FACTORY = { [ -f $(CARD)/BNK/$(1)/Factory.bnk ] || $(MAKE) --no-print-directory -C ../Synths $(CARD)/BNK/$(1)/Factory.bnk; } && \
+          mkdir -p $(2)/BNK/$(1) && cp $(CARD)/BNK/$(1)/Factory.bnk $(2)/BNK/$(1)/
+
 test-client:
-	@rm -rf build/test/client && mkdir -p build/test/client
+	@rm -rf build/test/client && mkdir -p build/test/client && $(call FACTORY,CZ,build/test/client)
 	$(call SYNTH_CC,modcz) -o build/test_client test/test_client.c lib/vs_client.c lib/vs_patchfile.c \
 	  $(addprefix ../Synths/modcz/,engine.c params.c menu.c) $(SDK)/bank.c $(SDK)/patch.c $(SYNTH_UI) -lm
 	cd build/test/client && ASAN_OPTIONS=detect_leaks=0 ../../test_client
@@ -66,6 +71,7 @@ GMSF2 ?= /usr/share/sounds/sf2/TimGM6mb.sf2
 test-modsf2:
 	@if [ ! -f $(GMSF2) ]; then echo "$@ skipped: no $(GMSF2)"; else \
 	  rm -rf build/test/modsf2 && mkdir -p build/test/modsf2 && cp $(GMSF2) build/test/modsf2/00.sf2 && \
+	  $(call FACTORY,SF2,build/test/modsf2) && \
 	  python3 -I test/make_sfz.py build/test/modsf2/SFZ && \
 	  $(call SYNTH_CC,modsf2) -o build/test_modsf2 test/test_modsf2.c lib/vs_client.c lib/vs_patchfile.c \
 	    $(addprefix ../Synths/modsf2/,engine.c store.c sf2.c sfz.c params.c menu.c) $(SDK)/mm.c $(SDK)/bank.c \
@@ -74,6 +80,7 @@ test-modsf2:
 test-modjv80:
 	@if [ ! -f "$(CARD)/ROM/JV/INT Internal.bin" ]; then echo "$@ skipped: no $(CARD)/ROM/JV"; else \
 	  rm -rf build/test/modjv80 && mkdir -p build/test/modjv80/ROM && ln -s $(CARD)/ROM/JV build/test/modjv80/ROM/JV && \
+	  $(call FACTORY,JV,build/test/modjv80) && \
 	  $(call SYNTH_CC,modjv80) -o build/test_modjv80 test/test_modjv80.c lib/vs_client.c lib/vs_patchfile.c \
 	    $(addprefix ../Synths/modjv80/,engine.c store.c params.c menu.c) $(SDK)/bank.c $(SDK)/patch.c $(SYNTH_UI) -lm && \
 	  $(call RUN_IN,modjv80); fi

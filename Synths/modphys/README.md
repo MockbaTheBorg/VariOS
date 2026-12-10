@@ -1,7 +1,7 @@
 # Mod-Phys
 
 A physical modelling synth for the VariOS: plucked, hammered and bowed strings, reed, flute, struck bars, bells
-and drums, and pipe organ. Patches are in `B:\BNK\Mod-Phys.bnk`, as in every Model-* synth.
+and drums, and pipe organ. Patches are in `B:\BNK\PHYS\` (`Factory.bnk` and user banks), as in every Mod-* synth.
 
 **Status: version 0.1, tested on the PC only. Not yet run on hardware; CPU load not measured.**
 
@@ -106,8 +106,8 @@ noise for the chiff (`hardness`) and the wind (`noise`).
 
 ## Patches
 
-16 factory patches (P001 Init, then strings, winds, bars, bells, organ and drums) and 128 user slots in
-`B:\BNK\Mod-Phys.bnk` (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. VALUE on the patch screen
+The Factory bank `B:\BNK\PHYS\Factory.bnk` (P001 Init, then strings, winds, bars, bells, organ and drums; from
+`RomCard/BNK/PHYS/`) and the open user bank, 128 slots (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. VALUE on the patch screen
 browses, ENTER loads. MENU: `Load patch`, `Name patch`, `Save patch`, `Init patch`, `MIDI Ch`, `Knob mode`,
 `Save cfg` (`B:\MODPHYS.cfg`: channel, knob mode, patch), `Panic`, `Load`, `About`. Program change: CC 0 = 0 factory,
 1 user. The text patch files and the `PHY` folder of earlier versions are gone; four of them that are not factory

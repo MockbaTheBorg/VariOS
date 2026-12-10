@@ -327,22 +327,35 @@ static void front_home(void)
 void va_patch_name_of(int slot, char *out) __attribute__((weak));
 void va_patch_load(int slot) __attribute__((weak));
 int va_patch_save_enter(void) __attribute__((weak));
-int va_patch_used(int user) __attribute__((weak));
+int va_patch_slot_used(int slot) __attribute__((weak));
 int va_patch_user_only(void) __attribute__((weak));
+const char *va_patch_error(void) __attribute__((weak));
+int va_patch_banks(void) __attribute__((weak));
+const char *va_patch_bank(int i) __attribute__((weak));
+int va_patch_bank_open(void) __attribute__((weak));
+void va_patch_bank_select(const char *name) __attribute__((weak));
 extern volatile uint8_t va_patch_slot __attribute__((weak));
-#define NSLOTS 144                      /* VA_NFACTORY + VA_NUSER (patch.h) */
-#define NPRESET 16
+#define NSLOTS 256                      /* VA_NSLOTS (patch.h) */
+#define NPRESET 128                     /* VA_NFACTORY */
 
 static int has_patches(void) { return va_patch_load && &va_patch_slot; }
 
-/* a synth without lists of its own and with patch.c's patches: 000 the factory patches, 001 the user's, as MIDI bank
- * select (CC 0) picks them */
+/* a synth without lists of its own and with patch.c's patches: 000 the Factory bank, 001 the open user bank, as MIDI
+ * bank select (CC 0) picks them; the right field holds the user banks */
 static int pl_end(int l) { return l ? NSLOTS - NPRESET : NPRESET; }
-static int pl_ok(int l, int i) { return l ? va_patch_used(i) : !(va_patch_user_only && va_patch_user_only()); }
+static int pl_ok(int l, int i)
+{
+    return l ? va_patch_slot_used(NPRESET + i) : !(va_patch_user_only && va_patch_user_only()) && va_patch_slot_used(i);
+}
 static int pl_current(int *l) { int s = va_patch_slot; *l = s >= NPRESET; return *l ? s - NPRESET : s; }
 static void pl_play(int l, int i) { va_patch_load(l ? NPRESET + i : i); }
 static void pl_name(int l, int i, char *out) { va_patch_name_of(l ? NPRESET + i : i, out); }
 static const struct va_lists patch_lists = { 2, pl_end, pl_ok, pl_current, pl_play, pl_name, 0 };
+static int pb_count(void) { return va_patch_banks(); }
+static const char *pb_name(int i) { return va_patch_bank(i); }
+static int pb_current(void) { return va_patch_bank_open(); }
+static void pb_select(int i) { va_patch_bank_select(va_patch_bank(i)); }
+static const struct va_sources patch_banks = { pb_count, pb_name, pb_current, pb_select };
 static const struct va_lists *LS;               /* Home's lists: the synth's, patch_lists or none */
 static const struct va_sources *SR;
 
@@ -501,6 +514,7 @@ static void home(char row[2][16])
         if (hs_on && blink) for (int c = 8; c < 16; c++) row[0][c] = ' ';
     } else lng[0] = 0;
     const char *err = U->error ? U->error() : 0;
+    if (!err && LS == &patch_lists && va_patch_error) err = va_patch_error();
     int loading = (U->busy && U->busy()) || (va_unit_ready && !va_unit_ready());
     if (loading && !hb_on && !hs_on) va_show_loading(row[1], va_load_percent);     /* until all is loaded */
     else if (hfield == H_SRC && SR) va_marquee(row[1], 16, lng);
@@ -603,19 +617,27 @@ void va_ui_goto(int to)
 /* The items every synth has, after its own. The platform supplies the actions (bare runtime); without them the
  * items are not shown. Both resets restart the synth with its files gone; "Reset unit" goes to the launcher's menu. */
 void va_settings_erase(void) __attribute__((weak));     /* deletes the synth's settings file */
-void va_patch_erase(void) __attribute__((weak));        /* patch.c: deletes the bank file (user patches) */
+void va_patch_erase(void) __attribute__((weak));        /* patch.c: deletes the user banks that are not protected */
 void va_unit_reset(int to_menu) __attribute__((weak));  /* restarts the unit; does not return */
 #define SURE "Sure? ENTER=yes"
 static void show_settings(char *row, int done) { (void)done; va_str(row, "Settings only"); }
-static void show_factory(char *row, int done) { (void)done; va_str(row, "Patches too!"); }
+static void show_factory(char *row, int done) { (void)done; va_str(row, "Banks are kept"); }
+int va_patch_erased(void) __attribute__((weak));
+static void show_erase(char *row, int done) { va_str(row, !done ? "User banks" : va_patch_erased() ? "Erased" : "Erasing..."); }
 static void show_unit(char *row, int done) { (void)done; va_str(row, "To launcher menu"); }
 static int do_reset_settings(void) { va_settings_erase(); va_unit_reset(0); return VA_LIST; }
 static int do_factory_reset(void)
 {
     va_settings_erase();
-    if (va_patch_erase) va_patch_erase();
     va_unit_reset(0);
     return VA_LIST;
+}
+extern volatile uint32_t va_service_wake __attribute__((weak));     /* PC tests may have none */
+static int do_erase_banks(void)
+{
+    va_patch_erase();
+    if (&va_service_wake) va_service_wake = 1;
+    return VA_STAY;
 }
 static int do_reset_unit(void) { va_unit_reset(1); return VA_LIST; }
 #define NRESET 3
@@ -624,6 +646,7 @@ static const struct va_item resets[NRESET] = {
     { "Factory reset", show_factory, 0, SURE, do_factory_reset },
     { "Reset unit", show_unit, 0, SURE, do_reset_unit },
 };
+static const struct va_item erase_item = { "Erase banks", show_erase, 0, SURE, do_erase_banks };
 
 /* Controller > "Knob C1".."Knob C3": what the knob controls on page 0 in this patch. VALUE steps through the
  * parameters in the order of the Edit and Effect pages ("Default" first: the synth's own choice); the row shows the
@@ -684,7 +707,7 @@ void va_ui_init(const struct va_ui_def *def)
 {
     U = def;
     LS = U->lists ? U->lists : !U->home_show && has_patches() && va_patch_name_of ? &patch_lists : 0;
-    SR = U->sources;
+    SR = U->sources ? U->sources : LS == &patch_lists && va_patch_banks ? &patch_banks : 0;
     hfield = LS ? H_PROG : H_SRC;
     level = L_FRONT; view = V_HOME; mode = M_CATS; kpage = focus = cat = pg = cpos = win = item = 0;
     uncatch();
@@ -707,6 +730,9 @@ void va_ui_init(const struct va_ui_def *def)
     const struct va_item *tempo = va_tempo_menu ? va_tempo_menu(&tn) : 0;
     int resets_on = va_unit_reset && va_settings_erase;
     int knobs_on = 0;                   /* the patch keeps its knob page: patch.c's patches (its Save patch item) */
+    int banks_on = 0;                   /* patch.c's banks: System > Erase banks */
+    for (int i = 0; va_patch_save_enter && U->patch && i < U->npatch; i++)
+        if (U->patch[i].enter == va_patch_save_enter) banks_on = va_patch_erase && va_patch_erased;
     for (int i = 0; va_patch_set_knob && va_patch_save_enter && !U->home_knob && U->patch && i < U->npatch; i++)
         if (U->patch[i].enter == va_patch_save_enter) knobs_on = 1;
     struct cat *k;
@@ -727,6 +753,7 @@ void va_ui_init(const struct va_ui_def *def)
     add_seg(k, U->system, U->nsystem);
     add_seg(k, U->panic ? &panic_item : 0, 1);
     add_seg(k, resets_on ? resets : 0, NRESET);
+    add_seg(k, banks_on ? &erase_item : 0, 1);
     add_seg(k, U->load ? &load_item : 0, 1);
     add_seg(k, &about_item, 1);
     keep_cat(k);

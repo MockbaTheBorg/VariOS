@@ -140,7 +140,7 @@ static int capture(uint8_t *extra)
 
 static const struct va_patch_def patch_def = {
     "B:\\Mod-TRex.bnk", tx_params, NPARAM, REF_BYTES, bank_image, tx_value, tx_uname, &tx_edited,
-    factory_patch, apply_patch, capture, 1,
+    factory_patch, apply_patch, capture, 1, "TRITON",
 };
 
 /* Revert: one of our patches from the bank; a sound of the entry as it comes, the parameters at their defaults

@@ -40,7 +40,7 @@ static void load_settings(void)
     const int ch = va_settings_get8(VA_SET_CHANNEL, 0), slot = va_settings_get16(VA_SET_SLOT, 0, 0);
     mp_channel = (uint8_t)(ch > 16 ? 0 : ch);
     mp_jump = va_settings_get8(VA_SET_KNOB, 0) != 0;
-    if (slot < VA_NFACTORY + VA_NUSER) va_patch_load(slot);
+    if (va_patch_slot_upgrade(slot) < VA_NSLOTS) va_patch_load(va_patch_slot_upgrade(slot));
 }
 
 /* ---------- menu items ---------- */

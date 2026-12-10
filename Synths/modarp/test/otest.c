@@ -1,6 +1,6 @@
 /* MOD-ARP on the PC: every engine path stays finite and sounding, each control changes the sound, the three
  * filter revisions differ, duophonic and sync behave, the panel table is consistent, and the user bank goes
- * to Mod-ARP.bnk and back. Run in build/. */
+ * to BNK/ARP/User.bnk and back. Run in build/. */
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
@@ -25,6 +25,7 @@ static void midi3(int a, int b, int c) { uint8_t m[3] = { (uint8_t)a, (uint8_t)b
 static double play_notes(int preset, const struct set *s, int ns, const int *notes, int nn)
 {
     instrument_init();
+    va_patch_service();                         /* the Factory bank (build/BNK/ARP/Factory.bnk) */
     va_patch_load(preset);
     for (int i = 0; i < ns; i++) mo_set(s[i].p, s[i].v);
     apply_dirty();
@@ -105,7 +106,10 @@ int main(void)
                 CHECK(play(0, s, n, 36) > 0.002);
                 CHECK(play(0, s, n, 84) > 0.002);
             }
-    for (int p = 0; p < VA_NFACTORY; p++) CHECK(play(p, 0, 0, 48) > 0.005);
+    instrument_init();
+    va_patch_service();
+    CHECK(!va_patch_error() && va_patch_slot_used(15));      /* the Factory bank was read: 16 patches */
+    for (int p = 0; p < VA_NFACTORY; p++) if (va_patch_slot_used(p)) CHECK(play(p, 0, 0, 48) > 0.005);
 
     /* each control alone is heard */
     struct set base[] = { { P_CUT, 70 }, { P_VF3, 30 }, { P_MX2, 90 }, { P_C2, COARSE_MID + 7 } };
@@ -271,7 +275,7 @@ int main(void)
     }
 
     /* the user bank */
-    remove("BNK/Mod-ARP.bnk");
+    remove("BNK/ARP/User.bnk");
     mo_params_init();
     va_patch_service();
     mo_set(P_CUT, 33); mo_set(P_REV, REV_1);

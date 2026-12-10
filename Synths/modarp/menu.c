@@ -33,7 +33,7 @@ static void load_settings(void)
     mo_voices = (uint8_t)clampi(va_settings_get8(VA_SET_VOICES, mo_voices), MIN_VOICES, MAX_VOICES);
     mo_bend = (uint8_t)clampi(va_settings_get8(VA_SET_BEND, mo_bend), 0, 12);
     mo_jump = va_settings_get8(VA_SET_KNOB, 0) != 0;
-    if (slot < VA_NFACTORY + VA_NUSER) va_patch_load(slot);
+    if (va_patch_slot_upgrade(slot) < VA_NSLOTS) va_patch_load(va_patch_slot_upgrade(slot));
 }
 
 static void settings_service(void)

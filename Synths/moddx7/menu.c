@@ -41,7 +41,7 @@ static void wake(void) { va_service_wake = 1; }
 enum { L_CART, L_PRESET, L_USER, NLISTS };
 
 static int l_end(int l) { return l == L_CART ? dy_npresets : l == L_PRESET ? VA_NFACTORY : VA_NUSER; }
-static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : i < l_end(l); }
+static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : l == L_PRESET ? va_patch_slot_used(i) : i < l_end(l); }
 static int l_current(int *l)
 {
     if (dy_cart) { *l = L_CART; return dy_npresets ? dy_preset[DY_EDIT] : -1; }

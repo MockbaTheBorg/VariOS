@@ -116,9 +116,16 @@ static void apply_patch(const uint8_t *v, const uint8_t *extra, int extra_len)
 
 static uint8_t bank_image[VA_BANK_BYTES(NPARAM, 0)];
 
+/* the Init sound: factory patch 1 (the defaults, with the effect types' own settings) */
+static void init_patch(uint8_t *values, uint8_t *extra)
+{
+    char name[16];
+    factory_patch(0, name, values, extra);
+}
+
 static const struct va_patch_def patch_def = {
     "B:\\Mod-Phys.bnk", mp_params, NPARAM, 0, bank_image, mp_value, mp_name, &mp_edited,
-    factory_patch, apply_patch, 0,
+    factory_patch, apply_patch, 0, 0, 0, init_patch,
 };
 
 void mp_params_init(void)

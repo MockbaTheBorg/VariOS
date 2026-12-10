@@ -146,7 +146,7 @@ static void check_patches(void)
 int main(void)
 {
     remove("MODJV80.cfg");
-    remove("Mod-JV80.bnk");
+    remove("BNK/JV/User.bnk");
     remove("MODJV80.USR");
     instrument_init();
     struct vs_io io = { send, event, 0 };
@@ -154,7 +154,7 @@ int main(void)
     run(12000);
     CHECK(vs_client_ready(cl) && !events[VS_EV_ERROR]);
     const struct vs_synth *s = vs_client_synth(cl);
-    CHECK(!strcmp(s->name, "MOD-JV80") && s->nparams == NPARAM && s->npages == NPAGES && s->nfactory == 16 && s->nuser == 128);
+    CHECK(!strcmp(s->name, "MOD-JV80") && s->nparams == NPARAM && s->npages == NPAGES && s->nfactory == VA_NFACTORY && s->nuser == VA_NUSER);
     const struct vs_browser *b = vs_client_browser(cl);
     CHECK(b != 0);
     if (!b) return 1;
@@ -236,9 +236,9 @@ int main(void)
     run(3000);
     CHECK(mj_cur.patch.t[1].cutoff != 33 || mj_cur.patch.t[1].coarse != -5);
     CHECK(strcmp(b->entry[b->nentries - 1].name, "User"));          /* no pseudo bank of user patches any more */
-    vs_client_load(cl, 16 + 11);
+    vs_client_load(cl, VA_NFACTORY + 11);
     run(6000);
-    CHECK(mj_named && va_patch_slot == 16 + 11 && !strncmp(mj_edit.name, "My Strings", 10));
+    CHECK(mj_named && va_patch_slot == VA_NFACTORY + 11 && !strncmp(mj_edit.name, "My Strings", 10));
     CHECK(mj_cur.patch.t[1].cutoff == 33 && mj_cur.patch.t[1].coarse == -5 && mj_cur.patch.t[1].wave_number == 20);
     vs_client_load(cl, 2);                              /* factory 3: the ninth internal patch */
     run(6000);
@@ -255,7 +255,8 @@ int main(void)
     CHECK(lcd_shows(1, "On"));
     press(VSR_KEY_MENU);                                /* closes the menu */
     CHECK(open_cat("Disk"));
-    turn(2);
+    CHECK(lcd_shows(1, "User bank"));
+    turn(3);
     CHECK(lcd_shows(1, "Rename"));
     press(VSR_KEY_ENTER);                               /* opens the item; the second ENTER: the name entry */
     press(VSR_KEY_ENTER);

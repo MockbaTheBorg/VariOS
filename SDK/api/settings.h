@@ -32,6 +32,8 @@ enum {                                  /* common records; 0x80.. are the synth'
     VA_SET_BEND = 10,                   /* u8: pitch bend range, semitones */
     VA_SET_TEMPO = 11,                  /* u8 source (0 internal, 1 MIDI clock), u16 tempo x 10;
                                          * written and read by settings.c itself (tempo.h) */
+    VA_SET_USER_BANK = 12,              /* text: the open user bank (patch.h); written and read by settings.c itself.
+                                         * A file without it is of a version that numbered the patches 0..143 */
     VA_SET_OWN = 0x80
 };
 

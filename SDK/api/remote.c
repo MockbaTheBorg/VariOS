@@ -82,10 +82,14 @@ static int slot_next, slots_init;
 
 static void bank_touch(int u) { if (slots_init && u >= 0 && u < R->nuser && u < BANK_MAX) slot_sum[u] = slot_hash(u); }
 
+int va_patch_bank_rev(void) __attribute__((weak));      /* patch.c: another user bank opened */
+int va_patch_factory_rev(void) __attribute__((weak));   /* patch.c: the Factory bank read or changed */
+
 static uint32_t bank_rev(void)
 {
     int n = R->nuser < BANK_MAX ? R->nuser : BANK_MAX;
     uint32_t h = 2166136261u;
+    if (va_patch_bank_rev) h = (h ^ (uint32_t)va_patch_bank_rev()) * 16777619u;
     if (!slots_init) {
         for (int u = 0; u < n; u++) slot_sum[u] = slot_hash(u);
         slots_init = 1;
@@ -241,7 +245,7 @@ static int command(int cmd, const uint8_t *a, int n)
     int total = R->nfactory + R->nuser, i;
     switch (cmd) {
     case VSR_INFO:
-        put(VSR_VERSION); put14((uint32_t)R->nparams); put(ui->npages); put(R->nfactory); put14((uint32_t)R->nuser);
+        put(VSR_VERSION); put14((uint32_t)R->nparams); put(ui->npages); put14((uint32_t)R->nfactory); put14((uint32_t)R->nuser);
         put_str(R->synth); put_str(R->version);
         if (R->browser) put(1);
         return 1;
@@ -291,6 +295,7 @@ static int command(int cmd, const uint8_t *a, int n)
         put14(s.cpu); put(s.voice_limit); put(s.voices); put(s.channel); put(s.save);
         put_name(name);
         put(s.active);
+        put14(va_patch_factory_rev ? (uint32_t)va_patch_factory_rev() : 0);
         return 1;
     }
     case VSR_VALUES:

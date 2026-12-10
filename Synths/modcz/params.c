@@ -123,7 +123,7 @@ const struct va_page mx_pages[NPAGES] = {
 #ifdef MOD_WAVE
 #include "factory.h"
 #elif !defined(MOD_MOOG)
-static const char factory_name[VA_NFACTORY][NAME_LEN + 1] = {
+static const char factory_name[VA_FACTORY_BUILTIN][NAME_LEN + 1] = {
     "Init", "CZ Reso Bass", "Sine Bell", "Pulse Brass", "Square Lead", "Osc3 LFO", "Noise Sweep", "Spread Pad",
     "Soft Strings", "Glass Keys", "Acid Line", "Unison Saws", "Wobble Bass", "Reso Sweep", "Square Organ", "Echo Pluck",
 };
@@ -209,12 +209,12 @@ static const uint8_t f_pluck[] = {      /* short pluck with an echo-like tail */
     P_CUTOFF, 30, P_EMPH, 35, P_CONTOUR, 95, P_FA, 0, P_FD, 55, P_FS, 0, P_LA, 0, P_LD, 62, P_LS, 0,
     P_KBDTR, 2, P_VELF, 40, P_RVTYPE, 11, P_REVERB, 60, P_VOLUME, 80, 255,
 };
-static const uint8_t *const factory[VA_NFACTORY] = {
+static const uint8_t *const factory[VA_FACTORY_BUILTIN] = {
     f_init, f_bass, f_bell, f_brass, f_lead, f_lfo, f_noise, f_pad,
     f_soft, f_keys, f_acid, f_unison, f_wobble, f_sweep, f_organ, f_pluck,
 };
 #else
-static const char factory_name[VA_NFACTORY][NAME_LEN + 1] = {
+static const char factory_name[VA_FACTORY_BUILTIN][NAME_LEN + 1] = {
     "Init", "Fat Bass", "Solo Lead", "Analog Brass", "PWM Strings", "Growl Bass", "Noise Wind", "Poly Keys",
     "Sub Bass", "Flute Lead", "Funk Clav", "Unison Lead", "Wah Bass", "Soft Pad", "Octave Bass", "Zap Drum",
 };
@@ -302,7 +302,7 @@ static const uint8_t f_zap[] = {        /* envelope A drops the pitch: a synth d
     P_EA_A, 0, P_EA_D, 40, P_EA_S, 0, P_SLOT1, S_ENVA, P_SLOT1 + 1, D_PIT1, P_SLOT1 + 2, 104, P_VOLUME, 100,
     P_RVTYPE, 3, P_RVSEND, 45, 255,
 };
-static const uint8_t *const factory[VA_NFACTORY] = {
+static const uint8_t *const factory[VA_FACTORY_BUILTIN] = {
     f_init, f_bass, f_lead, f_brass, f_pwm, f_growl, f_wind, f_keys,
     f_sub, f_flute, f_clav, f_uni, f_wah, f_pad, f_octave, f_zap,
 };
@@ -335,9 +335,16 @@ static void apply_patch(const uint8_t *v, const uint8_t *extra, int extra_len)
 
 static uint8_t bank_image[VA_BANK_BYTES(NPARAM, 0)];
 
+/* the Init sound: factory patch 1 (the defaults, with the effect types' own settings) */
+static void init_patch(uint8_t *values, uint8_t *extra)
+{
+    char name[16];
+    factory_patch(0, name, values, extra);
+}
+
 static const struct va_patch_def patch_def = {
     BANK_PATH, mx_params, NPARAM, 0, bank_image, mx_value, mx_name, &mx_edited,
-    factory_patch, apply_patch, 0,
+    factory_patch, apply_patch, 0, 0, 0, init_patch,
 };
 
 void mx_params_init(void)

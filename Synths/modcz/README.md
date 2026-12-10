@@ -180,12 +180,12 @@ Slots with the same destination add up. The matrix is computed every 8 samples a
 
 ## Presets
 
-Program change selects a patch: CC 0 = 0 for the factory patches (P001-P016), 1 for the user patches (U001-U128).
+Program change selects a patch: CC 0 = 0 for the Factory bank (P001-P128), 1 for the open user bank (U001-U128).
 
 P001 Init, P002 CZ Reso Bass, P003 Sine Bell, P004 Pulse Brass, P005 Square Lead (glide), P006 Osc3 LFO (oscillator 3 Low
 into pitch), P007 Noise Sweep, P008 Spread Pad.
 
-User patches: `B:\BNK\Mod-CZ.bnk` on the card (`MDLX`, version, parameter count, 16 × 12-character name + 94 values; files from older versions, with 42, 45, 72, 75, 85 or 93 values, load).
+Patches: `B:\BNK\CZ\` on the card, `Factory.bnk` and the user banks (format: `../../SDK/api/patch.h`; an older `B:\BNK\Mod-CZ.bnk` becomes `User.bnk` at the first start).
 Loaded at boot, written on "Save patch".
 
 ## MIDI (USB port "VariOS MIDI")
@@ -242,7 +242,7 @@ make -C ../../SDK modcz                 # Mod-CZ.app into ModCard/
 ## Hardware test
 
 Untested parts: the consuming panel hook, panel code in the KYBD task, the blink cursor, the new call from the
-status hook, and reading files (`B:\BNK\Mod-CZ.bnk`).
+status hook, and reading files (`B:\BNK\CZ\*.bnk`).
 
 1. Boot from the card. Splash "MOD-CZ / Ver 0.11"; after about 2 s "PLAY 1/34", then "Cut Emph Cont" / "124 0 0".
 2. Press MENU, EXIT, cursor keys; turn VALUE and C1–C3. Only MOD-CZ screens appear and the MENU LED never toggles.
@@ -255,11 +255,11 @@ status hook, and reading files (`B:\BNK\Mod-CZ.bnk`).
    and store patches, back up the bank.
 
 If it does not boot or the panel is dead, `../proxy` (`Proxy.APP`) lets the PC read memory and registers over USB MIDI.
-If it hangs only when a `MODCZ.bnk` is on the card, delete that file (file reading is the untested part).
+If it hangs only when a bank is on the card, move `B:\BNK\CZ\` away (file reading is the untested part).
 
 ## Patches and controllers (all Model-* synths, 2026-12-01)
 
-16 factory patches (P001-P016) and 128 user slots (U001-U128) in `B:\BNK\Mod-CZ.bnk` (format: `../../SDK/api/patch.h`);
+The Factory bank `B:\BNK\CZ\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/CZ/`) and the open user bank (U001-U128): `B:\BNK\CZ\User.bnk` or another `.bnk` of that folder, picked with Disk > User bank or Home's right field (format: `../../SDK/api/patch.h`);
 a bank of an older version is converted when there is no new one. Each patch also keeps 8 sequencer patterns for the PC
-program. Program change: CC 0 = 0 factory, 1 user. **Controller numbers changed: `../../docs/midi.md` replaces any
+program. Program change: CC 0 = 0 Factory bank, 1 the open user bank. **Controller numbers changed: `../../docs/midi.md` replaces any
 numbers above.** PC tests only.

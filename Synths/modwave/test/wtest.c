@@ -114,8 +114,10 @@ static void oscillators(void)
 
 static void patches(void)
 {
+    CHECK(!va_patch_error() && va_patch_slot_used(15), "the Factory bank (build/BNK/WAVE/Factory.bnk)");
     for (int n = 0; n < VA_NFACTORY; n++) {
         char path[64];
+        if (!va_patch_slot_used(n)) continue;
         midi(0xB0, 120, 0);
         midi(0xB0, 0, 0);
         midi(0xC0, n, 0);

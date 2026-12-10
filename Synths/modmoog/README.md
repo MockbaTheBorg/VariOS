@@ -5,7 +5,7 @@ Minimoog oscillators: the engine, panel, menu, patches, matrix, voice modes, eff
 are `../modcz/` built with `-DMOD_MOOG`, so **read `../modcz/README.md` for everything not listed here**.
 
 **Status: version 0.1, tested on the PC only. Not yet run on hardware; CPU load not measured.**
-Card file `Mod-Moog.APP`. User patches in `B:\BNK\Mod-Moog.bnk`.
+Card file `Mod-Moog.APP`. Patches in `B:\BNK\MOOG\` (`Factory.bnk`, user banks).
 
 ## Differences from MOD-CZ
 
@@ -56,7 +56,7 @@ make -C ../../SDK modmoog               # Mod-Moog.app into ModCard/
 
 ## Patches and controllers (all Model-* synths, 2026-12-01)
 
-16 factory patches (P001-P016) and 128 user slots (U001-U128) in `B:\BNK\Mod-Moog.bnk` (format: `../../SDK/api/patch.h`);
+The Factory bank `B:\BNK\MOOG\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/MOOG/`) and the open user bank (U001-U128): `B:\BNK\MOOG\User.bnk` or another `.bnk` of that folder, picked with Disk > User bank or Home's right field (format: `../../SDK/api/patch.h`);
 a bank of an older version is converted when there is no new one. Each patch also keeps 8 sequencer patterns for the PC
-program. Program change: CC 0 = 0 factory, 1 user. **Controller numbers changed: `../../docs/midi.md` replaces any
+program. Program change: CC 0 = 0 Factory bank, 1 the open user bank. **Controller numbers changed: `../../docs/midi.md` replaces any
 numbers above.** PC tests only.

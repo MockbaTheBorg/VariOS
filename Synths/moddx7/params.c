@@ -277,7 +277,7 @@ static void defaults(void)
 
 char dy_name[13] = "Init";
 #define VOICES_BYTES    (DY_PARTS * DX_SIZE)
-_Static_assert(VA_FACTORY_VOICES == VA_NFACTORY, "factory.c has one voice per factory patch");
+_Static_assert(VA_FACTORY_VOICES == VA_FACTORY_BUILTIN, "factory.c has one voice per factory patch");
 
 static void factory_patch(int i, char *name, uint8_t *values, uint8_t *extra)
 {
@@ -327,9 +327,16 @@ static void renamed(void)
 
 static uint8_t bank_image[VA_BANK_BYTES(NPARAM, VOICES_BYTES)];
 
+/* the Init sound: factory patch 1 (the defaults, with the effect types' own settings) */
+static void init_patch(uint8_t *values, uint8_t *extra)
+{
+    char name[16];
+    factory_patch(0, name, values, extra);
+}
+
 static const struct va_patch_def patch_def = {
     "B:\\Mod-DX7.bnk", dy_params, NPARAM, VOICES_BYTES, bank_image, dy_value, dy_name, &dy_edited,
-    factory_patch, apply_patch, capture,
+    factory_patch, apply_patch, capture, 0, 0, init_patch,
 };
 
 void dy_params_init(void)

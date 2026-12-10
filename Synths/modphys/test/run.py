@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """PC tests of Mod-Phys: every factory patch (finite, audible, in tune, ends), voice limit, MIDI program change,
 the bank file (damaged files under the sanitizers)."""
-import os, random, subprocess, sys, tempfile, wave
+import os, random, shutil, subprocess, sys, tempfile, wave
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(HERE)
 ROOT = os.path.dirname(os.path.dirname(PROJ))
-CARD = os.path.join(ROOT, "ModCard")
+CARD = os.path.join(PROJ, "build", "card")          # with BNK/PHYS/Factory.bnk (test.mk)
+FACTORY = os.path.join(CARD, "BNK", "PHYS", "Factory.bnk")
 RENDER, SAN = os.path.join(PROJ, "build/render"), os.path.join(PROJ, "build/render_san")
 failures = 0
 
@@ -162,9 +163,14 @@ def wind():
 
 
 def files():
-    """the bank on the card: user patches load; damaged and random files do no harm (sanitizers)"""
+    """the banks on the card: user patches load, an older version's bank becomes User.bnk; damaged and random files do
+    no harm (sanitizers)"""
     random.seed(2)
     with tempfile.TemporaryDirectory() as card:
+        x, log = render(card, 0, "1 90 60 100\n", 100, exe=SAN)
+        check(x is not None and 'patch 0 "Init' in log, "no Factory bank: Init: " + log)
+        os.makedirs(os.path.join(card, "BNK", "PHYS"))
+        shutil.copy(FACTORY, os.path.join(card, "BNK", "PHYS"))
         x, log = render(card, 1, "0 b0 0 0\n0 c0 13 0\n1 90 60 100\n", 100, exe=SAN)
         check(x is not None and np.abs(x).max() > 0.03, "program change: " + log)
         ids = 40
@@ -172,17 +178,21 @@ def files():
         table = b"".join(i.to_bytes(2, "little") for i in (7, 20, 74) + tuple(range(200, 237)))
         slot = bytes([1, 0, 0, 0]) + b"From a file " + bytes([100, 0, 55]) + bytes(37) + bytes(8 * 136)
         good = head + table + slot
-        path = os.path.join(card, "Mod-Phys.bnk")
-        open(path, "wb").write(good)
-        x, log = render(card, 16, "0 90 60 100\n", 100, exe=SAN, folder=card)
+        old = os.path.join(card, "Mod-Phys.bnk")                         # of an older version: becomes User.bnk
+        path = os.path.join(card, "BNK", "PHYS", "User.bnk")
+        open(old, "wb").write(good)
+        x, log = render(card, 128, "0 90 60 100\n", 100, exe=SAN, folder=card)
         check(x is not None and "From a file" in log, "bank file: " + log)
+        check(os.path.exists(path) and not os.path.exists(old), "older bank file moved to BNK/PHYS/User.bnk")
+        x, log = render(card, 128, "0 90 60 100\n", 100, exe=SAN, folder=card)
+        check(x is not None and "From a file" in log, "User.bnk: " + log)
         for case in range(200):
             d = bytearray(good)
             for _ in range(random.randint(1, 30)):
                 at = random.randrange(len(d) if case % 2 else 120)
                 d[at:at + 1] = bytes([random.randrange(256)])
             open(path, "wb").write(bytes(d[:random.randint(0, len(d))]))
-            x, log = render(card, 16, "0 90 60 100\n", 20, exe=SAN, folder=card)
+            x, log = render(card, 128, "0 90 60 100\n", 20, exe=SAN, folder=card)
             check(x is not None, f"damaged bank {case}: {log[-600:]}")
 
 

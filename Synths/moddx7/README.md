@@ -40,9 +40,9 @@ Boot from the card and choose **MOD-DX7**.
 
 ## Patches
 
-Our own patches are on top of the sources: 16 factory patches (P001-P016) and 128 user slots (U001-U128) in
-`B:\BNK\Mod-DX7.bnk` (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
-`Name patch`, `Save patch`, `Init patch`. Program change: CC 0 = 126 factory, 127 user. The PC program lists them under
+Our own patches are on top of the sources: The Factory bank `B:\BNK\DX7\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/DX7/`) and the open user bank (U001-U128): `B:\BNK\DX7\User.bnk` or another `.bnk` of that folder, picked with Disk > User bank or Home's right field,
+ (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
+`Name patch`, `Save patch`, `Init patch`. Program change: CC 0 = 126 Factory bank, 127 the open user bank. The PC program lists them under
 `Patches`, next to `Files`. PC tests only.
 
 A patch keeps both parts' voices and the play and effect settings. The factory voices are our own, not Yamaha's.

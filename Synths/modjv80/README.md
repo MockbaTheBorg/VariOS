@@ -60,9 +60,9 @@ internal ones, `Card` for those of the patch's own card, in two ranges (1-128, 1
 Another patch drops the changes, and puts the PERFORM knobs back to 0. Volume, transpose, fine tune and MFX stay.
 Controllers sent after a program change apply to the new patch.
 
-Our own patches are on top of the sources: 16 factory patches (P001-P016) and 128 user slots (U001-U128) in
-`B:\BNK\Mod-JV80.bnk` (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
-`Name patch`, `Save patch`, `Init patch`. Program change: CC 0 = 126 factory, 127 user. The PC program lists them under
+Our own patches are on top of the sources: The Factory bank `B:\BNK\JV\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/JV/`) and the open user bank (U001-U128): `B:\BNK\JV\User.bnk` or another `.bnk` of that folder, picked with Disk > User bank or Home's right field,
+ (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
+`Name patch`, `Save patch`, `Init patch`. Program change: CC 0 = 126 Factory bank, 127 the open user bank. The PC program lists them under
 `Patches`, next to `Files`. PC tests only.
 
 A user patch keeps the whole JV patch and the card file of its waves, which must stay on the card under the same name.

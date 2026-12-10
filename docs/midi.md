@@ -387,8 +387,9 @@ Switches and choices split 0-127 into equal zones.
 
 ## All synths
 
-Program change and CC 0: Mod-CZ, D, W, O, P use CC 0 = 0 for factory patches and 1 for user patches. Mod-SF2, J and Y
-keep CC 0 / 32 for their source banks; CC 0 = 126 selects our factory patches and 127 our user patches.
+Program change and CC 0: Mod-CZ, D, W, O, P use CC 0 = 0 for the Factory bank and 1 for the open user bank
+(`SDK/api/patch.h`). Mod-SF2, J and Y keep CC 0 / 32 for their source banks; CC 0 = 126 selects our Factory bank and
+127 the open user bank.
 
 CC 1 mod wheel, 11 expression, channel pressure, 64 sustain, 120 / 121 / 123. CC 7 is the Volume parameter, except in J
 (channel volume) and Y (part volume), where the Volume parameter is CC 20.

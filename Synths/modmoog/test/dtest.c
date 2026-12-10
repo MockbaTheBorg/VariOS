@@ -1,5 +1,5 @@
 /* MOD-MOOG on the PC: every engine path stays finite and sounding, the new controls change the sound, and the
- * user bank goes to MODMOOG.bnk and back. Run in build/. */
+ * user bank goes to BNK/MOOG/User.bnk and back. Run in build/. */
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
@@ -23,6 +23,7 @@ static double play(int preset, const struct set *s, int ns, int low)
 {
     instrument_init();
     lfo_phase = 0.0f; last_cv = 0.0f; bend = 0.0f; dc_in = dc_out = 0.0f;
+    va_patch_service();                         /* the Factory bank (build/BNK/MOOG/Factory.bnk) */
     va_patch_load(preset);
     for (int i = 0; i < ns; i++) mx_set(s[i].p, s[i].v);
     apply_dirty();
@@ -92,10 +93,13 @@ int main(void)
     changes("voice boards", base, N_OF(base), board, 1);
     changes("matrix to pulse width", base, N_OF(base), pwm, 3);
     changes("emphasis", base, N_OF(base), emph, 1);
-    for (int p = 0; p < VA_NFACTORY; p++) CHECK(play(p, 0, 0, 48) > 0.005);
+    instrument_init();
+    va_patch_service();
+    CHECK(!va_patch_error() && va_patch_slot_used(15));      /* the Factory bank was read: 16 patches */
+    for (int p = 0; p < VA_NFACTORY; p++) if (va_patch_slot_used(p)) CHECK(play(p, 0, 0, 48) > 0.005);
 
     /* the user bank */
-    remove("Mod-Moog.bnk");
+    remove("BNK/MOOG/User.bnk");
     mx_params_init();
     va_patch_service();
     mx_set(P_CUTOFF, 33); mx_set(P_BOARD, 99);

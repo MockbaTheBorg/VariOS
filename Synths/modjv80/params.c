@@ -270,7 +270,7 @@ static uint8_t bank_image[VA_BANK_BYTES(NPARAM, REF_BYTES)];
 
 static const struct va_patch_def patch_def = {
     "B:\\Mod-JV80.bnk", mj_params, NPARAM, REF_BYTES, bank_image, mj_value, mj_name, &mj_edited,
-    mj_factory_patch, mj_apply_patch, mj_capture_patch,
+    mj_factory_patch, mj_apply_patch, mj_capture_patch, 0, "JV",
 };
 
 void mj_params_init(void)

@@ -69,7 +69,7 @@ struct source {
 };
 
 /* Factory patches: Init changes only the settings; the others pick a General MIDI sound of the open soundfont */
-static const struct { char name[13]; uint8_t program; } factory[VA_NFACTORY] = {
+static const struct { char name[13]; uint8_t program; } factory[VA_FACTORY_BUILTIN] = {
     { "Init", 0 }, { "GM Piano", 0 }, { "GM E.Piano", 4 }, { "GM Vibes", 11 }, { "GM Organ", 16 }, { "GM Guitar", 24 },
     { "GM El.Guitar", 27 }, { "GM Bass", 33 }, { "GM Strings", 48 }, { "GM Choir", 52 }, { "GM Trumpet", 56 },
     { "GM Sax", 66 }, { "GM Flute", 73 }, { "GM Saw Lead", 81 }, { "GM Warm Pad", 89 }, { "GM Drums", 128 },
@@ -119,9 +119,16 @@ static int capture(uint8_t *extra)
 
 static uint8_t bank_image[VA_BANK_BYTES(NPARAM, sizeof(struct source))];
 
+/* the Init sound: factory patch 1 (the defaults, with the effect types' own settings) */
+static void init_patch(uint8_t *values, uint8_t *extra)
+{
+    char name[16];
+    factory_patch(0, name, values, extra);
+}
+
 static const struct va_patch_def patch_def = {
     "B:\\Mod-SF2.bnk", ms_params, NPARAM, (int)sizeof(struct source), bank_image, ms_value, ms_name, &ms_edited,
-    factory_patch, apply_patch, capture,
+    factory_patch, apply_patch, capture, 0, 0, init_patch,
 };
 
 static void renamed(void) { ms_named = 1; }

@@ -393,9 +393,9 @@ def main():
     r, a = run([at(0, "T_COARSE", 36), "5 fd 0 1", "10 fd 0 0", "20 90 60 100"])
     check("another patch drops the changes", abs(cents(freq(a), 320)) < 1, (freq(a), r.stdout))
     # user patches: our bank, on top of the files
-    bnk = CARD + "/BNK/Mod-JV80.bnk"
+    bnk = CARD + "/BNK/JV/User.bnk"
     def forget():
-        for f in (bnk, CARD + "/Mod-JV80.bnk"):
+        for f in (bnk, CARD + "/Mod-JV80.bnk", CARD + "/BNK/Mod-JV80.bnk"):     # an older bank would become User.bnk
             if os.path.exists(f):
                 os.remove(f)
     forget()

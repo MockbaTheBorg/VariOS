@@ -66,6 +66,7 @@ int main(void)
     char root[] = "uitest.XXXXXX", cmd[64];
     if (!mkdtemp(root) || chdir(root)) return 2;
     setenv("VA_ROOT", ".", 1);
+    if (system("mkdir -p BNK/PHYS && cp ../card/BNK/PHYS/Factory.bnk BNK/PHYS/")) return 2;     /* test.mk put it there */
     instrument_init();
     settle();
     CHECK(!memcmp(lcd[0], "000:000", 7) && !memcmp(lcd[1], "Init", 4));     /* Home: aaa:bbb, the name */
@@ -106,10 +107,10 @@ int main(void)
     settle();
     CHECK(saved(0, "Oylon Guitar"));
 
-    /* the PC program: a bank of 16 + 128 patches, no file browser */
+    /* the PC program: a bank of 128 + 128 patches, no file browser */
     const uint8_t *r = ask(VSR_INFO, 0, 0);
-    CHECK(r && r[0] == VSR_VERSION && (r[1] | r[2] << 7) == NPARAM && r[3] == NPAGES && r[4] == 16 && (r[5] | r[6] << 7) == 128 &&
-          !strcmp((const char *)r + 7, "MOD-PHYS"));
+    CHECK(r && r[0] == VSR_VERSION && (r[1] | r[2] << 7) == NPARAM && r[3] == NPAGES && (r[4] | r[5] << 7) == 128 &&
+          (r[6] | r[7] << 7) == 128 && !strcmp((const char *)r + 8, "MOD-PHYS"));
     static const uint8_t first[2] = { 0, 0 }, slot3[2] = { 3, 0 };
     CHECK(!ask(VSR_PRESETS, first, 2));
     CHECK(ask(VSR_LOAD, slot3, 2));

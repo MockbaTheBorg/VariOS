@@ -89,7 +89,7 @@ Options:
 - `once`: a parameter that appears on several of the unit's pages gets only one control per tab.
 - `user_slots`: N: the synth stores edited sounds in N user slots (VSR WRITE); shows the slot number and name fields for storing.
 - `no_sound_files`: no Open / Save file buttons.
-- `patch_bank`: the MIDI bank of our factory patches (CC 0); the user patches are the next. The patch list numbers them as the unit's Home does (Mod-DX7, Mod-JV80, Mod-SF2: 126 / 127; default 0: 000 / 001).
+- `patch_bank`: the MIDI bank of our Factory bank (CC 0); the open user bank is the next. The Factory bank's unused slots are not listed. The patch list numbers them as the unit's Home does (Mod-DX7, Mod-JV80, Mod-SF2: 126 / 127; default 0: 000 / 001).
 - `card_only`: no drive choice in the browser.
 - `vector`: `{ "x": cc, "y": cc, "corners": ["A", "B", "C", "D"] }`: a joystick pad for those two CCs under the
   page that has both (MOD-WS; `../README.md` "Vector pad").

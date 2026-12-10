@@ -24,23 +24,29 @@ HOSTCC = cc -O2 -g -Wall -fsingle-precision-constant -DVA_HOST '-DINSTRUMENT_VER
          -Itest -I$(API)/host -I. $(1) -idirafter $(API)
 RENDER = $(API)/host/render.c
 
-S = $(@:test-%=%)
+S = $(patsubst factory-%,%,$(@:test-%=%))
 IN = cd $(S) && mkdir -p build/wav &&
 # a skip message, or the commands: $(call NEEDS,file,commands)
 NEEDS = if [ ! -e "$(1)" ]; then echo "$@: skipped, no $(1)"; else $(2); fi
+# the synth's Factory bank (patch.h) in a test's card folder, without a user bank: $(call FAC,KEY,folder). A test
+# that needs it depends on RomCard's copy, which "make factory-<synth>" writes when it is missing.
+FACBNK = $(CARD)/BNK/$(1)/Factory.bnk
+FAC = mkdir -p $(2)/BNK/$(1) && cp $(call FACBNK,$(1)) $(2)/BNK/$(1)/ && rm -f $(2)/BNK/$(1)/User.bnk
 
-test-modarp:
-	$(IN) rm -rf build/BNK build/*.cfg build/*.CFG && mkdir -p build/osc && \
+test-modarp: $(call FACBNK,ARP)
+	$(IN) rm -rf build/BNK build/*.cfg build/*.CFG && mkdir -p build/osc && $(call FAC,ARP,build) && \
 	cc -O2 -Wall -I. -o build/osctest test/osctest.c -lm && build/osctest build/osc && python3 -I test/alias.py build/osc && \
 	$(call HOSTCC,) -o build/otest test/otest.c params.c menu.c $(UI) $(API)/mm.c -lm && (cd build && ./otest) && \
-	$(call HOSTCC,) -o build/render $(RENDER) engine.c params.c menu.c $(UI) $(API)/mm.c -lm && python3 -I test/presets.py
+	$(call HOSTCC,) -o build/render $(RENDER) engine.c params.c menu.c $(UI) $(API)/mm.c -lm && VA_ROOT=build python3 -I test/presets.py
 
 CZSRC = params.c menu.c $(UI)
-test-modcz:
-	@$(IN) mkdir -p build/cz build/uitest && \
+test-modcz: $(call FACBNK,CZ)
+	@$(IN) mkdir -p build/cz build/uitest && $(call FAC,CZ,build/uitest) && $(call FAC,CZ,build) && \
 	$(call HOSTCC,) -o build/czalias test/czalias.c -lm && build/czalias build/cz > /dev/null && python3 -I test/czalias.py build/cz && \
 	$(call HOSTCC,) -o build/uitest/uitest test/uitest.c $(CZSRC) -lm && (cd build/uitest && ./uitest) && \
-	$(call HOSTCC,) -o build/render $(RENDER) engine.c $(CZSRC) -lm && python3 -I test/presets.py && \
+	rm -rf build/banktest && mkdir -p build/banktest && $(call HOSTCC,) $(SAN) -o build/banktest/banktest test/banktest.c $(CZSRC) -lm && \
+	(cd build/banktest && ASAN_OPTIONS=detect_leaks=0 VA_ROOT=. ./banktest $(call FACBNK,CZ)) && \
+	$(call HOSTCC,) -o build/render $(RENDER) engine.c $(CZSRC) -lm && VA_ROOT=build python3 -I test/presets.py && \
 	$(call NEEDS,$(MODCZ_SRC)/MockbaModular.hpp,python3 -I test/extract.py $(MODCZ_SRC)/MockbaModular.hpp build/modcz_dsp.h && \
 	  c++ -O2 -Wall -fsingle-precision-constant -Ibuild -I$(API) -c -o build/ref.o test/ref.cpp && \
 	  $(call HOSTCC,) -DMX_TEST_EXACT_EXP2 -DMX_TEST_FULL_RATE -o build/dsptest test/dsptest.c build/ref.o $(CZSRC) -lstdc++ -lm && \
@@ -48,25 +54,26 @@ test-modcz:
 
 MOOGSRC = ../modcz/params.c ../modcz/menu.c $(UI)
 MOOG    = -DMOD_MOOG -I../modcz
-test-modmoog:
-	@$(IN) $(call HOSTCC,$(MOOG)) -o build/dtest test/dtest.c $(MOOGSRC) -lm && (cd build && ./dtest) && \
-	$(call HOSTCC,$(MOOG)) -o build/render $(RENDER) ../modcz/engine.c $(MOOGSRC) -lm && python3 -I test/presets.py && \
+test-modmoog: $(call FACBNK,MOOG)
+	@$(IN) $(call FAC,MOOG,build) && \
+	$(call HOSTCC,$(MOOG)) -o build/dtest test/dtest.c $(MOOGSRC) -lm && (cd build && ./dtest) && \
+	$(call HOSTCC,$(MOOG)) -o build/render $(RENDER) ../modcz/engine.c $(MOOGSRC) -lm && VA_ROOT=build python3 -I test/presets.py && \
 	$(call NEEDS,$(MODELV_SRC)/MockbaModular.hpp,python3 -I test/extract.py $(MODELV_SRC)/MockbaModular.hpp build/modelv_dsp.h && \
 	  c++ -O2 -Wall -Ibuild -I../modcz -o build/osctest test/osctest.cpp -lm && build/osctest build && python3 -I test/alias.py build)
 
-test-modwave:
-	@$(call NEEDS,$(CARD)/WAV,$(IN) ln -sfn $(CARD)/WAV build/WAV && \
+test-modwave: $(call FACBNK,WAVE)
+	@$(call NEEDS,$(CARD)/WAV,$(IN) ln -sfn $(CARD)/WAV build/WAV && $(call FAC,WAVE,build) && \
 	  $(call HOSTCC,-DMOD_WAVE -I../modcz/test -I../modcz) $(SAN) -o build/wtest test/wtest.c waves.c $(MOOGSRC) -lm && \
 	  cd build && ASAN_OPTIONS=detect_leaks=0 VA_ROOT=. ./wtest)
 
-test-moddx7:
+test-moddx7: $(call FACBNK,DX7)
 	@$(call NEEDS,$(CARD)/SYX/DX7,$(IN) $(call HOSTCC,-fwrapv) $(SAN) -o build/app test/app.c synth.c dx_core.c dx_tables.c \
 	  carts.c factory.c params.c menu.c $(UI) -lm && python3 -I test/run.py)
 	@if [ -z "$(DEXED)" ]; then echo "$@: the comparison with Dexed's engine skipped, no DEXED="; else sh moddx7/test/engine.sh $(DEXED); fi
 
 PHYSSRC = engine.c params.c menu.c $(UI) $(API)/mm.c
-test-modphys:
-	$(IN) $(call HOSTCC,) -o build/render test/render.c $(PHYSSRC) -lm && \
+test-modphys: $(call FACBNK,PHYS)
+	$(IN) $(call FAC,PHYS,build/card) && $(call HOSTCC,) -o build/render test/render.c $(PHYSSRC) -lm && \
 	$(call HOSTCC,) $(SAN) -o build/render_san test/render.c $(PHYSSRC) -lm && \
 	$(call HOSTCC,) $(SAN) -o build/uitest test/uitest.c $(PHYSSRC) -lm && python3 -I test/run.py
 
@@ -116,4 +123,38 @@ test-modvs:
 	  $(call HOSTCC,-DVS_PC_TEST) $(SAN) -o build/render_san test/render.c $(VSSRC) -lm && \
 	  ASAN_OPTIONS=detect_leaks=0 VA_ROOT=build build/render_san --all)
 
-.PHONY: test $(TESTED:%=test-%)
+# The Factory banks (patch.h) from the factory patches the programs still hold: RomCard/BNK/<KEY>/Factory.bnk.
+#   make factory          all of them (a Factory.bnk already in RomCard is replaced)
+FACTORY := modarp modcz modmoog modwave moddx7 modphys modsf2 modjv80
+FACSRC_modarp   := engine.c params.c menu.c $(UI) $(API)/mm.c
+FACSRC_modcz    := engine.c $(CZSRC)
+FACSRC_modmoog  := ../modcz/engine.c $(MOOGSRC)
+FACSRC_modwave  := waves.c ../modcz/engine.c $(MOOGSRC)
+FACSRC_moddx7   := synth.c dx_core.c dx_tables.c carts.c factory.c params.c menu.c $(UI)
+FACSRC_modphys  := $(PHYSSRC)
+FACSRC_modsf2   := engine.c $(SF2SRC)
+FACSRC_modjv80  := $(JVSRC)
+FACFLAGS_modmoog := $(MOOG)
+FACFLAGS_modwave := -DMOD_WAVE -I../modcz
+FACFLAGS_moddx7  := -fwrapv
+factory: $(FACTORY:%=factory-%)
+$(FACTORY:%=factory-%):
+	@s=$(@:factory-%=%); if [ $$s = modjv80 ] && [ ! -f "$(CARD)/ROM/JV/INT Internal.bin" ]; then \
+	  echo "$@: needs $(CARD)/ROM/JV (the factory patches' names)"; exit 1; fi; \
+	cd $$s && mkdir -p build/fac/ROM && rm -f build/fac/BNK/*/Factory.bnk && \
+	{ [ ! -d $(CARD)/ROM/JV ] || ln -sfn $(CARD)/ROM/JV build/fac/ROM/JV; } && \
+	$(call HOSTCC,$(FACFLAGS_$(@:factory-%=%))) -o build/mkfactory $(API)/host/mkfactory.c $(FACSRC_$(@:factory-%=%)) -lm && \
+	(cd build/fac && VA_ROOT=. ../mkfactory > /dev/null) && \
+	for d in build/fac/BNK/*/; do k=$$(basename $$d); [ -f $$d/Factory.bnk ] || continue; \
+	  mkdir -p $(CARD)/BNK/$$k && cp $$d/Factory.bnk $(CARD)/BNK/$$k/ && echo "$$s: $(CARD)/BNK/$$k/Factory.bnk"; done
+
+$(call FACBNK,ARP): ; $(MAKE) --no-print-directory factory-modarp
+$(call FACBNK,CZ): ; $(MAKE) --no-print-directory factory-modcz
+$(call FACBNK,MOOG): ; $(MAKE) --no-print-directory factory-modmoog
+$(call FACBNK,WAVE): ; $(MAKE) --no-print-directory factory-modwave
+$(call FACBNK,DX7): ; $(MAKE) --no-print-directory factory-moddx7
+$(call FACBNK,PHYS): ; $(MAKE) --no-print-directory factory-modphys
+$(call FACBNK,SF2): ; $(MAKE) --no-print-directory factory-modsf2
+$(call FACBNK,JV): ; $(MAKE) --no-print-directory factory-modjv80
+
+.PHONY: test $(TESTED:%=test-%) factory $(FACTORY:%=factory-%)

@@ -5,6 +5,10 @@
 /* the tempo settings (tempo.c), kept in every synth's file that uses tempo; weak: synths without tempo.c */
 int va_tempo_record(uint8_t out[3]) __attribute__((weak));
 void va_tempo_load(const uint8_t *p, int n) __attribute__((weak));
+/* the open user bank (patch.c), kept in every synth's file that has patches; weak: synths without patch.c */
+int va_patch_settings(char *out, int max) __attribute__((weak));
+void va_patch_settings_load(const char *name) __attribute__((weak));
+int va_patch_bank_rev(void) __attribute__((weak));
 
 #define SIZE 2048                       /* the whole file: header, records, end tag */
 #define HEAD 8                          /* "VSET", format, 0, u16 length */
@@ -80,6 +84,8 @@ int va_settings_write(const char *path)
     last_path = path;
     uint8_t t[3];
     if (va_tempo_record && va_tempo_record(t)) va_settings_put(VA_SET_TEMPO, t, 3);
+    char bank[65];
+    if (va_patch_settings && va_patch_settings(bank, 64) >= 0) va_settings_put_text(VA_SET_USER_BANK, bank);
     if (!ok) return -1;
     buf[len++] = VA_SET_END;
     put16(buf + 6, len);
@@ -106,6 +112,10 @@ int va_settings_read(const char *path)
         uint8_t t[3];
         const int n = va_settings_get(VA_SET_TEMPO, t, 3);
         if (n >= 3) va_tempo_load(t, n);
+    }
+    if (va_patch_settings_load) {
+        char bank[65];
+        va_patch_settings_load(va_settings_get_text(VA_SET_USER_BANK, bank, 65) < 0 ? 0 : bank);
     }
     return 0;
 }
@@ -170,14 +180,15 @@ void va_settings_get_params(const struct va_param *p, volatile uint8_t *v, int f
 }
 
 #define DUE 32
-static uint8_t written[DUE + 3], before[DUE + 3], known;
+static uint8_t written[DUE + 4], before[DUE + 4], known;
 
 int va_settings_due(const void *state, int n)
 {
-    uint8_t b[DUE + 3];                         /* the synth's state, then the tempo settings */
+    uint8_t b[DUE + 4];                         /* the synth's state, then the tempo settings and the user bank */
     if (n > DUE) n = DUE;
     for (int i = 0; i < n; i++) b[i] = ((const uint8_t *)state)[i];
     if (va_tempo_record && va_tempo_record(b + n)) n += 3;
+    if (va_patch_bank_rev) b[n++] = (uint8_t)va_patch_bank_rev();
     if (!known) {                               /* the first call: the state as loaded */
         for (int i = 0; i < n; i++) written[i] = before[i] = b[i];
         known = 1;

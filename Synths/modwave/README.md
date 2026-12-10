@@ -47,7 +47,7 @@ lack (measured by autocorrelation; `Spect` and `NoiLp` have no clear pitch).
   the rate stays under -60 dB. Between one and one and a half times the root pitch the sound crossfades to the
   next octave, so the top octave (above about 15 kHz) is softer there than without the copies.
 - Pitch is limited to 32 frames per output sample (five octaves above the root of a 44.1 kHz sample).
-- User patches: `B:\BNK\Mod-Wave.bnk`.
+- Patches: `B:\BNK\WAVE\` (`Factory.bnk`, user banks).
 
 ## PC
 
@@ -56,7 +56,7 @@ Universal editor: `GUI/looks/modwave.json`. The oscillators' waves show as pictu
 
 ## Patches and controllers (all Model-* synths, 2026-12-01)
 
-16 factory patches (P001-P016) and 128 user slots (U001-U128) in `B:\BNK\Mod-Wave.bnk` (format: `../../SDK/api/patch.h`);
+The Factory bank `B:\BNK\WAVE\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/WAVE/`) and the open user bank (U001-U128): `B:\BNK\WAVE\User.bnk` or another `.bnk` of that folder, picked with Disk > User bank or Home's right field (format: `../../SDK/api/patch.h`);
 a bank of an older version is converted when there is no new one. Each patch also keeps 8 sequencer patterns for the PC
-program. Program change: CC 0 = 0 factory, 1 user. **Controller numbers changed: `../../docs/midi.md` replaces any
+program. Program change: CC 0 = 0 Factory bank, 1 the open user bank. **Controller numbers changed: `../../docs/midi.md` replaces any
 numbers above.** PC tests only.

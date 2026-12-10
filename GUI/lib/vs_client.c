@@ -461,7 +461,7 @@ static void got_info(struct vs_client *c, struct reader *r)
     struct vs_synth *s = &c->synth;
     int version = get(r);
     s->protocol = version;
-    s->nparams = get_ix(c, r); s->npages = get(r); s->nfactory = get(r); s->nuser = get_wide(c, r);
+    s->nparams = get_ix(c, r); s->npages = get(r); s->nfactory = version >= 6 ? get14(r) : get(r); s->nuser = get_wide(c, r);
     get_str(r, s->name, sizeof s->name);
     get_str(r, s->version, sizeof s->version);
     s->name_len = VSR_NAME_LEN;
@@ -507,14 +507,17 @@ static void got_state(struct vs_client *c, struct reader *r)
     get_name(r, s.name);
     s.active = r->n > 0 ? get(r) : VSR_NOT_COUNTED;         /* older builds do not send it */
     if (s.active == VSR_NOT_COUNTED) s.active = -1;
+    s.factoryrev = r->n >= 2 ? get14(r) : 0;                /* protocol 6 */
     if (r->bad) return;
     int values = !c->have_state || s.rev != c->state.rev;
     int bank = c->have_state && s.bankrev != c->state.bankrev;
+    int factory = c->have_state && s.factoryrev != c->state.factoryrev;
     int changed = !c->have_state || memcmp(&s, &c->state, sizeof s);
     c->state = s;
     c->have_state = 1;
     if (values && !queued(c, VSR_VALUES)) read_values(c);
-    if (bank && !queued(c, VSR_PATCH)) read_patches(c, c->synth.nfactory, c->synth.nfactory + c->synth.nuser);
+    if ((bank || factory) && !queued(c, VSR_PATCH))
+        read_patches(c, factory ? 0 : c->synth.nfactory, bank ? c->synth.nfactory + c->synth.nuser : c->synth.nfactory);
     if (changed && c->ready) emit(c, VS_EV_STATE, 0);
     if (changed) c->show_ms = 0;                /* another patch, maybe: read the display soon */
 }
