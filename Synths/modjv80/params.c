@@ -268,9 +268,11 @@ void mj_params_view(void)
 
 static uint8_t bank_image[VA_BANK_BYTES(NPARAM, REF_BYTES)];
 
+static int is_slot(void) { return mj_named; }
+
 static const struct va_patch_def patch_def = {
     "B:\\Mod-JV80.bnk", mj_params, NPARAM, REF_BYTES, bank_image, mj_value, mj_name, &mj_edited,
-    mj_factory_patch, mj_apply_patch, mj_capture_patch, 0, "JV",
+    0, mj_apply_patch, mj_capture_patch, 1, "JV", 0, is_slot,     /* the card banks are the factory sounds: no Factory bank */
 };
 
 void mj_params_init(void)

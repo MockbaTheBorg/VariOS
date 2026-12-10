@@ -151,7 +151,7 @@ extern volatile uint8_t ws_edited, ws_channel, ws_voices, ws_jump, ws_preview, w
 /* our user patches (sdk/patch.h, B:\BNK\Mod-WS.bnk): a list entry (bank, card or file) and one of its sounds, with
  * the parameters above; MIDI CC32 = 2 selects them */
 extern volatile uint8_t ws_user;        /* the sound playing is one of them (U:), else a sound of the entry (P: / C:) */
-extern char ws_uname[13];               /* its name */
+extern char ws_uname[17];                 /* its name */
 extern const struct va_param ws_params[NPARAM];
 extern const struct va_page ws_pages[NPAGES];
 void ws_set(int param, int value);

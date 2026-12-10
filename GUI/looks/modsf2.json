@@ -6,7 +6,7 @@
   "accent": "#f0a23c",
   "include": ["mfx.json"],
   "tabs": ["Panel", "Matrix", "Effects"],
-  "options": {"patch_bank": 126, "once": true},
+  "options": {"once": true, "no_sound_files": true},
   "sections": [
     { "tab": 0, "column": 0, "title": "FILTER", "pages": ["FILTER"] },
     { "tab": 0, "column": 0, "title": "ENVELOPE", "pages": ["ENVELOPE"] },

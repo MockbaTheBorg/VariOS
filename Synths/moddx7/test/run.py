@@ -45,8 +45,7 @@ for n in os.listdir(BUILTIN):
     if n.startswith(("Dexed_", "SynprezFM_")):
         shutil.copy(os.path.join(BUILTIN, n), os.path.join(CARD, "SYX"))
 banks = sorted(n for n in os.listdir(os.path.join(CARD, "SYX")) if n.lower().endswith(".syx"))
-os.makedirs(os.path.join(CARD, "BNK", "DX7"))                       # our Factory bank (SDK/api/patch.h)
-shutil.copy(os.path.join(HERE, "..", "..", "RomCard", "BNK", "DX7", "Factory.bnk"), os.path.join(CARD, "BNK", "DX7"))
+FACTORY = os.path.join(HERE, "..", "..", "RomCard", "SYX", "DX7", "Factory.syx")     # our factory voices (test.mk)
 
 # every voice of every bank sounds and stays finite
 out = run("boot\n" + "".join("load %s\nsweep\n" % b for b in banks))
@@ -149,10 +148,13 @@ out = run("boot\nstore 2\ninfo\n")
 check("store: other USER.syx untouched", open(user, "rb").read() == b"mine" and "store 3" in out, out)
 os.remove(user)
 
-# our patches: 16 factory voices (CC 0 = 126), user patches (127) keep both voices and the settings
+# our factory voices: a SysEx file, Factory.syx, its first 16 voices; user patches (CC 0 = 100) keep both voices and
+# the settings
 names = ["Init", "Tine Piano", "Glass Bell", "FM Bass", "Drawbars", "Soft Brass", "Strings", "Warm Pad", "Marimba",
          "Pluck Clav", "Flute", "Reed Lead", "Harpsi", "Tube Chime", "Solid Bass", "Log Drum"]
-out = run("boot\n" + "".join(f"midi b0 0 126\nmidi c0 {i}\ninfo\nplay 60 100 300\n" for i in range(16)))
+shutil.copy(FACTORY, DX7)
+out = run("boot\nload Factory.syx\n" + "".join(f"midi c0 {i}\ninfo\nplay 60 100 300\n" for i in range(16)))
+os.remove(os.path.join(DX7, "Factory.syx"))
 peaks = [float(v) for v in re.findall(r"peak ([\d.]+)", out)]
 info = [l for l in out.splitlines() if l.startswith("info")]
 check("factory patches load by name", len(info) == 16 and all(f'"{n[:10].ljust(10)}"' in l for n, l in zip(names, info)), out)
@@ -160,10 +162,10 @@ check("factory patches all sound and none clips", len(peaks) == 16 and all(0.02 
 
 # a user patch holds the voices: store one, change the voice, come back through MIDI
 out = run("boot\nload two.syx\nvoice 33\nmenu\nturn -1\nenter\nturn 2\nenter\nenter\nenter\nwait 1000\nexit\nexit\nvoice 2\ninfo\n"
-          "midi b0 0 127\nmidi c0 0\ninfo\n")
+          "midi b0 0 100\nmidi c0 0\ninfo\n")
 info = [l for l in out.splitlines() if l.startswith("info")]
 check("user patch: its voice comes back", len(info) == 2 and '"A02' in info[0] and '"B01' in info[1], out)
-check("user patch: the bank is written", os.path.exists(os.path.join(CARD, "BNK", "DX7", "User.bnk")), out)
+check("user patch: the bank is written", os.path.exists(os.path.join(CARD, "BNK", "DX7", "User0.bnk")), out)
 
 # panel: the voice screen, VALUE, an operator page, the file menu, settings saved and restored
 for n in ("two.syx", "one.syx", "raw.syx", "bad.syx", "junk.syx"):

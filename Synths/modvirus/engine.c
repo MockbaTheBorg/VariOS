@@ -1491,6 +1491,8 @@ void instrument_midi(const uint8_t *m)
     case 0xA0: mv_patch_byte(128 + m[1], m[2]); return;         /* poly pressure writes page B, as on the Virus */
     case 0xB0: control(m[1], m[2]); return;
     case 0xC0: {
+        int msb = (int)(ctl.cc[0] * 127.0f + .5f);
+        if (msb >= VA_USER_BANK_CC) { va_patch_program(msb, m[1]); va_service_wake = 1; return; }   /* our user banks */
         int bank = (int)(ctl.cc[32] * 127.0f + .5f);
         if (bank > 5) bank = 0;
         all_off(0);

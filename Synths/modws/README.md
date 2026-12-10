@@ -80,7 +80,7 @@ Channel pressure is the aftertouch source; pitch bend uses each oscillator's ben
 semitones). The effects knobs have the standard CCs (`SDK/api/fxstd.h`).
 
 **Panel.** Pages: SOUND (the sound screen), VECTOR (joystick X, Y, volume), PERFORM, TUNING, then the standard
-effects pages. Menu: Bank, Perf/Patch, MIDI Ch, Voices, Knob mode, Save cfg, Panic.
+effects pages. Menu: User bank, Load patch, Save patch, Rename, Revert, Delete, Init patch (our user banks), Bank, Perf/Patch, MIDI Ch, Voices, Knob mode, Save cfg, Panic.
 
 **PC program.** `GUI/looks/modws.json`. Like Mod-M1, the instrument is a file player, with a new **vector pad**: a
 diamond with A, B, C and D at its corners. Drag it to move the joystick (CC16 / 17); double click to centre it.

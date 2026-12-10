@@ -117,8 +117,8 @@ int main(void)
     settle();
     CHECK(va_patch_slot == 3 && !strncmp(mp_name, "Harp", 4));
 
-    /* program change: bank 0 = factory, bank 1 = user */
-    const uint8_t bank1[3] = { 0xB0, 0, 1 }, pc0[3] = { 0xC0, 0, 0 };
+    /* program change: bank 0 = factory, 100 = the user bank User0 */
+    const uint8_t bank1[3] = { 0xB0, 0, 100 }, pc0[3] = { 0xC0, 0, 0 };
     instrument_midi(bank1);
     instrument_midi(pc0);
     settle();

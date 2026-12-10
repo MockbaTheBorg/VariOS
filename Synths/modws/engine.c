@@ -707,8 +707,8 @@ void instrument_midi(const uint8_t *m)
         break;
     case 0x80: note_off(ch, m[1] & 127); break;
     case 0xB0: control(m[1] & 127, m[2] & 127); break;
-    case 0xC0:          /* CC0 = entry (0-10 the banks RAM1 ... ROM11, the cards there, then the files), CC32 = 0 patches, 1 performances */
-        if (bank_lsb == 2) { va_patch_program(1, m[1] & 127); va_service_wake = 1; break; }      /* our user patches */
+    case 0xC0:          /* CC0 = entry (0-10 the banks RAM1 ... ROM11, the cards there, then the files), CC32 = 0 patches, 1 performances; CC0 100..109 our user banks */
+        if (bank_msb >= VA_USER_BANK_CC) { va_patch_program(bank_msb, m[1] & 127); va_service_wake = 1; break; }      /* our user patches */
         ws_user = 0;
         ws_request_program(bank_msb, bank_lsb != 0, m[1] & 127);
         va_service_wake = 1;

@@ -1,5 +1,5 @@
 /* Drives the panel code with raw H8 packets and checks the LCD, the stored values and the bank file.
- * Run in a directory with BNK/CZ/Factory.bnk: it writes BNK/CZ/User.bnk. */
+ * Run in a directory with BNK/CZ/Factory.bnk: it writes BNK/CZ/User0.bnk. */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -168,7 +168,7 @@ static void check_multi_effect(void)
 
 int main(void)
 {
-    remove("BNK/CZ/User.bnk");
+    remove("BNK/CZ/User0.bnk");
     remove("MODCZ.cfg");                                   /* of an earlier run */
     knob(1, 64);                                           /* before init: ignored */
     mx_params_init();
@@ -176,7 +176,7 @@ int main(void)
     knob(1, 64); knob(2, 64); knob(3, 64);                 /* boot positions: nothing may change */
     CHECK(!va_lcd_owned && mx_value[P_CUTOFF] == 124);
     idle(2500); show("boot: Home");
-    CHECK(va_lcd_owned && row_is(0, "000:000         ") && row_is(1, "Init"));
+    CHECK(va_lcd_owned && row_is(0, "000:000    User0") && row_is(1, "Init"));   /* the open user bank at the right */
     CHECK(cursor_mode == VA_CURSOR_LINE && cursor_row == 0 && cursor_col == 6);      /* under bbb */
     CHECK(va_host_led[VA_LED_MENU] == 0);
 
@@ -193,7 +193,10 @@ int main(void)
     tap(VA_KEY_LEFT); CHECK(cursor_col == 2);
     enc(1); CHECK(row_is(0, "000:001"));
     tap(VA_KEY_LEFT); CHECK(cursor_col == 2);               /* stops at aaa */
-    tap(VA_KEY_RIGHT); tap(VA_KEY_RIGHT); CHECK(cursor_col == 6);   /* no sources: bbb is the last */
+    tap(VA_KEY_RIGHT); CHECK(cursor_col == 6);
+    tap(VA_KEY_RIGHT); CHECK(cursor_col > 6 && row_is(1, "User0"));       /* the user banks: the open one below */
+    tap(VA_KEY_RIGHT); CHECK(cursor_col > 6);                              /* the last field */
+    tap(VA_KEY_LEFT); CHECK(cursor_col == 6);
 
     /* ENTER: the knob screen; knobs are offsets from the patch, center = as stored */
     tap(VA_KEY_ENTER); show("knob screen");
@@ -314,7 +317,7 @@ int main(void)
     /* Disk: rename, save to 001:002 (named on the way), reload factory, load it, revert, delete */
     mx_set(P_CUTOFF, 33);
     open_cat("Disk"); show("disk"); CHECK(row_is(0, "Menu7-1") && row_is(1, "User bank"));
-    tap(VA_KEY_ENTER); show("user bank"); CHECK(row_is(1, "User (new)")); tap(VA_KEY_EXIT);
+    tap(VA_KEY_ENTER); show("user bank"); CHECK(row_is(1, "User0 (empty)")); tap(VA_KEY_EXIT);
     enc(1); CHECK(row_is(0, "Menu7-2") && row_is(1, "Load patch"));
     enc(1); CHECK(row_is(0, "Menu7-3") && row_is(1, "Save patch"));
     tap(VA_KEY_ENTER); CHECK(row_is(0, "Save patch") && row_is(1, "U001 (empty)")); tap(VA_KEY_EXIT);
@@ -335,7 +338,7 @@ int main(void)
     for (int i = 0; i < 20; i++) tap(VA_KEY_RIGHT);
     CHECK(cursor_col == NAME_LEN - 1);
     tap(VA_KEY_ENTER); show("renamed");                     /* a factory patch: renamed, to be saved */
-    CHECK(!strncmp(mx_name, "HehtA@      ", NAME_LEN) && mx_edited);
+    CHECK(!strcmp(mx_name, "HehtA@") && mx_edited);       /* the spaces after it dropped */
 
     /* save: the slot, then the name entry (with the current name); an empty slot asks nothing */
     find_item("Disk", "Save patch"); show("menu: save");
@@ -343,7 +346,7 @@ int main(void)
     tap(VA_KEY_ENTER); show("save as"); CHECK(row_is(0, "Save as") && row_is(1, "HehtA@      "));
     tap(VA_KEY_ENTER); CHECK(row_is(0, "Saving..."));
     idle(500); show("saved"); CHECK(row_is(0, "Saved") && !mx_edited);
-    FILE *f = fopen("BNK/CZ/User.bnk", "rb");
+    FILE *f = fopen("BNK/CZ/User0.bnk", "rb");
     CHECK(f != 0);
     if (f) {
         unsigned char h[14];
@@ -361,15 +364,15 @@ int main(void)
     tap(VA_KEY_ENTER); CHECK(row_is(1, "U003 HehtA@"));     /* opened again: asks again */
     tap(VA_KEY_ENTER); CHECK(row_is(1, "Replace? ENTER"));
     tap(VA_KEY_ENTER); CHECK(row_is(0, "Save as")); tap(VA_KEY_EXIT); CHECK(row_is(1, "Save patch"));
-    tap(VA_KEY_EXIT); tap(VA_KEY_EXIT); show("Home: user patch"); CHECK(row_is(0, "001:002") && row_is(1, "HehtA@"));
+    tap(VA_KEY_EXIT); tap(VA_KEY_EXIT); show("Home: user patch"); CHECK(row_is(0, "100:002") && row_is(1, "HehtA@"));
 
     /* Home: the user patches follow the factory ones; aaa jumps between the banks, bbb to 000 (the first) */
     va_patch_load(1); idle(500);
-    enc(20); show("past the factory patches"); CHECK(row_is(0, "001:002") && row_is(1, "HehtA@"));
-    enc(5); CHECK(row_is(0, "001:002"));                    /* the last sound */
+    enc(20); show("past the factory patches"); CHECK(row_is(0, "100:002") && row_is(1, "HehtA@"));
+    enc(5); CHECK(row_is(0, "100:002"));                    /* the last sound */
     tap(VA_KEY_ENTER); CHECK(va_patch_slot == VA_NFACTORY + 2);
     tap(VA_KEY_LEFT); enc(-1); show("aaa back"); CHECK(row_is(0, "000:000") && row_is(1, "Init"));
-    enc(1); CHECK(row_is(0, "001:002"));
+    enc(1); CHECK(row_is(0, "100:002"));
     tap(VA_KEY_EXIT); tap(VA_KEY_RIGHT);
 
     find_item("Disk", "Load patch"); tap(VA_KEY_ENTER); enc(1); show("load: P002"); CHECK(row_is(1, "P002 CZ Reso Ba"));
@@ -467,7 +470,7 @@ int main(void)
         const uint8_t *q = va_patch_pattern(-1, 7);
         CHECK(q[0] == 16 && q[3] == 60 && q[8] == 5 && q[8 + 4 * 15 + 3] == 0x34);
         CHECK(va_patch_pattern(VA_NFACTORY + 5, 7)[0] == 16 && !va_patch_pattern(0, 0)[0]);   /* factory: none */
-        FILE *b = fopen("BNK/CZ/User.bnk", "rb");           /* now six slots with eight patterns of 16 steps */
+        FILE *b = fopen("BNK/CZ/User0.bnk", "rb");           /* now six slots with eight patterns of 16 steps */
         CHECK(b != 0);
         if (b) {
             unsigned char h[14];

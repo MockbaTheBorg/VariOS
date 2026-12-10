@@ -95,13 +95,13 @@ meanwhile `<` or `>` after the value shows which way to turn. **Jump**: the valu
 | 28–33 | SLOT 1–6 | Source | Destination | Amount (−64…+63) |
 | 34 | ANALOG | Voice boards | Spread | Volume |
 
-Menu: Load patch, Name patch (see below), Save patch (U001–U016, with the current patch's name), Init patch, MIDI Ch (Omni, 1–16),
+Menu: User bank, Load patch, Save patch (with the current patch's name), Rename (see below), Revert, Delete, Init patch, MIDI Ch (Omni, 1–16),
 Voices, Bend range (0–12), Knob mode, Panic (all off, resets the CPU guard and peak), Load (bar graphs: CPU %, voices
 sounding / voice limit), About (name and version, what it is).
 Scrolling shows `X/Y: Title` on the top line for 2 s (all Model-* synths). Inside a menu item, VALUE or the CURSOR keys change it.
 Settings are not saved; they reset at power-on.
 
-Name patch: `<CURSOR` / `CURSOR>` move the underline cursor, VALUE changes the character under it (space, A–Z,
+Rename: `<CURSOR` / `CURSOR>` move the underline cursor, VALUE changes the character under it (space, A–Z,
 a–z, 0–9, `-_.,'!?#&+/()*:=@`, wrapping around), ENTER keeps the name, EXIT drops the changes. Then Save patch
 stores the patch with it.
 
@@ -185,7 +185,7 @@ Program change selects a patch: CC 0 = 0 for the Factory bank (P001-P128), 1 for
 P001 Init, P002 CZ Reso Bass, P003 Sine Bell, P004 Pulse Brass, P005 Square Lead (glide), P006 Osc3 LFO (oscillator 3 Low
 into pitch), P007 Noise Sweep, P008 Spread Pad.
 
-Patches: `B:\BNK\CZ\` on the card, `Factory.bnk` and the user banks (format: `../../SDK/api/patch.h`; an older `B:\BNK\Mod-CZ.bnk` becomes `User.bnk` at the first start).
+Patches: `B:\BNK\CZ\` on the card, `Factory.bnk` and the user banks (format: `../../SDK/api/patch.h`; an older `B:\BNK\Mod-CZ.bnk` becomes `User0.bnk` at the first start).
 Loaded at boot, written on "Save patch".
 
 ## MIDI (USB port "VariOS MIDI")
@@ -259,7 +259,8 @@ If it hangs only when a bank is on the card, move `B:\BNK\CZ\` away (file readin
 
 ## Patches and controllers (all Model-* synths, 2026-12-01)
 
-The Factory bank `B:\BNK\CZ\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/CZ/`) and the open user bank (U001-U128): `B:\BNK\CZ\User.bnk` or another `.bnk` of that folder, picked with Disk > User bank or Home's right field (format: `../../SDK/api/patch.h`);
-a bank of an older version is converted when there is no new one. Each patch also keeps 8 sequencer patterns for the PC
-program. Program change: CC 0 = 0 Factory bank, 1 the open user bank. **Controller numbers changed: `../../docs/midi.md` replaces any
+The Factory bank `B:\BNK\CZ\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/CZ/`) and the
+open user bank (U001-U128), one of `B:\BNK\CZ\User0.bnk` .. `User9.bnk`, picked with Disk > User bank, Home's right field
+or the PC program (format: `../../SDK/api/patch.h`; names of 16 characters); an older version's bank becomes User0.bnk.
+Each patch also keeps 8 sequencer patterns for the PC program. Program change: CC 0 = 0 Factory bank, 100..109 User0..User9. **Controller numbers changed: `../../docs/midi.md` replaces any
 numbers above.** PC tests only.

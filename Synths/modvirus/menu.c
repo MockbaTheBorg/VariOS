@@ -361,25 +361,86 @@ static void format(int p, int v, char *out)
 }
 
 /* ---------- patch screen: six banks of 128, CC32 and Program Change ---------- */
-static int l_end(int l) { (void)l; return mv_patches ? MV_NPATCHES : 0; }
-static int l_ok(int l, int i) { (void)l; (void)i; return 1; }
-static int l_current(int *l) { *l = 0; return mv_sound; }
-static void l_play(int l, int i) { (void)l; mv_panic = 1; mv_select(i); wake(); }
-static void l_name(int l, int i, char *out) { (void)l; mv_sound_name(i, out); }
-static int l_number(int l, int i, int *bank) { (void)l; *bank = i >> 7; return i & 127; }
-static const struct va_lists lists = { 1, l_end, l_ok, l_current, l_play, l_name, l_number };
+/* ---------- user patches (patch.c): the whole patch and the settings; the factory patches are the sources ---------- */
+volatile uint8_t mv_user;
+static char mv_uname[VA_PATCH_NAME + 1];
+static uint8_t bank_image[VA_BANK_BYTES(NPARAM, MV_PATCH)];
+
+/* extra: the patch's bytes; none (Init): the patch from the parameters' defaults */
+static void apply_patch(const uint8_t *v, const uint8_t *extra, int len)
+{
+    if (len >= MV_PATCH && mv_patches) mv_receive(extra);
+    else for (int p = 0; p < P_NPATCHBYTES; p++) mv_set(p, v[p]);         /* Init */
+    for (int p = P_VOLUME; p < NPARAM; p++) mv_value[p] = v[p];
+    mv_user = 1;                       /* Home shows the slot, as for every synth */
+    mv_edited = 0;
+    wake();
+}
+static int capture(uint8_t *extra)
+{
+    for (int i = 0; i < MV_PATCH; i++) extra[i] = mv_patch[i];
+    mv_user = 1;
+    return MV_PATCH;
+}
+static int is_slot(void) { return mv_user; }
+static const struct va_patch_def patch_def = {
+    "B:\\Mod-Virus.bnk", mv_params, NPARAM, MV_PATCH, bank_image, mv_value, mv_uname, &mv_edited,
+    0, apply_patch, capture, 1, "VIRUS", 0, is_slot,
+};
+
+/* until saved or named, a patch takes the name of the factory patch playing */
+static void name_from_sound(void)
+{
+    char n[11];
+    mv_patch_name(mv_patch, n);
+    int i = 0;
+    for (; i < 10 && n[i]; i++) mv_uname[i] = n[i];
+    while (i > 0 && mv_uname[i - 1] == ' ') i--;
+    for (; i <= VA_PATCH_NAME; i++) mv_uname[i] = 0;
+}
+
+/* Revert: the user patch from its bank, a factory patch as it comes */
+static int revert(void)
+{
+    if (mv_user) { va_patch_load(va_patch_slot); return 1; }
+    if (mv_sound >= 0) mv_select(mv_sound);
+    return 1;
+}
+
+/* ---------- sound screen: banks of 128 (CC32 and Program Change), then the open user bank (CC0 100..109) ---------- */
+enum { L_FACTORY, L_USER, NLISTS };
+static int l_end(int l) { return l == L_USER ? VA_NUSER : mv_patches ? MV_NPATCHES : 0; }
+static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : 1; }
+static int l_current(int *l)
+{
+    if (mv_user) { *l = L_USER; return va_patch_slot - VA_NFACTORY; }
+    *l = L_FACTORY;
+    return mv_sound;
+}
+static void l_play(int l, int i)
+{
+    mv_panic = 1;
+    if (l == L_USER) va_patch_load(VA_NFACTORY + i);
+    else mv_select(i);
+    wake();
+}
+static void l_name(int l, int i, char *out)
+{
+    if (l == L_USER) va_patch_name_of(VA_NFACTORY + i, out);
+    else mv_sound_name(i, out);
+}
+static int l_number(int l, int i, int *bank)
+{
+    if (l == L_USER) { *bank = VA_USER_BANK_CC + va_patch_bank_open(); return i; }
+    *bank = i >> 7;
+    return i & 127;
+}
+static const struct va_lists lists = { NLISTS, l_end, l_ok, l_current, l_play, l_name, l_number };
 
 static int busy(void) { return mv_busy(); }
 static const char *error(void) { return mv_state == MV_ERROR ? mv_error : 0; }
 
 /* ---------- menu ---------- */
-static void revert_show(char *r, int done) { (void)done; va_str(r, "ENTER: reload"); }
-static int revert_enter(void)
-{
-    if (mv_sound >= 0) mv_select(mv_sound);
-    va_ui_title("Reverted");
-    return VA_CLOSE;
-}
 static void chan_show(char *r, int done) { (void)done; if (mv_channel) va_dec(r, mv_channel); else va_str(r, "Omni"); }
 static void chan_turn(int d) { mv_channel = (uint8_t)clampi(mv_channel + d, 0, 16); mv_panic = 1; }
 static void voices_show(char *r, int done) { (void)done; va_dec(r, mv_voices); }
@@ -402,9 +463,7 @@ static void load_read(int *cpu, int *voices, int *limit)
     *limit = mv_voice_limit;
 }
 
-static const struct va_item patch_items[] = {
-    { "Revert",     revert_show, 0,           0,                  revert_enter },
-};
+static const struct va_item patch_items[] = { VA_PATCH_ITEMS };
 static const struct va_item midi_items[] = {
     { "MIDI Ch",    chan_show,   chan_turn,   0,                  0 },
     { "Knob mode",  knob_show,   knob_turn,   0,                  0 },
@@ -435,6 +494,13 @@ static const struct va_ui_def ui = {
 /* ---------- remote control (sdk/remote.c): one list, the 768 factory patches ---------- */
 static void r_current(char *name, int *slot)
 {
+    if (mv_user) {
+        int i = 0;
+        for (; i < VSR_NAME_LEN && mv_uname[i]; i++) name[i] = mv_uname[i];
+        for (; i < VSR_NAME_LEN; i++) name[i] = ' ';
+        *slot = va_patch_slot;
+        return;
+    }
     char n[11];
     mv_patch_name(mv_patch, n);
     int i = 0;
@@ -442,11 +508,10 @@ static void r_current(char *name, int *slot)
     for (; i < VSR_NAME_LEN; i++) name[i] = ' ';
     *slot = VSR_CURRENT;
 }
-static void r_none_name(const char *name) { (void)name; }
-static void r_none_load(int slot) { (void)slot; }
-static void r_none_get(int slot, char *name, uint8_t *values) { (void)slot; (void)name; (void)values; }
-static void r_none_put(int user, const char *name, const uint8_t *values) { (void)user; (void)name; (void)values; }
-static void r_none_store(int user, const char *name) { (void)user; (void)name; }
+static void r_rename(const char *name) { va_patch_rename(name); }
+static void r_load(int slot) { va_patch_load(slot); wake(); }
+static void r_put(int user, const char *name, const uint8_t *values) { va_patch_put(user, name, values); wake(); }
+static void r_store(int user, const char *name) { va_patch_rename(name); va_patch_store(user); wake(); }
 static void r_status(struct va_remote_status *s)
 {
     s->cpu = mv_cpu > 16383u ? 16383u : mv_cpu;
@@ -488,13 +553,15 @@ static const struct va_remote_browser browser = {
     r_browse, r_entry, r_preset, r_open, r_select, r_drive, request_save, 0,
 };
 static const struct va_remote_def remote = {
-    "MOD-VIRUS", INSTRUMENT_VERSION, &ui, NPARAM, 0, 0,
-    r_none_get, r_current, r_none_name, r_none_load, r_none_put, r_none_store, r_status, &browser, 0, 0, 0,
+    "MOD-VIRUS", INSTRUMENT_VERSION, &ui, NPARAM, VA_NFACTORY, VA_NUSER,
+    va_patch_get, r_current, r_rename, r_load, r_put, r_store, r_status, &browser, 0, &va_patch_remote_patterns, 0,
 };
 
 void mv_panel_init(void)
 {
     for (int p = 0; p < NPARAM; p++) mv_value[p] = mv_params[p].def;
+    va_patch_init(&patch_def);
+    va_patch_on_revert(revert);
     va_ui_init(&ui);
     va_remote_init(&remote);
     ready = 1;
@@ -532,6 +599,7 @@ static void poll(void)
     if (mv_loads != seen_loads) {
         seen_loads = mv_loads;
         va_ui_loaded();
+        if (!mv_user) { name_from_sound(); va_patch_knobs_clear(); }   /* a factory patch: the default Home knobs */
     }
     reverb_poll();
 }
@@ -589,6 +657,8 @@ void va_service(void)
         if (!save_req) save_state = failed ? VSR_SAVE_ERROR : VSR_SAVE_OK;
         mv_edited = 0;
     }
+    va_patch_loaded = 0;                /* a program change: Home shows the sound */
+    va_patch_service();
     poll();
     if (now - last_tick >= TICK_MS) { last_tick = now; va_ui_tick(); }
     va_ui_flush();

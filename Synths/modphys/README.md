@@ -107,10 +107,11 @@ noise for the chiff (`hardness`) and the wind (`noise`).
 ## Patches
 
 The Factory bank `B:\BNK\PHYS\Factory.bnk` (P001 Init, then strings, winds, bars, bells, organ and drums; from
-`RomCard/BNK/PHYS/`) and the open user bank, 128 slots (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. VALUE on the patch screen
-browses, ENTER loads. MENU: `Load patch`, `Name patch`, `Save patch`, `Init patch`, `MIDI Ch`, `Knob mode`,
+`RomCard/BNK/PHYS/`) and the open user bank, 128 slots, one of `User0.bnk` .. `User9.bnk` (`../../SDK/api/patch.h`), each
+with 8 sequencer patterns for the PC program. VALUE on the patch screen
+browses, ENTER loads. MENU: `User bank`, `Load patch`, `Save patch`, `Rename`, `Revert`, `Delete`, `Init patch`, `MIDI Ch`, `Knob mode`,
 `Save cfg` (`B:\MODPHYS.cfg`: channel, knob mode, patch), `Panic`, `Load`, `About`. Program change: CC 0 = 0 factory,
-1 user. The text patch files and the `PHY` folder of earlier versions are gone; four of them that are not factory
+100..109 the user banks User0..User9. The text patch files and the `PHY` folder of earlier versions are gone; four of them that are not factory
 patches are in user slots U001-U004 of the card copy's bank. Controllers: `../../docs/midi.md`.
 
 ## Development

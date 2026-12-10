@@ -113,7 +113,7 @@ int main(void)
     CHECK(va_patch_slot == VA_NFACTORY + 4 && slot_value(4, P_CUTOFF) == 61 && !memcmp(slot_name, "My Bell     ", 12));
     CHECK(!strcmp(vs_client_patch(cl, VA_NFACTORY + 4)->name, "My Bell") && vs_client_state(cl)->save == VSR_SAVE_OK);
     CHECK(vs_client_patch(cl, VA_NFACTORY + 4)->value[P_CUTOFF] == 61);
-    FILE *f = fopen("BNK/CZ/User.bnk", "rb");
+    FILE *f = fopen("BNK/CZ/User0.bnk", "rb");
     CHECK(f != 0);
     if (f) fclose(f);
 
@@ -128,7 +128,7 @@ int main(void)
     strcpy(p.name, "Edit buffer");
     vs_client_apply(cl, &p);
     run(300);
-    CHECK(mx_value[P_REVERB] == 99 && !memcmp(mx_name, "Edit buffer ", 12) && mx_edited);
+    CHECK(mx_value[P_REVERB] == 99 && !strcmp(mx_name, "Edit buffer") && mx_edited);
 
     /* patch files */
     struct vs_file_patch out[2], in[8];
@@ -146,7 +146,7 @@ int main(void)
     fputs("# VariOS patch file 2\nsynth = POLY-3\n[patch]\n", f);
     fclose(f);
     CHECK(vs_patchfile_load("other.vsp", s, in, 8) == -2);
-    CHECK(vs_patchfile_load("BNK/CZ/User.bnk", s, in, 8) == -3);
+    CHECK(vs_patchfile_load("BNK/CZ/User0.bnk", s, in, 8) == -3);
     CHECK(vs_patchfile_load("does-not-exist", s, in, 8) == -1);
 
     /* front panel: the LCD as the unit shows it, keys and VALUE as if used on the unit */

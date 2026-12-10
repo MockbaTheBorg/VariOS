@@ -31,7 +31,8 @@ NEEDS = if [ ! -e "$(1)" ]; then echo "$@: skipped, no $(1)"; else $(2); fi
 # the synth's Factory bank (patch.h) in a test's card folder, without a user bank: $(call FAC,KEY,folder). A test
 # that needs it depends on RomCard's copy, which "make factory-<synth>" writes when it is missing.
 FACBNK = $(CARD)/BNK/$(1)/Factory.bnk
-FAC = mkdir -p $(2)/BNK/$(1) && cp $(call FACBNK,$(1)) $(2)/BNK/$(1)/ && rm -f $(2)/BNK/$(1)/User.bnk
+DX7SYX = $(CARD)/SYX/DX7/Factory.syx
+FAC = mkdir -p $(2)/BNK/$(1) && cp $(call FACBNK,$(1)) $(2)/BNK/$(1)/ && rm -f $(2)/BNK/$(1)/User*.bnk
 
 test-modarp: $(call FACBNK,ARP)
 	$(IN) rm -rf build/BNK build/*.cfg build/*.CFG && mkdir -p build/osc && $(call FAC,ARP,build) && \
@@ -66,9 +67,10 @@ test-modwave: $(call FACBNK,WAVE)
 	  $(call HOSTCC,-DMOD_WAVE -I../modcz/test -I../modcz) $(SAN) -o build/wtest test/wtest.c waves.c $(MOOGSRC) -lm && \
 	  cd build && ASAN_OPTIONS=detect_leaks=0 VA_ROOT=. ./wtest)
 
-test-moddx7: $(call FACBNK,DX7)
-	@$(call NEEDS,$(CARD)/SYX/DX7,$(IN) $(call HOSTCC,-fwrapv) $(SAN) -o build/app test/app.c synth.c dx_core.c dx_tables.c \
-	  carts.c factory.c params.c menu.c $(UI) -lm && python3 -I test/run.py)
+DX7SRC = synth.c dx_core.c dx_tables.c carts.c params.c menu.c $(UI)
+test-moddx7: $(DX7SYX)
+	@$(call NEEDS,$(CARD)/SYX/DX7,$(IN) $(call HOSTCC,-fwrapv) $(SAN) -o build/app test/app.c $(DX7SRC) -lm && \
+	  python3 -I test/run.py)
 	@if [ -z "$(DEXED)" ]; then echo "$@: the comparison with Dexed's engine skipped, no DEXED="; else sh moddx7/test/engine.sh $(DEXED); fi
 
 PHYSSRC = engine.c params.c menu.c $(UI) $(API)/mm.c
@@ -123,26 +125,23 @@ test-modvs:
 	  $(call HOSTCC,-DVS_PC_TEST) $(SAN) -o build/render_san test/render.c $(VSSRC) -lm && \
 	  ASAN_OPTIONS=detect_leaks=0 VA_ROOT=build build/render_san --all)
 
-# The Factory banks (patch.h) from the factory patches the programs still hold: RomCard/BNK/<KEY>/Factory.bnk.
-#   make factory          all of them (a Factory.bnk already in RomCard is replaced)
-FACTORY := modarp modcz modmoog modwave moddx7 modphys modsf2 modjv80
+# The Factory banks (patch.h) from the factory patches the programs still hold: RomCard/BNK/<KEY>/Factory.bnk; and
+# Mod-DX7's factory voices as a SysEx file, RomCard/SYX/DX7/Factory.syx (its sources are its factory sounds).
+#   make factory          all of them (a file already in RomCard is replaced)
+FACTORY := modarp modcz modmoog modwave modphys
 FACSRC_modarp   := engine.c params.c menu.c $(UI) $(API)/mm.c
 FACSRC_modcz    := engine.c $(CZSRC)
 FACSRC_modmoog  := ../modcz/engine.c $(MOOGSRC)
 FACSRC_modwave  := waves.c ../modcz/engine.c $(MOOGSRC)
-FACSRC_moddx7   := synth.c dx_core.c dx_tables.c carts.c factory.c params.c menu.c $(UI)
 FACSRC_modphys  := $(PHYSSRC)
-FACSRC_modsf2   := engine.c $(SF2SRC)
-FACSRC_modjv80  := $(JVSRC)
 FACFLAGS_modmoog := $(MOOG)
 FACFLAGS_modwave := -DMOD_WAVE -I../modcz
-FACFLAGS_moddx7  := -fwrapv
-factory: $(FACTORY:%=factory-%)
+factory: $(FACTORY:%=factory-%) factory-moddx7
+factory-moddx7:
+	@cd moddx7 && mkdir -p build $(CARD)/SYX/DX7 && $(call HOSTCC,-fwrapv) -o build/mksyx test/mksyx.c test/factory.c $(DX7SRC) -lm && \
+	build/mksyx $(DX7SYX) && echo "moddx7: $(DX7SYX)"
 $(FACTORY:%=factory-%):
-	@s=$(@:factory-%=%); if [ $$s = modjv80 ] && [ ! -f "$(CARD)/ROM/JV/INT Internal.bin" ]; then \
-	  echo "$@: needs $(CARD)/ROM/JV (the factory patches' names)"; exit 1; fi; \
-	cd $$s && mkdir -p build/fac/ROM && rm -f build/fac/BNK/*/Factory.bnk && \
-	{ [ ! -d $(CARD)/ROM/JV ] || ln -sfn $(CARD)/ROM/JV build/fac/ROM/JV; } && \
+	@s=$(@:factory-%=%); cd $$s && mkdir -p build/fac && rm -f build/fac/BNK/*/Factory.bnk && \
 	$(call HOSTCC,$(FACFLAGS_$(@:factory-%=%))) -o build/mkfactory $(API)/host/mkfactory.c $(FACSRC_$(@:factory-%=%)) -lm && \
 	(cd build/fac && VA_ROOT=. ../mkfactory > /dev/null) && \
 	for d in build/fac/BNK/*/; do k=$$(basename $$d); [ -f $$d/Factory.bnk ] || continue; \
@@ -152,9 +151,7 @@ $(call FACBNK,ARP): ; $(MAKE) --no-print-directory factory-modarp
 $(call FACBNK,CZ): ; $(MAKE) --no-print-directory factory-modcz
 $(call FACBNK,MOOG): ; $(MAKE) --no-print-directory factory-modmoog
 $(call FACBNK,WAVE): ; $(MAKE) --no-print-directory factory-modwave
-$(call FACBNK,DX7): ; $(MAKE) --no-print-directory factory-moddx7
 $(call FACBNK,PHYS): ; $(MAKE) --no-print-directory factory-modphys
-$(call FACBNK,SF2): ; $(MAKE) --no-print-directory factory-modsf2
-$(call FACBNK,JV): ; $(MAKE) --no-print-directory factory-modjv80
+$(DX7SYX): ; $(MAKE) --no-print-directory factory-moddx7
 
-.PHONY: test $(TESTED:%=test-%) factory $(FACTORY:%=factory-%)
+.PHONY: test $(TESTED:%=test-%) factory $(FACTORY:%=factory-%) factory-moddx7

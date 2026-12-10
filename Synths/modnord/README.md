@@ -25,8 +25,12 @@ The file holds Clavia's factory sounds: **keep it private, never commit it**.
 | `<CURSOR` / `CURSOR>` | knob pages |
 | MENU > Edit | every byte of a sound: OSC, MIXER, FILTER, the three envelopes, LFO 1, LFO2/ARP, VOICE, four MORPH pages, TUNING |
 | MENU > Edit > REVERB, CHORUS, MFX | the SDK's effects on the effects chip (see `../../SDK/api/fxstd.h`); the sound goes to the chip as it leaves the synth, so the sends are global, not per sound. Kept in the settings file, not in the sound |
-| MENU > Patch | Revert, Arp hold |
+| MENU > Disk | User bank, Load patch, Save patch, Rename, Revert, Delete, Init patch (the standard flow, `../../SDK/api/patch.h`), Arp hold |
 | MENU > MIDI, System | channel, knob mode, voices, save settings |
+
+Our user patches: the open user bank (U001-U128), one of `B:\BNK\NORD\User0.bnk` .. `User9.bnk`, each patch the
+whole sound with volume, transpose, bend range and the effects; the factory sounds are the sources (no Factory bank).
+Program change with CC 0 = 100..109 plays user bank User0..User9.
 
 Nord Lead sounds have no names. Sound 11 of bank 2 shows as `002:010 Nord C11`: banks A to D of 99 sounds each.
 

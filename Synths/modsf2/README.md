@@ -67,8 +67,8 @@ The VariOS's own reverb, chorus and multi-effects (42 types), as in MOD-CZ; they
 `make -C ../../GUI run`: files and presets of the unit with search, every
 sound and effect setting, load progress, settings files on the PC, "Save on unit", on-screen keyboard.
 
-MENU: `Load patch`, `Name patch`, `Save patch`, `Init patch`, `Load file` (folders and files; VALUE, then ENTER), `Drive` (B: card, A: internal flash), `MIDI Ch`,
-`Voices` (4-48, default 32), `Knob mode`, `Save cfg`, `Panic`, `Memory`, `Load`, `About`, after the four patch items.
+MENU: `User bank`, `Load patch`, `Save patch`, `Rename`, `Revert`, `Delete`, `Init patch`, `Load file` (folders and files; VALUE, then ENTER), `Drive` (B: card, A: internal flash), `MIDI Ch`,
+`Voices` (4-48, default 32), `Knob mode`, `Save cfg`, `Panic`, `Memory`, `Load`, `About`, after the patch items.
 
 `Save cfg` writes `B:\MODSF2.cfg`: folder, file, preset and the values above. They come back at the next boot.
 
@@ -85,13 +85,13 @@ Program Change selects the preset:
 
 ## Patches
 
-Our own patches are on top of the sources: The Factory bank `B:\BNK\SF2\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/SF2/`) and the open user bank (U001-U128): `B:\BNK\SF2\User.bnk` or another `.bnk` of that folder, picked with Disk > User bank or Home's right field,
- (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
-`Name patch`, `Save patch`, `Init patch`. Program change: CC 0 = 126 Factory bank, 127 the open user bank. The PC program lists them under
-`Patches`, next to `Files`. PC tests only.
+Our own patches are on top of the sources, which are the factory sounds (no Factory bank): the open user bank
+(U001-U128), one of `B:\BNK\SF2\User0.bnk` .. `User9.bnk`, picked with Disk > User bank or the PC program
+(`../../SDK/api/patch.h`; names of 16 characters), each patch with 8 sequencer patterns for the PC program; an older
+version's bank becomes User0.bnk. MENU: `User bank`, `Load patch`, `Save patch`, `Rename`, `Revert`, `Delete`, `Init patch`. Program change: CC 0 =
+100..109 User0..User9. The PC program lists them under `Patches`, next to `Sources`. PC tests only.
 
-A user patch keeps the file, the preset and the settings; the file must stay on the card. A factory patch other than
-Init picks a General MIDI sound of the open soundfont.
+A user patch keeps the file, the preset and the settings; the file must stay on the card.
 
 ## Format support
 

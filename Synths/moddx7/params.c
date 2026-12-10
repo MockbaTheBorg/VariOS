@@ -226,7 +226,10 @@ void dy_patch_name_from_voice(void)
 {
     char n[DX_NAME_LEN + 1];
     dy_voice_name(dy_voice[DY_EDIT] + DXV_NAME, n);
-    for (int i = 0; i < 12; i++) dy_name[i] = i < DX_NAME_LEN ? n[i] : ' ';
+    int k = 0;
+    for (; k < DX_NAME_LEN && n[k]; k++) dy_name[k] = n[k];
+    while (k > 0 && dy_name[k - 1] == ' ') k--;
+    for (; k <= VA_PATCH_NAME; k++) dy_name[k] = 0;
 }
 
 void dy_voice_loaded(int part, int edited)
@@ -275,33 +278,22 @@ static void defaults(void)
 
 /* ---------- patches ---------- */
 
-char dy_name[13] = "Init";
+char dy_name[VA_PATCH_NAME + 1] = "Init";
 #define VOICES_BYTES    (DY_PARTS * DX_SIZE)
-_Static_assert(VA_FACTORY_VOICES == VA_FACTORY_BUILTIN, "factory.c has one voice per factory patch");
-
-static void factory_patch(int i, char *name, uint8_t *values, uint8_t *extra)
-{
-    for (int part = 0; part < DY_PARTS; part++) dy_factory_voice(i, name, extra + part * DX_SIZE);
-    if (i) {
-        values[P_RVTYPE] = 5;                           /* Hall 1 */
-        values[P_REVERB] = 25;
-    }
-    va_fx_factory(&values[P_FX]);
-}
 
 /* the voices first, then the settings (the voice's own parameters are a view of the voices) */
 static void apply_patch(const uint8_t *v, const uint8_t *extra, int extra_len)
 {
     for (int p = P_VOICE_END; p < NPARAM; p++) dy_value[p] = v[p];
     if (extra_len >= VOICES_BYTES) {
-        char name[12];
-        for (int i = 0; i < 12; i++) name[i] = dy_name[i];
+        char name[VA_PATCH_NAME];
+        for (int i = 0; i < VA_PATCH_NAME; i++) name[i] = dy_name[i];
         for (int part = 0; part < DY_PARTS; part++) {
             for (int i = 0; i < DX_SIZE; i++) dy_voice[part][i] = extra[part * DX_SIZE + i];
             dy_voice_clamp(dy_voice[part]);
             dy_voice_loaded(part, 0);
         }
-        for (int i = 0; i < 12; i++) dy_name[i] = name[i];      /* the patch's name, not the voice's */
+        for (int i = 0; i < VA_PATCH_NAME; i++) dy_name[i] = name[i];   /* the patch's name, not the voice's */
     }
     dy_part_edited[0] = dy_part_edited[1] = 0;
     dy_user = va_patch_slot >= VA_NFACTORY;
@@ -315,28 +307,36 @@ static int capture(uint8_t *extra)
 {
     for (int part = 0; part < DY_PARTS; part++)
         for (int i = 0; i < DX_SIZE; i++) extra[part * DX_SIZE + i] = dy_voice[part][i];
+    dy_cart = 0;                        /* saved: it is one of ours now */
+    dy_user = 1;
     return VOICES_BYTES;
 }
 
 /* a new name goes into the edit part's voice too (its first 10 characters): Store syx keeps it */
 static void renamed(void)
 {
-    for (int i = 0; i < DX_NAME_LEN; i++) dy_voice[DY_EDIT][DXV_NAME + i] = (uint8_t)(dy_name[i] & 127);
+    int end = 0;
+    for (int i = 0; i < DX_NAME_LEN; i++) {
+        if (!dy_name[i]) end = 1;
+        dy_voice[DY_EDIT][DXV_NAME + i] = end ? ' ' : (uint8_t)(dy_name[i] & 127);
+    }
     dy_voice_rev[DY_EDIT]++;
 }
 
 static uint8_t bank_image[VA_BANK_BYTES(NPARAM, VOICES_BYTES)];
 
-/* the Init sound: factory patch 1 (the defaults, with the effect types' own settings) */
+/* the Init sound: INIT VOICE in both parts, the defaults with the effect types' own settings */
 static void init_patch(uint8_t *values, uint8_t *extra)
 {
-    char name[16];
-    factory_patch(0, name, values, extra);
+    for (int part = 0; part < DY_PARTS; part++) dy_voice_init(extra + part * DX_SIZE);
+    va_fx_factory(&values[P_FX]);
 }
+
+static int is_slot(void) { return !dy_cart; }
 
 static const struct va_patch_def patch_def = {
     "B:\\Mod-DX7.bnk", dy_params, NPARAM, VOICES_BYTES, bank_image, dy_value, dy_name, &dy_edited,
-    factory_patch, apply_patch, capture, 0, 0, init_patch,
+    0, apply_patch, capture, 1, 0, init_patch, is_slot,         /* the SysEx files are the factory sounds: no Factory bank */
 };
 
 void dy_params_init(void)

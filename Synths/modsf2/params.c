@@ -57,7 +57,7 @@ void ms_set(int param, int value)
 
 /* ---------- patches (sdk/patch.h) ---------- */
 
-char ms_name[13] = "Init";
+char ms_name[VA_PATCH_NAME + 1] = "Init";
 volatile uint8_t ms_named;
 
 /* where a patch's sound comes from: kept with its settings */
@@ -67,26 +67,6 @@ struct source {
     uint8_t preset_lo, preset_hi;
     char file[MS_PATH];
 };
-
-/* Factory patches: Init changes only the settings; the others pick a General MIDI sound of the open soundfont */
-static const struct { char name[13]; uint8_t program; } factory[VA_FACTORY_BUILTIN] = {
-    { "Init", 0 }, { "GM Piano", 0 }, { "GM E.Piano", 4 }, { "GM Vibes", 11 }, { "GM Organ", 16 }, { "GM Guitar", 24 },
-    { "GM El.Guitar", 27 }, { "GM Bass", 33 }, { "GM Strings", 48 }, { "GM Choir", 52 }, { "GM Trumpet", 56 },
-    { "GM Sax", 66 }, { "GM Flute", 73 }, { "GM Saw Lead", 81 }, { "GM Warm Pad", 89 }, { "GM Drums", 128 },
-};
-
-static void factory_patch(int i, char *name, uint8_t *values, uint8_t *extra)
-{
-    struct source *src = (struct source *)extra;
-    for (int k = 0; k < 12; k++) name[k] = factory[i].name[k];
-    if (i) {
-        src->kind = 2;
-        src->program = factory[i].program;
-        values[P_REVERB] = 30;
-        values[P_RVTYPE] = 5;                           /* Hall 1 */
-    }
-    va_fx_factory(&values[P_FX]);
-}
 
 static void apply_patch(const uint8_t *v, const uint8_t *extra, int extra_len)
 {
@@ -119,16 +99,18 @@ static int capture(uint8_t *extra)
 
 static uint8_t bank_image[VA_BANK_BYTES(NPARAM, sizeof(struct source))];
 
-/* the Init sound: factory patch 1 (the defaults, with the effect types' own settings) */
+/* the Init sound: the defaults, with the effect types' own settings; the sound stays the one loaded */
 static void init_patch(uint8_t *values, uint8_t *extra)
 {
-    char name[16];
-    factory_patch(0, name, values, extra);
+    (void)extra;
+    va_fx_factory(&values[P_FX]);
 }
+
+static int is_slot(void) { return ms_named; }
 
 static const struct va_patch_def patch_def = {
     "B:\\Mod-SF2.bnk", ms_params, NPARAM, (int)sizeof(struct source), bank_image, ms_value, ms_name, &ms_edited,
-    factory_patch, apply_patch, capture, 0, 0, init_patch,
+    0, apply_patch, capture, 1, 0, init_patch, is_slot,         /* the soundfonts are the factory sounds: no Factory bank */
 };
 
 static void renamed(void) { ms_named = 1; }
@@ -137,8 +119,9 @@ void ms_params_init(void)
 {
     va_patch_init(&patch_def);
     va_patch_on_rename(renamed);
-    va_patch_load(0);
+    va_patch_init_sound();
     ms_named = 0;
+    ms_edited = 0;                      /* the first preset plays, as it comes */
 }
 
 static void number(char *out, int v)

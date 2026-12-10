@@ -63,6 +63,7 @@ struct vs_state {
     int slot, edited, cpu, voice_limit, voices, channel, save;
     int active;                                 /* voices sounding now, -1 = the synth does not say */
     int factoryrev;                             /* protocol 6: changes with the factory slots (else 0) */
+    int user_bank;                              /* protocol 7: the open user bank 0..9 (MIDI bank 100..109), -1 = none */
     char name[VS_NAME_LEN + 1];
 };
 
@@ -284,6 +285,7 @@ void vs_client_turn(struct vs_client *c, int steps);           /* VALUE, + = clo
 void vs_client_set(struct vs_client *c, int param, int value);
 void vs_client_load(struct vs_client *c, int slot);
 void vs_client_rename(struct vs_client *c, const char *name);
+void vs_client_user_bank(struct vs_client *c, int bank);    /* protocol 7: open User0..User9 on the unit */
 void vs_client_apply(struct vs_client *c, const struct vs_patch *p);            /* into the edit buffer */
 void vs_client_store(struct vs_client *c, int user, const char *name);          /* edit buffer -> user slot */
 void vs_client_write(struct vs_client *c, int user, const struct vs_patch *p);  /* patch -> user slot */

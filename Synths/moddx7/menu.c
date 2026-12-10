@@ -35,34 +35,34 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 static void wake(void) { va_service_wake = 1; }
 
 /* ---------- Home (docs/ui.md): the cartridge's voices (aaa:bbb as CC32 and Program Change pick them, 32 a bank, as the
- * PC program shows them), our Preset patches (126) and User patches (127, as CC0 picks them); the sources are the
- * files and folders of the folder shown ---------- */
+ * PC program shows them) and the open user bank (100..109, as CC0 picks it); the sources are the files and folders
+ * of the folder shown ---------- */
 
-enum { L_CART, L_PRESET, L_USER, NLISTS };
+enum { L_CART, L_USER, NLISTS };
 
-static int l_end(int l) { return l == L_CART ? dy_npresets : l == L_PRESET ? VA_NFACTORY : VA_NUSER; }
-static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : l == L_PRESET ? va_patch_slot_used(i) : i < l_end(l); }
+static int l_end(int l) { return l == L_CART ? dy_npresets : VA_NUSER; }
+static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : i < l_end(l); }
 static int l_current(int *l)
 {
-    if (dy_cart) { *l = L_CART; return dy_npresets ? dy_preset[DY_EDIT] : -1; }
-    *l = dy_user ? L_USER : L_PRESET;
-    return dy_user ? va_patch_slot - VA_NFACTORY : va_patch_slot;
+    if (!dy_cart && dy_user) { *l = L_USER; return va_patch_slot - VA_NFACTORY; }
+    *l = L_CART;
+    return dy_cart && dy_npresets ? dy_preset[DY_EDIT] : -1;
 }
 static void l_play(int l, int i)
 {
     if (l == L_CART) dy_select(i);
-    else va_patch_load(l == L_USER ? VA_NFACTORY + i : i);
+    else va_patch_load(VA_NFACTORY + i);
 }
 static void l_name(int l, int i, char *out)
 {
-    if (l != L_CART) { va_patch_name_of(l == L_USER ? VA_NFACTORY + i : i, out); return; }
+    if (l != L_CART) { va_patch_name_of(VA_NFACTORY + i, out); return; }
     if (dy_cart && i == dy_preset[DY_EDIT]) dy_voice_name(dy_voice[DY_EDIT] + DXV_NAME, out);  /* the edit buffer */
     else dy_preset_name(i, out);
     out[DX_NAME_LEN] = 0;
 }
 static int l_number(int l, int i, int *bank)
 {
-    if (l != L_CART) { *bank = l == L_USER ? 127 : 126; return i; }
+    if (l != L_CART) { *bank = VA_USER_BANK_CC + va_patch_bank_open(); return i; }
     *bank = i / DX_BANK;
     return i & (DX_BANK - 1);
 }

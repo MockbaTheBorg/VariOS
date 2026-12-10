@@ -4,14 +4,18 @@
  *
  * Bank folder "B:\BNK\<KEY>\" (key: "CZ", "DX7", "JV" ...):
  *   Factory.bnk     the factory patches (slots 0..127). The program holds none: without the file, slot 0 is Init
- *                   (every parameter at its default) and va_patch_error() says "No Factory bank".
- *   <name>.bnk      user banks; one of them is open (slots 128..255), "User.bnk" unless another was chosen.
- * A bank of an older version ("B:\Mod-CZ.bnk", or "B:\BNK\Mod-CZ.bnk") becomes User.bnk at the first start.
+ *                   (every parameter at its default) and va_patch_error() says "No Factory bank". A synth whose
+ *                   sources (card banks, files) are its factory sounds (user_only) has none.
+ *   User0.bnk .. User9.bnk   the user banks; one of them is open (slots 128..255), User0 unless another was chosen.
+ *                   MIDI bank select CC 0 = 100..109 picks them (VA_USER_BANK_CC), CC 0 = 0 the Factory bank.
+ * A bank of an older version ("B:\Mod-CZ.bnk", "B:\BNK\Mod-CZ.bnk" or "B:\BNK\<KEY>\User.bnk") becomes User0.bnk at
+ * the first start.
  *
  * Bank file (numbers are little-endian):
- *   "VBNK", version 1, flags, ids u16, slots u16, extra u16, patterns u8, steps u8       14 bytes
+ *   "VBNK", version 2, flags, ids u16, slots u16, extra u16, patterns u8, steps u8       14 bytes
  *   ids x u16                                                the parameter ids stored, in the order of the values
- *   slots x { used, 0, extra length u16, name[12], ids x value, extra[extra], patterns x pattern }
+ *   slots x { used, 0, extra length u16, name[16], ids x value, extra[extra], patterns x pattern }
+ * Version 1 (read, not written) has names of 12 characters. A name is padded with spaces.
  * flags: bit 0 protected (nothing is saved into the bank; the PC program sets and clears it). A Factory bank is
  * protected as made. The header's slots, patterns and steps say what the file holds. A file is written no longer than
  * needed: up to the last used slot, and as many patterns and steps as the longest pattern of the bank takes (0 and 0
@@ -33,10 +37,10 @@
 #define VA_NFACTORY     128             /* slots of the Factory bank: 0..127 */
 #define VA_NUSER        128             /* slots of the open user bank: 128..255 */
 #define VA_NSLOTS       (VA_NFACTORY + VA_NUSER)
-#define VA_BANK_NAME    64              /* most characters of a bank's name (its file name without ".bnk") */
-#define VA_BANKS_MAX    32              /* user banks listed */
+#define VA_USER_BANKS   10              /* User0.bnk .. User9.bnk */
+#define VA_USER_BANK_CC 100             /* MIDI CC 0 of User0; User9 is 109 */
 #define VA_FACTORY_BUILTIN 16           /* factory patches a program may still hold, for va_patch_export_factory() */
-#define VA_PATCH_NAME   12
+#define VA_PATCH_NAME   16              /* a patch name: the bank file (version 2), the remote protocol (7) */
 #define VA_PATCH_PARAMS 256             /* most parameters a synth stores (the effects block alone is 80) */
 #define VA_PATTERNS     8               /* per patch */
 #define VA_STEPS        32              /* per pattern */
@@ -57,13 +61,14 @@
 #define VA_BANK_BYTES(nparams, extra)   (2 * VA_BANK_ONE(nparams, extra))
 
 struct va_patch_def {
-    const char *path;                   /* the bank file of older versions, "B:\\Mod-CZ.bnk": it becomes User.bnk */
+    const char *path;                   /* the bank file of older versions, "B:\\Mod-CZ.bnk": it becomes User0.bnk */
     const struct va_param *params;
     int nparams;                        /* values with a non-zero id are stored */
     int extra;                          /* bytes of the instrument's own data per patch, may be 0 */
     uint8_t *image;                     /* VA_BANK_BYTES(nparams, extra) */
     volatile uint8_t *value;            /* the current patch */
-    char *name;                         /* its name: VA_PATCH_NAME characters and a NUL */
+    char *name;                         /* its name: VA_PATCH_NAME + 1 bytes; patch.c writes it without the spaces at
+                                         * the end, NULs after it */
     volatile uint8_t *edited;
     /* optional, for va_patch_export_factory() only (the PC tool that writes Factory.bnk): factory patch i, values hold
      * the defaults, extra zeros; fill in the name and what differs. The synth itself reads Factory.bnk. */
@@ -80,6 +85,9 @@ struct va_patch_def {
     /* optional: the Init sound (Init patch, and slot 0 while there is no Factory bank). values hold the defaults,
      * extra zeros; change what differs, e.g. the effect types' own settings (va_fx_factory) */
     void (*init)(uint8_t *values, uint8_t *extra);
+    /* optional (a synth with sources): 0 while the sound playing is one of the sources, not the slot va_patch_slot
+     * names (Rename then renames the sound only, Save starts at the first free slot) */
+    int (*is_slot)(void);
 };
 
 void va_patch_init(const struct va_patch_def *def);    /* empties both banks */
@@ -90,16 +98,17 @@ void va_patch_erase(void);              /* deletes the user banks that are not p
 int va_patch_erased(void);              /* 1: done since va_patch_erase() */
 const char *va_patch_error(void);       /* "No Factory bank" while it is missing and a Factory slot plays, else 0 */
 
-/* The user banks: the folder's .bnk files but Factory.bnk, sorted by name (at most VA_BANKS_MAX). Opening one saves
- * the open bank first if it changed, reads the other and plays its first used slot. */
-int va_patch_banks(void);                               /* how many; the list is read again at every call of va_patch_service after a change */
-const char *va_patch_bank(int i);                       /* its name, without ".bnk" */
-int va_patch_bank_open(void);                           /* the open one's index, -1 = none listed (a new User.bnk) */
+/* The user banks User0..User9. Opening one saves the open bank first if it changed, reads the other and plays its
+ * first used slot. */
+int va_patch_banks(void);                               /* VA_USER_BANKS */
+const char *va_patch_bank(int i);                       /* its name, "User3" (the file without ".bnk") */
+int va_patch_bank_there(int i);                         /* 1: its file is on the card (checked again after a change) */
+int va_patch_bank_open(void);                           /* the open one */
 const char *va_patch_bank_name(void);                   /* the open one's name */
-void va_patch_bank_select(const char *name);            /* open it (at the next service) */
+void va_patch_bank_select(int i);                       /* open it (at the next service) */
 int va_patch_protected(int slot);                       /* 1: the slot's bank is protected */
-/* For settings.c (weak there): the open user bank's name into the settings file, and back. Also tells settings
- * written since slots were numbered 0..255 from those that numbered them 0..143. */
+/* For settings.c (weak there): the open user bank's name into the settings file, and back (another name: User0).
+ * Also tells settings written since slots were numbered 0..255 from those that numbered them 0..143. */
 int va_patch_settings(char *out, int max);
 void va_patch_settings_load(const char *name);
 /* a slot number remembered in a settings file of an older version (16..143 = user) as it is numbered now */
@@ -119,7 +128,8 @@ extern volatile uint8_t va_patch_loaded;        /* set by va_patch_program(): th
 extern volatile uint8_t va_patch_state;         /* VSR_SAVE_* */
 
 void va_patch_load(int slot);                           /* 0..255 */
-void va_patch_program(int bank, int program);           /* MIDI: bank 0 = factory, 1 = user */
+void va_patch_init_sound(void);                         /* the Init sound (Init patch), without a title */
+void va_patch_program(int bank, int program);           /* MIDI: bank = CC 0: 0 factory, 100..109 the user banks */
 void va_patch_store(int user);                          /* the current patch -> user slot, bank saved */
 void va_patch_put(int user, const char *name, const uint8_t *values);   /* a patch -> user slot, bank saved */
 /* any slot: name (VA_PATCH_NAME bytes) and values (nparams); either may be 0 */
@@ -149,12 +159,13 @@ const uint8_t *va_patch_pattern(int slot, int pattern);
 uint8_t *va_patch_pattern_edit(int pattern);
 
 /* The patch menu, the same in every instrument and in this order (docs/standard.md, "Patch management"):
- *   User bank     VALUE picks one of the user banks, ENTER opens it
+ *   User bank     VALUE picks User0..User9 ("User3 (empty)": no file yet), ENTER opens it
  *   Load patch    VALUE picks any used slot, ENTER loads it
  *   Save patch    VALUE picks a slot of a bank that is not protected (the user bank's; the Factory bank's too when
  *                 it is not protected); ENTER on a used one asks "Replace? ENTER"; then the name entry with the
  *                 current name: ENTER saves, EXIT gives up
- *   Rename        name entry for the current patch; a saved patch gets the name in its bank at once
+ *   Rename        name entry for the current patch, all VA_PATCH_NAME places; the spaces at the end are dropped; a
+ *                 saved patch gets the name in its bank at once
  *   Revert        back to the patch as stored, without the edits
  *   Delete        VALUE picks a used slot of a bank that is not protected, ENTER, then ENTER again empties it
  *   Init patch    every parameter at its default */
@@ -185,14 +196,5 @@ int  va_patch_bank_enter(void);
     { "Revert",       va_patch_revert_show, 0,                    0,                  va_patch_revert_enter }, \
     { "Delete",       va_patch_delete_show, va_patch_delete_turn, 0,                  va_patch_delete_enter }, \
     { "Init patch",   va_patch_init_show,   0,                    "Init? ENTER/EXIT", va_patch_init_enter }
-
-/* the same without Init patch: a synth whose sounds come from its sources (user_only) */
-#define VA_PATCH_LOAD_SAVE_ITEMS \
-    { "User bank",    va_patch_bank_show,   va_patch_bank_turn,   0,                  va_patch_bank_enter }, \
-    { "Load patch",   va_patch_load_show,   va_patch_load_turn,   0,                  va_patch_load_enter }, \
-    { "Save patch",   va_patch_save_show,   va_patch_save_turn,   0,                  va_patch_save_enter }, \
-    { "Rename",       va_patch_name_show,   0,                    0,                  va_patch_name_enter }, \
-    { "Revert",       va_patch_revert_show, 0,                    0,                  va_patch_revert_enter }, \
-    { "Delete",       va_patch_delete_show, va_patch_delete_turn, 0,                  va_patch_delete_enter }
 
 #endif

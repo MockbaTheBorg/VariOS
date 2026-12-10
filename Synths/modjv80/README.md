@@ -60,15 +60,16 @@ internal ones, `Card` for those of the patch's own card, in two ranges (1-128, 1
 Another patch drops the changes, and puts the PERFORM knobs back to 0. Volume, transpose, fine tune and MFX stay.
 Controllers sent after a program change apply to the new patch.
 
-Our own patches are on top of the sources: The Factory bank `B:\BNK\JV\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/JV/`) and the open user bank (U001-U128): `B:\BNK\JV\User.bnk` or another `.bnk` of that folder, picked with Disk > User bank or Home's right field,
- (`../../SDK/api/patch.h`), each with 8 sequencer patterns for the PC program. MENU: `Load patch`,
-`Name patch`, `Save patch`, `Init patch`. Program change: CC 0 = 126 Factory bank, 127 the open user bank. The PC program lists them under
-`Patches`, next to `Files`. PC tests only.
+Our own patches are on top of the sources, which are the factory sounds (no Factory bank): the open user bank
+(U001-U128), one of `B:\BNK\JV\User0.bnk` .. `User9.bnk`, picked with Disk > User bank or the PC program
+(`../../SDK/api/patch.h`; names of 16 characters), each patch with 8 sequencer patterns for the PC program; an older
+version's bank becomes User0.bnk. MENU: `User bank`, `Load patch`, `Save patch`, `Rename`, `Revert`, `Delete`, `Init patch`. Program change: CC 0 =
+100..109 User0..User9. The PC program lists them under `Patches`, next to `Sources`. PC tests only.
 
 A user patch keeps the whole JV patch and the card file of its waves, which must stay on the card under the same name.
-The factory patches are references to every fourth patch of `Internal`. `Revert` loads the chosen patch again.
+`Revert` loads the chosen patch again.
 
-MENU: `Load patch`, `Name patch`, `Save patch`, `Init patch`, `Go to page`, `Bank` (VALUE, then ENTER), `Revert`,
+MENU: `User bank`, `Load patch`, `Save patch`, `Rename`, `Revert`, `Delete`, `Init patch`, `Go to page`, `Bank` (VALUE, then ENTER),
 `MIDI Ch`, `Voices` (4-48, default 32; one voice per tone), `Knob mode`, `Save cfg` (`B:\MODJV80.cfg`: bank, patch,
 channel, volume, tuning, PERFORM and MFX), `Panic`, `Memory`, `Load`, `About`.
 
@@ -100,7 +101,7 @@ Notes, velocity, pitch bend (range from the patch), mod wheel, channel pressure,
 | 33-40 | multi-effect: type, level, to reverb, three controls, balance, to chorus |
 
 Program Change selects the patch of the bank. CC0 chooses the bank: its place in the list, `Internal` = 0, then the
-cards by file name. CC0 = 126 / 127 selects our patches. CC32 = 1, 2, 3 reach patches 129, 257 and 385 and up (rhythm sets of the
+cards by file name. CC0 = 100..109 selects our user banks. CC32 = 1, 2, 3 reach patches 129, 257 and 385 and up (rhythm sets of the
 full cards need 2). Patch parameters have no controller numbers.
 
 ## PC program

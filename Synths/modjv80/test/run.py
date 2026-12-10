@@ -393,18 +393,18 @@ def main():
     r, a = run([at(0, "T_COARSE", 36), "5 fd 0 1", "10 fd 0 0", "20 90 60 100"])
     check("another patch drops the changes", abs(cents(freq(a), 320)) < 1, (freq(a), r.stdout))
     # user patches: our bank, on top of the files
-    bnk = CARD + "/BNK/JV/User.bnk"
+    bnk = CARD + "/BNK/JV/User0.bnk"
     def forget():
-        for f in (bnk, CARD + "/Mod-JV80.bnk", CARD + "/BNK/Mod-JV80.bnk"):     # an older bank would become User.bnk
+        for f in (bnk, CARD + "/Mod-JV80.bnk", CARD + "/BNK/Mod-JV80.bnk", CARD + "/BNK/JV/User.bnk"):     # older banks become User0.bnk
             if os.path.exists(f):
                 os.remove(f)
     forget()
-    r, a = run([at(0, "T_COARSE", 36), "5 fe 7 0", "10 fd 0 1", "20 fd 127 7", "30 90 60 100"])
+    r, a = run([at(0, "T_COARSE", 36), "5 fe 7 0", "10 fd 0 1", "20 fd 100 7", "30 90 60 100"])
     check("write and load a user patch", 'user 1 write 2' in r.stdout and 'name "WRITTEN' in r.stdout and
           abs(cents(freq(a), 160)) < 1, (freq(a), r.stdout))
     check("only the slots up to the used one are written", 0 < os.path.getsize(bnk) < 8000,
           os.path.getsize(bnk))
-    r, a = render(7, ["0 90 60 100"], 700, bank=127)
+    r, a = render(7, ["0 90 60 100"], 700, bank=100)
     check("user patch after a restart", r.returncode == 0 and abs(cents(freq(a[:, 0]), 160)) < 1, r.stdout + r.stderr[-1500:])
     forget()
     # any value of any parameter, with notes playing

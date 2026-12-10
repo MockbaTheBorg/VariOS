@@ -6,7 +6,7 @@
   "accent": "#37c8ab",
   "include": ["mfx.json"],
   "tabs": ["Operator", "LFO / Pitch", "Play", "Effects"],
-  "options": {"patch_bank": 126, "once": true, "no_sound_files": true},
+  "options": {"once": true, "no_sound_files": true},
   "sections": [
     { "tab": 0, "column": 0, "title": "ALGORITHM", "pages": ["ALGORITHM"] },
     { "tab": 0, "column": 0, "title": "OPERATOR", "pages": ["OPERATOR"] },

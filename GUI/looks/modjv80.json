@@ -6,7 +6,7 @@
   "accent": "#e0574f",
   "include": ["mfx.json"],
   "tabs": ["Patch", "Wave / Pitch", "Filter / Amp", "LFO / Mod", "Effects"],
-  "options": {"patch_bank": 126, "once": true, "no_sound_files": true, "card_only": true, "no_defaults": true},
+  "options": {"once": true, "no_sound_files": true, "card_only": true, "no_defaults": true},
   "sections": [
     { "tab": 0, "column": 0, "title": "COMMON", "pages": ["COMMON"] },
     { "tab": 0, "column": 1, "title": "SOLO / PORTAMENTO", "pages": ["SOLO/PORTA"] },

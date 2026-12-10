@@ -23,14 +23,19 @@ The file holds the factory patches and data measured from the original: **keep i
 | C1-C3 on the patch screen | cutoff, resonance, filter envelope amount |
 | `<CURSOR` / `CURSOR>` | knob pages |
 | MENU > Edit | all parameter pages: every patch byte the engine reads (174), grouped as FILTER, OSC 1-3, LFO 1-3, VELOCITY, DELAY, CHORUS, PHASER, DIST, EQ, ARP and the six matrix SLOTs |
+| MENU > Disk | User bank, Load patch, Save patch, Rename, Revert, Delete, Init patch (the standard flow, `../../SDK/api/patch.h`) |
 | MENU > MIDI, System | channel, knob mode, voices, save settings |
+
+Our user patches: the open user bank (U001-U128), one of `B:\BNK\VIRUS\User0.bnk` .. `User9.bnk`, each patch the
+whole patch with volume and transpose; the factory patches are the sources (no Factory bank). Program change with
+CC 0 = 100..109 plays user bank User0..User9.
 
 Settings (channel, voices, knob mode, volume, transpose, current patch) are saved to `B:\MODVIRUS.cfg`.
 
 The PC program shows the same parameters with `GUI/looks/modvirus.json` (tabs: Oscillators, Filters,
 Modulation, Matrix, Effects, Arp). Each parameter's id is its patch byte (page A 0..127, page B 128..255). Modulation destinations show as short
-names on the unit and in the program; the engine's numbers are the Virus's. Edits change the playing sound only: they
-are not stored, and loading a patch discards them. Saturation curves marked `*` are not in the engine.
+names on the unit and in the program; the engine's numbers are the Virus's. Edits change the playing sound; Save patch
+keeps them in a user patch, loading another patch discards them. Saturation curves marked `*` are not in the engine.
 
 Tempo is the framework's (MENU > MIDI > Tempo, or Tempo in the PC program's header): loading a patch writes its tempo
 there. Arpeggiator, clocked LFOs and delay follow it, or the incoming MIDI clock (Tempo source).

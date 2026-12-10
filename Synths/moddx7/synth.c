@@ -276,7 +276,7 @@ static void select_program(int which, int program)
     if (p < dy_npresets) { dy_select_part(which, p); va_service_wake = 1; }
 }
 
-static uint8_t patch_msb;               /* CC 0: 126 / 127 = our factory / user patches */
+static uint8_t patch_msb;               /* CC 0: 100..109 = our user banks */
 
 /* controllers each part has for itself; returns 0 for the others */
 static int part_control(int which, int cc, int value)
@@ -417,8 +417,8 @@ void instrument_midi(const uint8_t *m)
         case 0x80: note_off(p, d1); break;         /* both parts in a split: only the one that played it */
         case 0xC0:
             /* two parts on one channel: program changes pick part A's voice */
-            if (patch_msb >= 126) {
-                if (p == 0 || mask == 2) va_patch_program(patch_msb - 126, d1);
+            if (patch_msb >= VA_USER_BANK_CC) {
+                if (p == 0 || mask == 2) va_patch_program(patch_msb, d1);
             } else if (p == 0 || mask == 2) {
                 select_program(p, d1);
             }

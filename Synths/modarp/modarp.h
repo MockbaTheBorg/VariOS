@@ -54,7 +54,7 @@ enum { REV_1, REV_2, REV_3 };           /* filter: 4023 (2-pole), 4035 (4-pole l
 
 #define NPAGES      (11 + VA_FX_NPAGES + MM_NPAGES)
 #define SYNTH_NAME  "MOD-ARP"
-#define NAME_LEN    12
+#define NAME_LEN    16              /* VA_PATCH_NAME */
 #define MAX_VOICES  12
 #define MIN_VOICES  4
 #define DEF_VOICES  8

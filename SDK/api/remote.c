@@ -84,6 +84,8 @@ static void bank_touch(int u) { if (slots_init && u >= 0 && u < R->nuser && u < 
 
 int va_patch_bank_rev(void) __attribute__((weak));      /* patch.c: another user bank opened */
 int va_patch_factory_rev(void) __attribute__((weak));   /* patch.c: the Factory bank read or changed */
+int va_patch_bank_open(void) __attribute__((weak));     /* patch.c: the open user bank */
+void va_patch_bank_select(int i) __attribute__((weak));
 
 static uint32_t bank_rev(void)
 {
@@ -296,6 +298,7 @@ static int command(int cmd, const uint8_t *a, int n)
         put_name(name);
         put(s.active);
         put14(va_patch_factory_rev ? (uint32_t)va_patch_factory_rev() : 0);
+        put(va_patch_bank_open && R->nuser ? (uint32_t)va_patch_bank_open() : VSR_NO_USER_BANK);
         return 1;
     }
     case VSR_VALUES:
@@ -370,6 +373,10 @@ static int command(int cmd, const uint8_t *a, int n)
             put14((uint32_t)(own < 0 ? R->nparams : own));
             put14((uint32_t)(used < 0 ? R->nparams : used));
         }
+        return 1;
+    case VSR_UBANK:
+        if (n != 1 || a[0] > 9 || !va_patch_bank_select || !R->nuser) return 0;
+        va_patch_bank_select(a[0]);
         return 1;
     case VSR_TEMPO:
         if ((n != 0 && n != 2) || !va_tempo_used || !va_tempo_used()) return 0;

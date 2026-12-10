@@ -56,7 +56,8 @@ make -C ../../SDK modmoog               # Mod-Moog.app into ModCard/
 
 ## Patches and controllers (all Model-* synths, 2026-12-01)
 
-The Factory bank `B:\BNK\MOOG\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/MOOG/`) and the open user bank (U001-U128): `B:\BNK\MOOG\User.bnk` or another `.bnk` of that folder, picked with Disk > User bank or Home's right field (format: `../../SDK/api/patch.h`);
-a bank of an older version is converted when there is no new one. Each patch also keeps 8 sequencer patterns for the PC
-program. Program change: CC 0 = 0 Factory bank, 1 the open user bank. **Controller numbers changed: `../../docs/midi.md` replaces any
+The Factory bank `B:\BNK\MOOG\Factory.bnk` (P001-P128, protected; the card's copy comes from `RomCard/BNK/MOOG/`) and the
+open user bank (U001-U128), one of `B:\BNK\MOOG\User0.bnk` .. `User9.bnk`, picked with Disk > User bank, Home's right field
+or the PC program (format: `../../SDK/api/patch.h`; names of 16 characters); an older version's bank becomes User0.bnk.
+Each patch also keeps 8 sequencer patterns for the PC program. Program change: CC 0 = 0 Factory bank, 100..109 User0..User9. **Controller numbers changed: `../../docs/midi.md` replaces any
 numbers above.** PC tests only.

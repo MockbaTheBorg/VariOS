@@ -30,20 +30,36 @@ static uint8_t knobs[VA_KNOB_VALUES];               /* of the current patch: the
 #define MORE (VA_KNOB_VALUES + VA_TEMPO_VALUES)
 #define VBUF (VA_PATCH_PARAMS + MORE)
 static int tempo10;                                 /* of the current patch, 0 = none stored */
+static uint8_t detached;                            /* the sound is Init, not the slot va_patch_slot names */
 
-/* the bank folder, the open user bank and the list of them */
+/* the bank folder, the open user bank and which of them are on the card */
 static char key[16];
-static char ubank[VA_BANK_NAME + 1] = "User";
+static const char *const bank_names[VA_USER_BANKS] = {
+    "User0", "User1", "User2", "User3", "User4", "User5", "User6", "User7", "User8", "User9",
+};
+static int ub;                                      /* the open user bank, 0..VA_USER_BANKS-1 */
+static uint8_t bank_there[VA_USER_BANKS];           /* its file is on the card */
 static uint8_t prot[2];                             /* the bank is protected */
 static uint8_t factory_ok;                          /* Factory.bnk was read */
-static uint8_t migrate;                             /* the open user bank came from an older version's file */
+static uint8_t migrate;                             /* the open user bank came from an older version's file ... */
+static char migrate_path[64];                       /* ... this one, deleted once User0.bnk is written */
 static uint8_t settings_new;                        /* the settings file read last numbers slots 0..255 */
 static uint8_t bank_rev;                            /* counts opened banks (settings.c: the file is written again) */
 static uint8_t factory_rev;                         /* counts reads and changes of the Factory bank (remote.c) */
 static volatile uint8_t erase_req;                  /* System > Erase banks: done by va_patch_service() */
 static uint8_t erased;                              /* ... and done */
-static char banks[VA_BANKS_MAX][VA_BANK_NAME + 1];
-static int nbanks;
+
+extern volatile uint32_t va_service_wake __attribute__((weak));     /* PC tests may have none */
+static volatile uint8_t want_bank;
+static volatile int8_t want_i, want_prog;           /* the bank to open; the slot to play there, -1: the first used */
+static void want(int i, int prog)
+{
+    if (i < 0 || i >= VA_USER_BANKS) return;
+    want_i = (int8_t)i;
+    want_prog = (int8_t)prog;
+    want_bank = 1;
+    if (&va_service_wake) va_service_wake = 1;
+}
 
 /* the values patch.c keeps: the synth's parameters, then the knob values and the tempo */
 static int nvals(void) { return D->nparams + MORE; }
@@ -71,11 +87,21 @@ static void text_copy(char *to, const char *from, int max)
     to[i] = 0;
 }
 
+/* a slot's name field: VA_PATCH_NAME characters, spaces after the name */
 static void copy_name(char *to, const char *from)
 {
     int i = 0;
     for (; i < VA_PATCH_NAME && from[i]; i++) to[i] = from[i];
     for (; i < VA_PATCH_NAME; i++) to[i] = ' ';
+}
+
+/* the current patch's name (D->name): up to VA_PATCH_NAME characters without the spaces at the end, then NULs */
+static void set_name(const char *from)
+{
+    int n = 0;
+    while (n < VA_PATCH_NAME && from[n]) n++;
+    while (n > 0 && from[n - 1] == ' ') n--;
+    for (int i = 0; i <= VA_PATCH_NAME; i++) D->name[i] = i < n ? from[i] : 0;
 }
 
 static void defaults(uint8_t *v)
@@ -133,7 +159,7 @@ void va_patch_init(const struct va_patch_def *def)
     slot_size = VA_SLOT_SIZE(nids - MORE, D->extra);       /* nids counts the knob and tempo values too */
     one = VA_BANK_ONE(D->nparams, D->extra);
     uint8_t *h = D->image;
-    h[0] = 'V'; h[1] = 'B'; h[2] = 'N'; h[3] = 'K'; h[4] = 1; h[5] = 0;
+    h[0] = 'V'; h[1] = 'B'; h[2] = 'N'; h[3] = 'K'; h[4] = 2; h[5] = 0;
     put16(h + 6, nids); put16(h + 8, VA_NUSER); put16(h + 10, D->extra); h[12] = VA_PATTERNS; h[13] = VA_STEPS;
     if (D->key) text_copy(key, D->key, (int)sizeof key - 1);
     else {                                          /* "B:\Mod-CZ.bnk" -> "CZ" */
@@ -147,6 +173,8 @@ void va_patch_init(const struct va_patch_def *def)
     clear_bank(0);
     clear_bank(1);
     prot[0] = 1;                                    /* until a Factory.bnk says otherwise */
+    ub = 0;                                         /* until the settings say otherwise */
+    migrate = 0;
     load_req = 1;
 }
 
@@ -154,11 +182,14 @@ int va_patch_used(int user) { return user >= 0 && user < VA_NUSER && slot_at(VA_
 int va_patch_slot_used(int slot)
 {
     if (slot < 0 || slot >= VA_NSLOTS) return 0;
-    return slot_at(slot)[0] || (slot == 0 && !factory_ok);
+    return slot_at(slot)[0] || (slot == 0 && !factory_ok && !D->user_only);
 }
 int va_patch_protected(int slot) { return slot >= 0 && slot < VA_NSLOTS && prot[bank_of(slot)]; }
 /* while a Factory slot plays (Init): a user patch shows its name */
-const char *va_patch_error(void) { return D && !factory_ok && va_patch_slot < VA_NFACTORY ? "No Factory bank" : 0; }
+const char *va_patch_error(void)
+{
+    return D && !D->user_only && !factory_ok && va_patch_slot < VA_NFACTORY ? "No Factory bank" : 0;
+}
 
 static void request_save(int b)
 {
@@ -195,7 +226,7 @@ static void read_values(const uint8_t *s, uint8_t *values)
 static int fetch(int slot, char *name, uint8_t *values, uint8_t *extra)
 {
     const uint8_t *s = slot_at(slot);
-    const int init = !s[0] && slot == 0 && !factory_ok;
+    const int init = !s[0] && slot == 0 && !factory_ok && !D->user_only;
     if (name) copy_name(name, s[0] ? (const char *)s + 4 : init ? "Init" : "Empty");
     if (values && init) init_values(values, extra);
     else {
@@ -231,9 +262,9 @@ void va_patch_load(int slot)
     va_patch_slot = (uint8_t)slot;
     if (!slot_at(slot)[0]) zero(patterns, VA_PATTERN_BYTES);
     else copy(patterns, patterns_of(slot_at(slot)), VA_PATTERN_BYTES);
-    copy_name(D->name, name);
-    D->name[VA_PATCH_NAME] = 0;
+    set_name(name);
     copy(knobs, v + D->nparams, VA_KNOB_VALUES);
+    detached = 0;
     D->apply(v, extra_buf, len);
     tempo10 = v[D->nparams + VA_KNOB_VALUES] << 7 | v[D->nparams + VA_KNOB_VALUES + 1];
     va_patch_tempo_apply();
@@ -248,9 +279,9 @@ static void init_sound(void)
     init_values(v, extra_buf);
     zero(patterns, VA_PATTERN_BYTES);
     zero(knobs, VA_KNOB_VALUES);
-    copy_name(D->name, "Init");
-    D->name[VA_PATCH_NAME] = 0;
+    set_name("Init");
     D->apply(v, extra_buf, D->init ? D->extra : 0);
+    detached = 1;
     tempo10 = 0;
     *D->edited = 1;
     va_ui_loaded();
@@ -277,11 +308,17 @@ void va_patch_knobs_clear(void) { zero(knobs, VA_KNOB_VALUES); }
 
 int va_patch_user_only(void) { return D && D->user_only; }
 
-/* an empty slot is not loaded */
+/* MIDI: bank = CC 0, 0 the Factory bank (not in a synth whose sources are its factory sounds), VA_USER_BANK_CC + n
+ * user bank n (opened first, at the next service, if another is open). An empty slot is not loaded */
 void va_patch_program(int bank, int program)
 {
-    if (bank < 0 || bank > 1 || program < 0 || program >= VA_NUSER) return;
-    int slot = bank * VA_NFACTORY + program;
+    if (program < 0 || program >= VA_NUSER) return;
+    int slot;
+    if (bank == 0 && !D->user_only) slot = program;
+    else if (bank >= VA_USER_BANK_CC && bank < VA_USER_BANK_CC + VA_USER_BANKS) {
+        if (bank - VA_USER_BANK_CC != ub || want_bank) { want(bank - VA_USER_BANK_CC, program); return; }
+        slot = VA_NFACTORY + program;
+    } else return;
     if (!va_patch_slot_used(slot)) return;
     va_patch_load(slot);
     va_patch_loaded = 1;
@@ -310,6 +347,7 @@ static int store_slot(int slot)
     write_slot(slot, D->name, v, extra_buf, len);
     copy(patterns_of(slot_at(slot)), patterns, VA_PATTERN_BYTES);
     va_patch_slot = (uint8_t)slot;
+    detached = 0;
     *D->edited = 0;
     va_ui_loaded();                     /* the front level's offsets are in the patch now */
     request_save(bank_of(slot));
@@ -358,7 +396,7 @@ const struct va_remote_patterns va_patch_remote_patterns = { VA_PATTERNS, VA_STE
 
 void va_patch_rename(const char *name)
 {
-    copy_name(D->name, name);
+    set_name(name);
     *D->edited = 1;
     if (renamed) renamed();
 }
@@ -369,7 +407,7 @@ void va_patch_on_revert(int (*hook)(void)) { reverter = hook; }
 /* the current patch's name, without marking it edited (Save and Rename of a saved patch) */
 void va_patch_rename_only(const char *name)
 {
-    copy_name(D->name, name);
+    set_name(name);
     if (renamed) renamed();
 }
 
@@ -382,12 +420,13 @@ static int load_file(const char *path, int b)
     int fd = va_bank_open(path);
     if (fd < 0) return 0;
     int ok = va_bank_next(fd, head, HEAD) == HEAD && head[0] == 'V' && head[1] == 'B' && head[2] == 'N' &&
-             head[3] == 'K' && head[4] == 1;
+             head[3] == 'K' && (head[4] == 1 || head[4] == 2);
+    const int fname = head[4] == 1 ? 12 : VA_PATCH_NAME;           /* version 1: names of 12 characters */
     int fids = get16(head + 6), fslots = get16(head + 8), fextra = get16(head + 10), fpat = head[12], fsteps = head[13];
     ok = ok && fids <= 256 && fextra <= EXTRA_MAX && fslots <= VA_NUSER && fpat <= VA_PATTERNS && fsteps <= VA_STEPS &&
          va_bank_next(fd, ids, 2 * fids) == 2 * fids;
     if (ok) prot[b] = head[5] & 1;
-    int fpsize = VA_PATTERN_HEAD + 4 * fsteps, fsize = 4 + VA_PATCH_NAME + fids + fextra + fpat * fpsize;
+    int fpsize = VA_PATTERN_HEAD + 4 * fsteps, fsize = 4 + fname + fids + fextra + fpat * fpsize;
     uint8_t v[VBUF];
     for (int u = 0; ok && u < fslots; u++) {
         if (va_bank_next(fd, rec, fsize) != fsize) break;       /* a short file: the slots read stay */
@@ -396,15 +435,17 @@ static int load_file(const char *path, int b)
         for (int k = 0; k < fids; k++) {
             int id = get16(ids + 2 * k);
             for (int p = 0; p < nvals(); p++)
-                if (id_of(p) == id) { v[p] = rec[4 + VA_PATCH_NAME + k]; break; }
+                if (id_of(p) == id) { v[p] = rec[4 + fname + k]; break; }
         }
         clamp(v);
         int len = get16(rec + 2);
         if (len > fextra) len = fextra;
         const int slot = b * VA_NFACTORY + u;
-        write_slot(slot, (const char *)rec + 4, v, rec + 4 + VA_PATCH_NAME + fids, len);
+        char name[VA_PATCH_NAME + 1];
+        for (int i = 0; i <= VA_PATCH_NAME; i++) name[i] = i < fname ? (char)rec[4 + i] : 0;
+        write_slot(slot, name, v, rec + 4 + fname + fids, len);
         uint8_t *to = patterns_of(slot_at(slot));
-        const uint8_t *from = rec + 4 + VA_PATCH_NAME + fids + fextra;
+        const uint8_t *from = rec + 4 + fname + fids + fextra;
         zero(to, VA_PATTERN_BYTES);
         for (int n = 0; n < fpat; n++, to += VA_PATTERN_SIZE, from += fpsize) {
             copy(to, from, fpsize);
@@ -469,63 +510,42 @@ static int save_file(int b, const char *path)
     return va_bank_commit(out.fd, path, !out.bad);
 }
 
-static char path_buf[32 + 16 + VA_BANK_NAME];
+static char path_buf[64];
 
-/* the open user bank from its file (or, the first time, from an older version's); 0 = there was a file */
+/* the open user bank from its file (or, the first time, User0 from an older version's); 0 = there was a file */
 static int read_user(void)
 {
     clear_bank(1);
     migrate = 0;
-    if (load_file(bank_path(path_buf, ubank), 1)) return 0;
-    if (same_name(ubank, "User") && D->path && load_file(D->path, 1)) {
-        migrate = 1;                                /* written as User.bnk, then the old file goes */
-        dirty[1] = 1;
-        return 0;
+    if (load_file(bank_path(path_buf, bank_names[ub]), 1)) return 0;
+    if (ub) return -1;
+    /* User.bnk of the versions with named banks, else the one bank of the versions before ("B:\Mod-CZ.bnk") */
+    int found = load_file(bank_path(migrate_path, "User"), 1);
+    if (!found && D->path) {
+        text_copy(migrate_path, D->path, (int)sizeof migrate_path - 1);
+        found = load_file(migrate_path, 1);
     }
-    return -1;
+    if (!found) return -1;
+    migrate = 1;                                    /* written as User0.bnk, then the old file goes */
+    dirty[1] = 1;
+    return 0;
 }
 
-/* the folder's user banks, sorted by name */
+/* which user banks are on the card */
 static void list_banks(void)
 {
-    char folder[40];
-    char *p = bank_path(folder, 0);
-    p += len_of(p);
-    *p++ = '\\'; *p = 0;                           /* opendir wants the backslash at the end */
-    nbanks = 0;
-    void *d = va_fs_opendir(folder);
-    if (!d) return;
-    const uint8_t *e;
-    while ((e = va_fs_readdir(d)) && nbanks < VA_BANKS_MAX) {
-        int n = VA_DE_NAMELEN(e);
-        const char *s = VA_DE_NAME(e);
-        if (n < 5 || n - 4 > VA_BANK_NAME || s[n - 4] != '.' || upper(s[n - 3]) != 'B' || upper(s[n - 2]) != 'N' ||
-            upper(s[n - 1]) != 'K')
-            continue;
-        char name[VA_BANK_NAME + 1];
-        for (int i = 0; i < n - 4; i++) name[i] = s[i];
-        name[n - 4] = 0;
-        if (same_name(name, "Factory")) continue;
-        int at = nbanks++;
-        for (; at > 0; at--) {                      /* insertion by name, case ignored */
-            const char *a = banks[at - 1], *b = name;
-            while (*a && upper(*a) == upper(*b)) { a++; b++; }
-            if (upper(*a) <= upper(*b)) break;
-            text_copy(banks[at], banks[at - 1], VA_BANK_NAME);
-        }
-        text_copy(banks[at], name, VA_BANK_NAME);
+    for (int i = 0; i < VA_USER_BANKS; i++) {
+        int fd = va_bank_open(bank_path(path_buf, bank_names[i]));
+        bank_there[i] = fd >= 0;
+        if (fd >= 0) va_bank_close(fd);
     }
-    va_fs_closedir(d);
 }
 
-int va_patch_banks(void) { return nbanks; }
-const char *va_patch_bank(int i) { return i >= 0 && i < nbanks ? banks[i] : ""; }
-const char *va_patch_bank_name(void) { return ubank; }
-int va_patch_bank_open(void)
-{
-    for (int i = 0; i < nbanks; i++) if (same_name(banks[i], ubank)) return i;
-    return -1;
-}
+int va_patch_banks(void) { return VA_USER_BANKS; }
+const char *va_patch_bank(int i) { return i >= 0 && i < VA_USER_BANKS ? bank_names[i] : ""; }
+int va_patch_bank_there(int i) { return i >= 0 && i < VA_USER_BANKS && (bank_there[i] || (i == ub && migrate)); }
+const char *va_patch_bank_name(void) { return bank_names[ub]; }
+int va_patch_bank_open(void) { return ub; }
 
 /* the file's header says it is protected */
 static int file_protected(const char *path)
@@ -545,7 +565,7 @@ static int save_dirty(void)
     for (int b = 0; b < 2; b++) {
         if (!dirty[b]) continue;
         dirty[b] = 0;
-        bank_path(path_buf, b ? ubank : "Factory");
+        bank_path(path_buf, b ? bank_names[ub] : "Factory");
         int f;
         if (file_protected(path_buf)) {             /* protected on the card since it was read (the PC program) */
             prot[b] = 1;
@@ -553,8 +573,7 @@ static int save_dirty(void)
         } else f = save_file(b, path_buf);
         if (!f && b && migrate) {
             migrate = 0;
-            va_bank_delete(D->path);
-            list_req = 1;
+            va_bank_delete(migrate_path);
         }
         if (!f && b) list_req = 1;
         failed |= f;
@@ -562,10 +581,10 @@ static int save_dirty(void)
     return failed;
 }
 
-/* opens user bank name now (task context): the open one is saved first; if that fails, it stays open. 0 = opened */
-static int open_bank(const char *name)
+/* opens user bank i now (task context): the open one is saved first; if that fails, it stays open. 0 = opened */
+static int open_bank(int i)
 {
-    if (!name[0] || same_name(name, ubank)) return -1;
+    if (i < 0 || i >= VA_USER_BANKS || i == ub) return -1;
     if (save_dirty()) {
         dirty[1] = 1;                               /* tried again at the next change */
         save_msg = "Save error";
@@ -573,32 +592,28 @@ static int open_bank(const char *name)
         va_ui_title(save_msg);
         return -1;
     }
-    text_copy(ubank, name, VA_BANK_NAME);
+    ub = i;
     read_user();
     bank_rev++;
     return 0;
 }
 
-static volatile uint8_t want_bank;
-static char want_name[VA_BANK_NAME + 1];
-void va_patch_bank_select(const char *name)
-{
-    if (!name || !name[0]) return;
-    text_copy(want_name, name, VA_BANK_NAME);
-    want_bank = 1;
-}
+void va_patch_bank_select(int i) { want(i, -1); }
 
 /* settings.c: the open bank's name into the file, and back (name 0: a file without one, of an older version) */
 int va_patch_settings(char *o, int max)
 {
     if (!D) return -1;
-    text_copy(o, ubank, max);
+    text_copy(o, bank_names[ub], max);
     return len_of(o);
 }
+/* "User3"; a name of the versions with named banks opens User0 */
 void va_patch_settings_load(const char *name)
 {
     settings_new = name != 0;
-    if (D && name && name[0]) open_bank(name);   /* at the start nothing is unsaved yet */
+    if (!D || !name) return;
+    for (int i = 0; i < VA_USER_BANKS; i++) if (same_name(name, bank_names[i])) { open_bank(i); return; }
+    open_bank(0);                                   /* at the start nothing is unsaved yet */
 }
 int va_patch_slot_upgrade(int slot)
 {
@@ -615,11 +630,11 @@ void va_patch_reload(void) { load_req = 1; }
  * again. Asked from the panel, done by va_patch_service() (file access stays in the task context) */
 static void erase_now(void)
 {
-    list_banks();
-    for (int i = 0; i < nbanks; i++) {
-        if (same_name(banks[i], ubank) ? prot[1] : file_protected(bank_path(path_buf, banks[i]))) continue;
-        va_bank_delete(bank_path(path_buf, banks[i]));
+    for (int i = 0; i < VA_USER_BANKS; i++) {
+        if (i == ub ? prot[1] : file_protected(bank_path(path_buf, bank_names[i]))) continue;
+        va_bank_delete(bank_path(path_buf, bank_names[i]));
     }
+    va_bank_delete(bank_path(path_buf, "User"));    /* older versions' banks */
     if (D->path) va_bank_delete(D->path);
     migrate = 0;
     dirty[1] = 0;
@@ -641,7 +656,7 @@ void va_patch_service(void)
     if (load_req) {
         load_req = 0;
         clear_bank(0);
-        factory_ok = (uint8_t)load_file(bank_path(path_buf, "Factory"), 0);
+        factory_ok = !D->user_only && load_file(bank_path(path_buf, "Factory"), 0);   /* none: the sources are the factory */
         factory_rev++;
         if (!factory_ok) prot[0] = 1;
         read_user();
@@ -649,12 +664,15 @@ void va_patch_service(void)
     }
     if (want_bank) {
         want_bank = 0;
-        if (!open_bank(want_name)) {
-            int u = 0;
-            while (u < VA_NUSER && !va_patch_used(u)) u++;
-            if (u < VA_NUSER) va_patch_load(VA_NFACTORY + u);
-            else if (va_patch_slot >= VA_NFACTORY) *D->edited = 1;     /* the sound stays, it is in no slot now */
-            va_ui_title(ubank);
+        const int prog = want_prog;
+        if (want_i == ub || !open_bank(want_i)) {
+            int u = prog;
+            if (u < 0) for (u = 0; u < VA_NUSER && !va_patch_used(u); u++) {}
+            if (u < VA_NUSER && va_patch_used(u)) {
+                va_patch_load(VA_NFACTORY + u);
+                if (prog >= 0) va_patch_loaded = 1;     /* MIDI: the LCD shows the title */
+            } else if (va_patch_slot >= VA_NFACTORY) *D->edited = 1;     /* the sound stays, it is in no slot now */
+            if (prog < 0) va_ui_title(bank_names[ub]);
         }
     }
     if (erase_req) {
@@ -723,7 +741,7 @@ void va_patch_title(char *row, int slot)
     row[0] = slot < VA_NFACTORY ? 'P' : 'U';
     row[1] = ':';
     va_patch_get(slot, name, 0);
-    for (int i = 0; i < VA_PATCH_NAME; i++) row[2 + i] = name[i];
+    for (int i = 0; i < VA_PATCH_NAME && 2 + i < 16; i++) row[2 + i] = name[i];
 }
 
 /* a slot's name for Home (sdk/ui.c), NUL terminated: the current patch's as it is now (renamed, not yet saved) */
@@ -770,6 +788,7 @@ static int step(int s, int d, int (*ok)(int))
     return s;
 }
 
+static int in_slot(void) { return !detached && (!D->is_slot || D->is_slot()); }
 static int loadable(int slot) { return va_patch_slot_used(slot) && !(D->user_only && slot < VA_NFACTORY); }
 static int writable(int slot) { return slot >= 0 && slot < VA_NSLOTS && !prot[bank_of(slot)] && (bank_of(slot) || factory_ok); }
 static int deletable(int slot) { return writable(slot) && slot_at(slot)[0]; }
@@ -799,9 +818,17 @@ static int save_named(const char *text)
     va_ui_title(save_msg);
     return VA_CLOSE;
 }
+static int free_slot(int slot) { return writable(slot) && !slot_at(slot)[0]; }
+static uint32_t save_seen;              /* va_ui_opened when the item showed last */
 void va_patch_save_show(char *r, int done)
 {
-    if (!writable(sel_save)) sel_save = writable(va_patch_slot) ? va_patch_slot : step(VA_NFACTORY - 1, 1, writable);
+    if (save_seen != va_ui_opened || !writable(sel_save)) {
+        /* opened again: the patch's own slot, else the first free one of the open bank, else its first */
+        save_seen = va_ui_opened;
+        const int f = step(VA_NFACTORY - 1, 1, free_slot);
+        sel_save = writable(va_patch_slot) && in_slot() ? va_patch_slot
+                 : free_slot(f) ? f : step(VA_NFACTORY - 1, 1, writable);
+    }
     if (done) va_str(r, save_msg);
     else if (!writable(sel_save)) va_str(r, "Bank protected");
     else if (save_ask == va_ui_opened) va_str(r, "Replace? ENTER");
@@ -820,7 +847,7 @@ int va_patch_save_enter(void)
 /* Rename: the current patch; a saved one keeps its sound as saved and gets the new name in its bank at once */
 static int rename_done(const char *text)
 {
-    if (slot_at(va_patch_slot)[0] && writable(va_patch_slot)) {
+    if (slot_at(va_patch_slot)[0] && writable(va_patch_slot) && in_slot()) {
         copy_name((char *)slot_at(va_patch_slot) + 4, text);
         request_save(bank_of(va_patch_slot));
         va_patch_rename_only(text);
@@ -875,36 +902,28 @@ int va_patch_delete_enter(void)
 
 void va_patch_init_show(char *r, int done) { (void)done; va_str(r, "ENTER: reset"); }
 int va_patch_init_enter(void) { init_sound(); va_ui_title("Init"); return VA_CLOSE; }
+void va_patch_init_sound(void) { init_sound(); }
 
-/* User bank: VALUE picks one of the folder's user banks, ENTER opens it */
+/* User bank: VALUE picks one of User0..User9, ENTER opens it */
 static uint32_t bank_seen;              /* va_ui_opened when the item showed last: opened again, it starts at the open bank */
 void va_patch_bank_show(char *r, int done)
 {
     (void)done;
     if (bank_seen != va_ui_opened) {
         bank_seen = va_ui_opened;
-        sel_bank = va_patch_bank_open() < 0 ? 0 : va_patch_bank_open();
+        sel_bank = ub;
     }
-    if (!nbanks) {                                  /* none on the card yet: the one the first save makes */
-        int i = 0;
-        for (; i < 10 && ubank[i]; i++) r[i] = ubank[i];
-        const char *t = " (new)";
-        for (int k = 0; t[k] && i < 16; k++) r[i++] = t[k];
-        return;
-    }
-    if (sel_bank < 0 || sel_bank >= nbanks) sel_bank = va_patch_bank_open() < 0 ? 0 : va_patch_bank_open();
-    va_marquee(r, 16, banks[sel_bank]);             /* a long name scrolls */
+    char *p = va_str(r, bank_names[sel_bank]);
+    if (!va_patch_bank_there(sel_bank)) va_str(p, " (empty)");
 }
 void va_patch_bank_turn(int d)
 {
-    if (!nbanks) return;
     sel_bank += d;
     if (sel_bank < 0) sel_bank = 0;
-    if (sel_bank >= nbanks) sel_bank = nbanks - 1;
+    if (sel_bank >= VA_USER_BANKS) sel_bank = VA_USER_BANKS - 1;
 }
 int va_patch_bank_enter(void)
 {
-    if (sel_bank < 0 || sel_bank >= nbanks) return VA_STAY;
-    va_patch_bank_select(banks[sel_bank]);
+    va_patch_bank_select(sel_bank);
     return VA_CLOSE;
 }

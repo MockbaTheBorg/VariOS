@@ -1172,9 +1172,9 @@ void instrument_midi(const uint8_t *m)
     case 0x80: note_off(ch, m[1] & 127); break;
     case 0xA0: poly_at[m[1] & 127] = (float)(m[2] & 127) * (1.0f / 127.0f); break;
     case 0xB0: if (!tx_channel || ch == tx_channel - 1) control(m[1] & 127, m[2] & 127); break;
-    case 0xC0:          /* CC0 = list entry, CC32 = 0 programs, 1 combinations, 2 our user patches */
+    case 0xC0:          /* CC0 = list entry, CC32 = 0 programs, 1 combinations; CC0 100..109 our user banks */
         if (tx_channel && ch != tx_channel - 1) break;
-        if (bank_lsb == 2) { va_patch_program(1, m[1] & 127); va_service_wake = 1; break; }
+        if (bank_msb >= VA_USER_BANK_CC) { va_patch_program(bank_msb, m[1] & 127); va_service_wake = 1; break; }
         tx_user = 0;
         tx_request_program(bank_msb, bank_lsb != 0, m[1] & 127);
         va_service_wake = 1;

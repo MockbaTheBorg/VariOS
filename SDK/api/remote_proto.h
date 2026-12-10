@@ -28,7 +28,8 @@
  *                                         count may come back smaller than asked)
  *   STATE    -                            rev u28, bankrev u28, slot u14, edited, cpu u14, voice limit, voices,
  *                                         MIDI channel (0 = omni), save state, name,
- *                                         then (version 6) factoryrev u14
+ *                                         then (version 6) factoryrev u14, then (version 7) the open user bank
+ *                                         (0..9: User0..User9, MIDI bank 100..109; VSR_NO_USER_BANK: none)
  *                                         (bankrev changes with the user slots, and since version 6 when another
  *                                         user bank opens: the PC reads the user slots again; factoryrev changes
  *                                         with the factory slots: the PC reads those again)
@@ -65,6 +66,8 @@
  *                                         VSR_PANEL_KNOB + k (k = 0..2 for C1..C3): arg = position 0..127
  *                                         VSR_PANEL_TURN: arg = VALUE steps, 7-bit two's complement
  *
+ *   UBANK    bank                         -          (version 7) open user bank 0..9 (User0..User9): the open one
+ *                                         is saved first; STATE then tells the bank, the user slots change
  *   TEMPO    - or v u14                   v u14, source           the unit's tempo (tempo.h), BPM x 10, and
  *                                         its source (0 internal, 1 MIDI clock). With v: set it first. An instrument
  *                                         without tempo (or an older build) refuses
@@ -98,14 +101,15 @@
 
 #define VSR_ID0         0x7D
 #define VSR_ID1         0x57
-#define VSR_VERSION     6           /* the PC program also speaks 1 to 5 (older builds) */
+#define VSR_VERSION     7           /* the PC program also speaks 1 to 6 (older builds) */
+#define VSR_NO_USER_BANK 127
 #define VSR_NOT_COUNTED 127
 /* an effect type's parameter of the standard effects block (NRPN MSB 1-3, LSB 16..): a plain number */
 #define VSR_FX_SLOT(id) ((id) >= 256 && (id) < 640 && ((id) & 127) >= 16)
 #define VSR_FX_SLOTS_MAX 32         /* parameters per type, at most (the multi-effect) */
 #define VSR_MAX_CHOICE_NAMES 64     /* PARAM: more choices than this are a number range 0..choices-1: no names
                                      * are sent, the value texts come from TEXT */
-#define VSR_NAME_LEN    12
+#define VSR_NAME_LEN    16          /* a patch name; 12 before version 7 */
 #define VSR_REPLY       0x40
 #define VSR_REFUSED     0x7F
 #define VSR_MAX_REQUEST 80          /* bytes, F0 to F7: the PC keeps requests short */
@@ -121,7 +125,8 @@ enum {
     VSR_PATTERNS, VSR_PATGET, VSR_PATPUT,   /* 25, 26, 27 */
     VSR_SHOW,                               /* 28 */
     VSR_KNOBS,                              /* 29, version 4 */
-    VSR_TEMPO                               /* 30 */
+    VSR_TEMPO,                              /* 30 */
+    VSR_UBANK                               /* 31, version 7 */
 };
 #define VSR_SHOW_LINES  12
 #define VSR_SHOW_LEN    40          /* characters a line, the end included */

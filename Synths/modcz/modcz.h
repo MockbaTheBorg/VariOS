@@ -50,7 +50,7 @@ enum { D_SHP1, D_SHP2, D_SHP3, D_PIT1, D_PIT2, D_PIT3, D_LVL1, D_LVL2, D_LVL3, D
 #else
 #define SYNTH_NAME  "MOD-CZ"
 #endif
-#define NAME_LEN    12
+#define NAME_LEN    16              /* VA_PATCH_NAME */
 #define MAX_VOICES  12
 #define MIN_VOICES  4
 #define DEF_VOICES  8

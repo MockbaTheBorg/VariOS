@@ -404,12 +404,14 @@ static void get_str(struct reader *r, char *out, int size)
     out[i] = 0;
 }
 
-static void get_name(struct reader *r, char *out)
+/* a patch name: 16 bytes, 12 before protocol 7 (synth.name_len) */
+static void get_name(struct vs_client *c, struct reader *r, char *out)
 {
-    for (int i = 0; i < VSR_NAME_LEN; i++) out[i] = (char)get(r);
-    int n = VSR_NAME_LEN;
+    const int len = c->synth.name_len;
+    for (int i = 0; i < len; i++) out[i] = (char)get(r);
+    int n = len;
     while (n && (out[n - 1] == ' ' || !out[n - 1])) n--;
-    out[n] = 0;
+    for (int i = n; i <= len; i++) out[i] = 0;
 }
 
 static void read_values(struct vs_client *c)
@@ -464,7 +466,7 @@ static void got_info(struct vs_client *c, struct reader *r)
     s->nparams = get_ix(c, r); s->npages = get(r); s->nfactory = version >= 6 ? get14(r) : get(r); s->nuser = get_wide(c, r);
     get_str(r, s->name, sizeof s->name);
     get_str(r, s->version, sizeof s->version);
-    s->name_len = VSR_NAME_LEN;
+    s->name_len = version >= 7 ? VSR_NAME_LEN : 12;
     c->has_browser = !r->bad && r->n > 0 && r->p[0] == 1;
     if (r->bad || version < 1 || version > VSR_VERSION || s->nparams > VS_MAX_PARAMS || s->npages > VS_MAX_PAGES ||
         s->nfactory + s->nuser > VS_MAX_PATCHES) {
@@ -504,10 +506,12 @@ static void got_state(struct vs_client *c, struct reader *r)
     memset(&s, 0, sizeof s);
     s.rev = get28(r); s.bankrev = get28(r); s.slot = get_wide(c, r); s.edited = get(r);
     s.cpu = get14(r); s.voice_limit = get(r); s.voices = get(r); s.channel = get(r); s.save = get(r);
-    get_name(r, s.name);
+    get_name(c, r, s.name);
     s.active = r->n > 0 ? get(r) : VSR_NOT_COUNTED;         /* older builds do not send it */
     if (s.active == VSR_NOT_COUNTED) s.active = -1;
     s.factoryrev = r->n >= 2 ? get14(r) : 0;                /* protocol 6 */
+    s.user_bank = r->n >= 1 ? get(r) : VSR_NO_USER_BANK;    /* protocol 7 */
+    if (s.user_bank > 9) s.user_bank = -1;
     if (r->bad) return;
     int values = !c->have_state || s.rev != c->state.rev;
     int bank = c->have_state && s.bankrev != c->state.bankrev;
@@ -720,7 +724,7 @@ static void got_reply(struct vs_client *c, int cmd, struct reader *r)
         int slot = get_wide(c, r), first = get_ix(c, r), n = get(r);
         if (slot >= VS_MAX_PATCHES) break;
         struct vs_patch *p = &c->bank[slot];
-        get_name(r, p->name);
+        get_name(c, r, p->name);
         for (int k = 0; k < n && first + k < VS_MAX_PARAMS; k++) p->value[first + k] = (uint8_t)get(r);
         if (c->bank_dirty && !queued(c, VSR_PATCH)) {
             c->bank_dirty = 0;
@@ -804,14 +808,17 @@ void vs_client_set(struct vs_client *c, int p, int v)
     c->pending[p] = v;
 }
 
-static void name_bytes(uint8_t *out, const char *name)
+/* a name as the unit takes it: synth.name_len bytes, spaces after it; returns that length */
+static int name_bytes(const struct vs_client *c, uint8_t *out, const char *name)
 {
+    const int len = c->synth.name_len;
     int i = 0;
-    for (; i < VSR_NAME_LEN && name[i]; i++) {
+    for (; i < len && name[i]; i++) {
         unsigned char ch = (unsigned char)name[i];
         out[i] = ch >= 32 && ch < 127 ? ch : '?';
     }
-    for (; i < VSR_NAME_LEN; i++) out[i] = ' ';
+    for (; i < len; i++) out[i] = ' ';
+    return len;
 }
 
 static void roland_load(struct vs_client *c, int slot);
@@ -828,14 +835,21 @@ void vs_client_load(struct vs_client *c, int slot)
     push3(c, VSR_STATE, 0, 0, 0, 0);
 }
 
+void vs_client_user_bank(struct vs_client *c, int bank)
+{
+    if (!c->ready || c->map || c->synth.protocol < 7 || bank < 0 || bank > 9) return;
+    uint8_t x[1] = { (uint8_t)bank };
+    push(c, VSR_UBANK, x, 1);
+    push3(c, VSR_STATE, 0, 0, 0, 0);
+}
+
 void vs_client_rename(struct vs_client *c, const char *name)
 {
     uint8_t x[VSR_NAME_LEN];
     if (!c->ready) return;
     if (c->map) { roland_rename(c, name); return; }
     flush_sets(c);
-    name_bytes(x, name);
-    push(c, VSR_NAME, x, VSR_NAME_LEN);
+    push(c, VSR_NAME, x, name_bytes(c, x, name));
     push3(c, VSR_STATE, 0, 0, 0, 0);
 }
 
@@ -851,8 +865,7 @@ static void push_slot_name(struct vs_client *c, int cmd, int user, const char *n
 {
     uint8_t x[2 + VSR_NAME_LEN];
     int n = put_slot(c, x, user);
-    name_bytes(x + n, name);
-    push(c, cmd, x, n + VSR_NAME_LEN);
+    push(c, cmd, x, n + name_bytes(c, x + n, name));
 }
 
 void vs_client_store(struct vs_client *c, int user, const char *name)

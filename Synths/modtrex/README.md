@@ -66,7 +66,7 @@ ENVELOPE (attack, decay, release: 64 = as the sound), ARP (Sound / Off / On; gat
 pattern), TUNING (volume, transpose, fine tune), then the effect pages. The tempo is the framework's (MENU > MIDI >
 Tempo, Tempo source): loading a sound writes its tempo there, user patches save it. The arpeggiator and tempo-synced
 LFOs follow it, or the incoming MIDI clock.
-MENU: `Bank/PCG`, `Prog/Combi` (jump between the two lists), `MIDI Ch`, `Voices` (4-64, default 40), `Knob mode`,
+MENU: `User bank`, `Load patch`, `Save patch`, `Rename`, `Revert`, `Delete`, `Init patch` (our user banks), `Bank/PCG`, `Prog/Combi` (jump between the two lists), `MIDI Ch`, `Voices` (4-64, default 40), `Knob mode`,
 `Cache`, `Save cfg` (`B:\MODTREX.cfg`: channel, voices, knobs, the panel values, entry and sound), `Panic`.
 
 ## MIDI

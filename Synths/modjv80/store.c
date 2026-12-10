@@ -48,7 +48,7 @@ volatile uint32_t mj_loads;
 volatile uint8_t mj_state;
 volatile uint8_t mj_rhythm;
 volatile uint8_t mj_named;
-char mj_name[13] = "Init";
+char mj_name[17] = "Init";
 static const uint8_t *edit_set;         /* the chosen rhythm set in the bank tables, 0 = a patch is chosen */
 volatile uint8_t mj_percent;
 volatile uint32_t mj_listrev;
@@ -450,8 +450,10 @@ static int add_zone(struct mj_zones *z, const struct bank *b, const uint8_t *m, 
 /* the patch bank's name buffer follows the edit buffer */
 static void take_name(void)
 {
-    for (int i = 0; i < 12; i++) mj_name[i] = mj_edit.name[i] ? mj_edit.name[i] : ' ';
-    mj_name[12] = 0;
+    int n = 0;
+    for (; n < 12; n++) mj_name[n] = mj_edit.name[n] ? mj_edit.name[n] : ' ';
+    while (n > 0 && mj_name[n - 1] == ' ') n--;
+    for (; n < 17; n++) mj_name[n] = 0;
 }
 
 /* puts patch n of the chosen bank into the edit buffer; 0 = ok */
@@ -578,33 +580,13 @@ void mj_request_revert(void) { mj_params_patch(); serial_revert++; }
 
 /* ---------- patches of our bank (sdk/patch.h) ---------- */
 
-void mj_rename(void)                    /* mj_name -> the playing patch */
+void mj_rename(void)                    /* mj_name -> the playing patch (the JV-80's names have 12 characters) */
 {
+    int end = 0;
     for (int i = 0; i < 12; i++) {
-        mj_edit.name[i] = mj_name[i];
-        mj_cur.patch.name[i] = mj_name[i];
-    }
-}
-
-static const char internal_name[] = INTERNAL;
-
-/* factory patch i: every fourth patch of the internal bank, by reference. Nothing of Roland's is in the program. */
-void mj_factory_patch(int i, char *name, uint8_t *values, uint8_t *extra)
-{
-    (void)values;
-    struct source_ref *r = (struct source_ref *)extra;
-    int n = i * 4;
-    r->kind = 2;
-    r->patch_lo = (uint8_t)n;
-    for (int k = 0; internal_name[k]; k++) r->file[k] = internal_name[k];
-    if (have_internal && (uint32_t)n < internal.npatch) {
-        const uint8_t *p = internal.patch + (uint32_t)n * MJ_PATCH_SIZE;
-        for (int k = 0; k < 12; k++) name[k] = (char)p[k];
-    } else {
-        char *p = name;
-        const char *w = "Internal ";
-        while (*w) *p++ = *w++;
-        va_dec(p, (uint32_t)n + 1);
+        if (!mj_name[i]) end = 1;
+        mj_edit.name[i] = end ? ' ' : mj_name[i];
+        mj_cur.patch.name[i] = mj_edit.name[i];
     }
 }
 
@@ -628,6 +610,7 @@ int mj_capture_patch(uint8_t *extra)
     copy(r->file, source, MJ_NAME);
     mj_rename();
     bytes(r->record, &mj_edit, MJ_PATCH_SIZE);
+    mj_named = 1;                       /* saved: it is one of ours now */
     return (int)sizeof *r;
 }
 

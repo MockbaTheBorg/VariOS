@@ -611,7 +611,7 @@ void instrument_midi(const uint8_t *m)
     case 0x80: note_off(m[1] & 127, m[2] & 127); break;
     case 0xB0: control(m[1] & 127, m[2] & 127); break;
     case 0xC0:                                  /* CC0 = bank file, CC32 = 1..3: patch 129, 257, 385 and up */
-        if (bank_msb >= 126) va_patch_program(bank_msb - 126, m[1] & 127);      /* our patches */
+        if (bank_msb >= VA_USER_BANK_CC) va_patch_program(bank_msb, m[1] & 127);        /* our user banks */
         else mj_request_program(bank_msb, (m[1] & 127) + (bank_lsb > 0 && bank_lsb < 4 ? bank_lsb * 128 : 0));
         va_service_wake = 1;
         break;

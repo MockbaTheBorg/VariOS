@@ -3,8 +3,8 @@
  *   VA_ROOT=<folder> render --all           plays every patch of every bank
  * events: <block> <status hex> <data1> <data2>
  * panel actions as events: ff <parameter> <value> sets a parameter (the numbers of modjv80.h / params.c),
- * fe <slot> 0 writes the edit buffer to a user slot, fd <bank> <patch> loads (bank 126 / 127: a factory / user patch
- * of our bank), fc 0 0 reverts */
+ * fe <slot> 0 writes the edit buffer to a user slot, fd <bank> <patch> loads (bank 100: a patch of our user bank
+ * User0), fc 0 0 reverts */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -101,9 +101,9 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--set") && i + 2 < argc) mj_set(atoi(argv[i + 1]), atoi(argv[i + 2])), i += 2;
     }
     va_patch_service();                 /* our bank, if the folder has one */
-    if (bank >= 126) {
+    if (bank >= VA_USER_BANK_CC) {
         va_service();                   /* the files are listed first */
-        va_patch_load((bank == 127 ? VA_NFACTORY : 0) + patch);
+        va_patch_load(VA_NFACTORY + patch);
     } else {
         mj_request_program(bank, patch);
     }
@@ -140,10 +140,10 @@ int main(int argc, char **argv)
             } else if (st >= 0xFC) {
                 if (st == 0xFE) {
                     va_patch_state = 0;
-                    va_patch_rename("WRITTEN     ");
+                    va_patch_rename("WRITTEN");
                     va_patch_store((int)d1);
                 }
-                if (st == 0xFD && d1 >= 126) va_patch_load((d1 == 127 ? VA_NFACTORY : 0) + (int)d2);
+                if (st == 0xFD && d1 >= VA_USER_BANK_CC) va_patch_load(VA_NFACTORY + (int)d2);
                 else if (st == 0xFD) mj_request_program((int)d1, (int)d2);
                 if (st == 0xFC) mj_request_revert();
                 va_service();

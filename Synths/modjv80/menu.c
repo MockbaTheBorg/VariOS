@@ -47,7 +47,7 @@ static char *megabytes(char *p, uint32_t bytes)
 }
 
 /* ---------- Home (docs/ui.md): the bank file's patches by groups of 128 (000-003, as CC32 picks them), our user
- * patches (127, as CC0 = 127 picks them); the sources are the bank files ---------- */
+ * patches (100..109, as CC0 picks the open user bank); the sources are the bank files ---------- */
 
 enum { L_CARD, L_USER, NLISTS };
 
@@ -76,7 +76,7 @@ static void l_name(int l, int i, char *out)
 }
 static int l_number(int l, int i, int *bank)
 {
-    if (l == L_USER) { *bank = 127; return i; }
+    if (l == L_USER) { *bank = VA_USER_BANK_CC + va_patch_bank_open(); return i; }
     *bank = i >> 7;
     return i & 127;
 }
@@ -175,7 +175,7 @@ static const struct va_ui_def ui = {
 
 static void r_current(char *name, int *slot)
 {
-    for (int i = 0; i < VSR_NAME_LEN; i++) name[i] = mj_edit.name[i] ? mj_edit.name[i] : ' ';
+    for (int i = 0; i < VSR_NAME_LEN; i++) name[i] = i < 12 && mj_edit.name[i] ? mj_edit.name[i] : ' ';
     *slot = va_patch_slot;
 }
 
@@ -381,7 +381,7 @@ void va_service(void)
         boot();
     }
     if (booted) {
-        va_patch_service();             /* after boot(): the banks are known, the factory names too */
+        va_patch_service();             /* after boot(): the banks are known */
         if (mj_busy()) { va_load_reset(); va_ui_show_now(); }         /* "Loading..." shows before the load holds the loop */
         mj_service();
     }

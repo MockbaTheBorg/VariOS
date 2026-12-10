@@ -333,15 +333,15 @@ const char *va_patch_error(void) __attribute__((weak));
 int va_patch_banks(void) __attribute__((weak));
 const char *va_patch_bank(int i) __attribute__((weak));
 int va_patch_bank_open(void) __attribute__((weak));
-void va_patch_bank_select(const char *name) __attribute__((weak));
+void va_patch_bank_select(int i) __attribute__((weak));
 extern volatile uint8_t va_patch_slot __attribute__((weak));
 #define NSLOTS 256                      /* VA_NSLOTS (patch.h) */
 #define NPRESET 128                     /* VA_NFACTORY */
 
 static int has_patches(void) { return va_patch_load && &va_patch_slot; }
 
-/* a synth without lists of its own and with patch.c's patches: 000 the Factory bank, 001 the open user bank, as MIDI
- * bank select (CC 0) picks them; the right field holds the user banks */
+/* a synth without lists of its own and with patch.c's patches: 000 the Factory bank, 100..109 the open user bank,
+ * as MIDI bank select (CC 0) picks them; the right field holds the user banks */
 static int pl_end(int l) { return l ? NSLOTS - NPRESET : NPRESET; }
 static int pl_ok(int l, int i)
 {
@@ -350,11 +350,12 @@ static int pl_ok(int l, int i)
 static int pl_current(int *l) { int s = va_patch_slot; *l = s >= NPRESET; return *l ? s - NPRESET : s; }
 static void pl_play(int l, int i) { va_patch_load(l ? NPRESET + i : i); }
 static void pl_name(int l, int i, char *out) { va_patch_name_of(l ? NPRESET + i : i, out); }
-static const struct va_lists patch_lists = { 2, pl_end, pl_ok, pl_current, pl_play, pl_name, 0 };
+static int pl_number(int l, int i, int *bank) { *bank = l ? 100 + va_patch_bank_open() : 0; return i; }   /* VA_USER_BANK_CC */
+static const struct va_lists patch_lists = { 2, pl_end, pl_ok, pl_current, pl_play, pl_name, pl_number };
 static int pb_count(void) { return va_patch_banks(); }
 static const char *pb_name(int i) { return va_patch_bank(i); }
 static int pb_current(void) { return va_patch_bank_open(); }
-static void pb_select(int i) { va_patch_bank_select(va_patch_bank(i)); }
+static void pb_select(int i) { va_patch_bank_select(i); }
 static const struct va_sources patch_banks = { pb_count, pb_name, pb_current, pb_select };
 static const struct va_lists *LS;               /* Home's lists: the synth's, patch_lists or none */
 static const struct va_sources *SR;
@@ -707,7 +708,7 @@ void va_ui_init(const struct va_ui_def *def)
 {
     U = def;
     LS = U->lists ? U->lists : !U->home_show && has_patches() && va_patch_name_of ? &patch_lists : 0;
-    SR = U->sources ? U->sources : LS == &patch_lists && va_patch_banks ? &patch_banks : 0;
+    SR = U->sources ? U->sources : LS && has_patches() && va_patch_banks ? &patch_banks : 0;   /* no sources: the user banks */
     hfield = LS ? H_PROG : H_SRC;
     level = L_FRONT; view = V_HOME; mode = M_CATS; kpage = focus = cat = pg = cpos = win = item = 0;
     uncatch();

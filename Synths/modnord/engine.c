@@ -96,7 +96,7 @@ static struct voice voices[MN_MAX_VOICES];
 static uint32_t note_count;
 static float last_pitch = -1.0f;
 
-static struct { float bend, wheel; uint8_t sustain, bank; } ctl;
+static struct { float bend, wheel; uint8_t sustain, bank, msb; } ctl;
 
 static uint8_t held[32], held_vel[32];
 static int nheld;
@@ -724,6 +724,7 @@ static void control(int cc, int value)
     switch (cc) {
     case 1: ctl.wheel = (float)value * (1.0f / 127.0f); return;
     case 28: if (value > 2) return; break;      /* the original takes 0..2 only */
+    case 0: ctl.msb = (uint8_t)value; return;            /* 100..109: our user banks (patch.c) */
     case 32: ctl.bank = (uint8_t)value; return;
     case 35: mn_patch_byte(N_FLAGS, (mn_patch[N_FLAGS] & ~(MN_SYNC | MN_RING)) | (value & 3)); return;
     case 80: mn_patch_byte(N_FLAGS, (mn_patch[N_FLAGS] & ~MN_DIST) | (value ? MN_DIST : 0)); return;
@@ -772,6 +773,7 @@ void instrument_midi(const uint8_t *m)
     case 0x80: note_off(m[1]); return;
     case 0xB0: control(m[1], m[2]); return;
     case 0xC0:
+        if (ctl.msb >= VA_USER_BANK_CC) { va_patch_program(ctl.msb, m[1]); va_service_wake = 1; return; }
         if (m[1] >= MN_PER_BANK) return;
         all_off(0);
         mn_select((ctl.bank < MN_NBANKS ? ctl.bank : 0) * MN_PER_BANK + m[1]);

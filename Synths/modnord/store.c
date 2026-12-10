@@ -55,6 +55,7 @@ static void take(const uint8_t *p)
 void mn_select(int sound)
 {
     if (sound < 0 || sound >= MN_NPATCHES) return;
+    mn_user = 0;
     if (!mn_patches) { want = sound; return; }
     mn_sound = sound;
     take(mn_patches + (uint32_t)sound * MN_PATCH);
@@ -63,6 +64,7 @@ void mn_select(int sound)
 void mn_receive(const uint8_t *p)
 {
     if (!mn_patches) return;
+    mn_user = 0;
     mn_sound = -1;
     take(p);
 }

@@ -47,28 +47,28 @@ static char *megabytes(char *p, uint32_t bytes)
 }
 
 /* ---------- Home (docs/ui.md): the SF2's presets (aaa:bbb its bank and program, as MIDI picks them and the PC
- * program shows them), our Preset patches (126) and User patches (127, as CC0 picks them); the sources are the
- * files and folders of the folder shown ---------- */
+ * program shows them) and the open user bank (100..109, as CC0 picks it); the sources are the files and folders of
+ * the folder shown ---------- */
 
-enum { L_FILE, L_PRESET, L_USER, NLISTS };
+enum { L_FILE, L_USER, NLISTS };
 
-static int l_end(int l) { return l == L_FILE ? (ms_file[0] ? ms_npresets : 0) : l == L_PRESET ? VA_NFACTORY : VA_NUSER; }
-static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : l == L_PRESET ? va_patch_slot_used(i) : 1; }
+static int l_end(int l) { return l == L_FILE ? (ms_file[0] ? ms_npresets : 0) : VA_NUSER; }
+static int l_ok(int l, int i) { return l == L_USER ? va_patch_used(i) : 1; }
 static int l_current(int *l)
 {
-    if (ms_named) { *l = va_patch_slot >= VA_NFACTORY ? L_USER : L_PRESET; return *l == L_USER ? va_patch_slot - VA_NFACTORY : va_patch_slot; }
+    if (ms_named && va_patch_slot >= VA_NFACTORY) { *l = L_USER; return va_patch_slot - VA_NFACTORY; }
     *l = L_FILE;
     return ms_file[0] && ms_npresets ? ms_preset : -1;
 }
 static void l_play(int l, int i)
 {
     if (l == L_FILE) { ms_named = 0; ms_request_preset(i); }
-    else va_patch_load(l == L_USER ? VA_NFACTORY + i : i);
+    else va_patch_load(VA_NFACTORY + i);
     wake();
 }
 static void l_name(int l, int i, char *out)
 {
-    if (l != L_FILE) { va_patch_name_of(l == L_USER ? VA_NFACTORY + i : i, out); return; }
+    if (l != L_FILE) { va_patch_name_of(VA_NFACTORY + i, out); return; }
     char n[MS_PRESET_NAME];
     ms_preset_name(i, n);
     int k = 0;
@@ -77,7 +77,7 @@ static void l_name(int l, int i, char *out)
 }
 static int l_number(int l, int i, int *bank)
 {
-    if (l != L_FILE) { *bank = l == L_USER ? 127 : 126; return i; }
+    if (l != L_FILE) { *bank = VA_USER_BANK_CC + va_patch_bank_open(); return i; }
     int program = 0;
     ms_preset_number(i, bank, &program);
     return program;
@@ -398,8 +398,9 @@ void va_service(void)
         char n[MS_PRESET_NAME];
         ms_preset_name(ms_preset, n);
         int i = 0;
-        for (; i < 12 && n[i]; i++) ms_name[i] = n[i];
-        for (; i < 12; i++) ms_name[i] = ' ';
+        for (; i < VA_PATCH_NAME && n[i]; i++) ms_name[i] = n[i];
+        while (i > 0 && ms_name[i - 1] == ' ') i--;
+        for (; i <= VA_PATCH_NAME; i++) ms_name[i] = 0;
     }
     va_patch_loaded = 0;                        /* a program change: Home shows the sound */
     if (save_req) {

@@ -61,6 +61,7 @@ struct app {
     GtkWidget *slot_number, *slot_name, *slots; /* vs_look.user_slots */
     GtkWidget *sound_files;                     /* Open file / Save file; not with vs_look.no_sound_files */
     GtkWidget *bank_files, *bank_choice, *front_box, *load_panel;     /* not for every synth */
+    GtkWidget *user_bank_choice;                /* ours, protocol 7: User0..User9 */
     struct vs_probe probe[VS_MAX_PROBES];       /* roland descriptions: how their synths are found */
     char *probe_file[VS_MAX_PROBES];
     int nprobes;
@@ -830,9 +831,10 @@ static void refresh_state(struct app *a)
 }
 
 /* how the unit numbers a slot of the bank shown: "U065", "11", "U01" */
-/* user < 0: a factory patch. Our synths: bank:program as MIDI selects it and the unit's Home shows it, 000:ppp factory,
- * 001:uuu user (from 0), or 126 / 127 (the look's patch_bank); Roland's programs by their banks */
+/* user < 0: a factory patch. Our synths: bank:program as MIDI selects it and the unit's Home shows it, 000:ppp factory
+ * (or the look's patch_bank), 100:uuu .. 109:uuu the open user bank (from 0); Roland's programs by their banks */
 static int patch_bank;                          /* the look's: the MIDI bank of our factory patches */
+static int user_bank = 100;                     /* the MIDI bank of the open user bank (an older unit: patch_bank + 1) */
 static void slot_number(const struct vs_synth *s, int user, char *out, size_t size)
 {
     if (s->d50_numbers) g_snprintf(out, size, "%d%d", user / 8 % 8 + 1, user % 8 + 1);
@@ -840,7 +842,7 @@ static void slot_number(const struct vs_synth *s, int user, char *out, size_t si
     else if (s->nbanks && s->bank >= 0)     /* a bank without a label: "001" */
         g_snprintf(out, size, "%s%03d", s->bank_label[s->bank], s->bank_first[s->bank] + user);
     else if (user < 0) g_snprintf(out, size, "%03d:%03d", patch_bank, s->nfactory + user);
-    else g_snprintf(out, size, "%03d:%03d", patch_bank + 1, user);
+    else g_snprintf(out, size, "%03d:%03d", user_bank, user);
 }
 
 static void slot_text(const struct vs_synth *s, int slot, char *out, size_t size, const char *name)
@@ -1321,6 +1323,11 @@ static void refresh_lists(struct app *a)
 {
     const struct vs_browser *b = vs_client_browser(a->client);
     if (!b) return;
+    /* the rows are made again: the row selected (the cursor) stays where it was */
+    GtkListBoxRow *sel = gtk_list_box_get_selected_row(GTK_LIST_BOX(a->files));
+    const int file_sel = sel ? gtk_list_box_row_get_index(sel) : -1;
+    sel = gtk_list_box_get_selected_row(GTK_LIST_BOX(a->presets));
+    const int preset_sel = sel ? gtk_list_box_row_get_index(sel) : -1;
     gtk_list_box_remove_all(GTK_LIST_BOX(a->files));
     for (int i = 0; i < b->got_entries; i++) {
         char t[96];
@@ -1328,12 +1335,18 @@ static void refresh_lists(struct app *a)
         gtk_list_box_append(GTK_LIST_BOX(a->files), row_label(t));
     }
     gtk_list_box_remove_all(GTK_LIST_BOX(a->presets));
+    /* bank:program as MIDI picks them; a file of one sound at 000:000 has none to show */
+    const int numbers = b->npresets > 1 || (b->got_presets && (b->list[0].bank || b->list[0].program));
     for (int i = 0; i < b->got_presets; i++) {
         char t[64];
-        if (b->npresets > 1) g_snprintf(t, sizeof t, "%03d:%03d %s", b->list[i].bank, b->list[i].program, b->list[i].name);
+        if (numbers) g_snprintf(t, sizeof t, "%03d:%03d %s", b->list[i].bank, b->list[i].program, b->list[i].name);
         else g_snprintf(t, sizeof t, "%s", b->list[i].name);
         gtk_list_box_append(GTK_LIST_BOX(a->presets), row_label(t));
     }
+    GtkListBoxRow *r = file_sel >= 0 ? gtk_list_box_get_row_at_index(GTK_LIST_BOX(a->files), file_sel) : 0;
+    if (r) gtk_list_box_select_row(GTK_LIST_BOX(a->files), r);
+    r = preset_sel >= 0 ? gtk_list_box_get_row_at_index(GTK_LIST_BOX(a->presets), preset_sel) : 0;
+    if (r) gtk_list_box_select_row(GTK_LIST_BOX(a->presets), r);
     gtk_list_box_invalidate_filter(GTK_LIST_BOX(a->presets));
     refresh_browse(a);
 }
@@ -1680,6 +1693,15 @@ static void found(struct app *a, int k)
     show_waiting(a, "Reading the synth…", "Reading", 0);
 }
 
+static void user_bank_changed(GObject *o, GParamSpec *p, gpointer user)
+{
+    (void)p;
+    struct app *a = user;
+    guint v = gtk_drop_down_get_selected(GTK_DROP_DOWN(o));
+    if (!a->filling && v != GTK_INVALID_LIST_POSITION && (int)v != vs_client_state(a->client)->user_bank)
+        vs_client_user_bank(a->client, (int)v);
+}
+
 static void bank_changed(GObject *o, GParamSpec *p, gpointer user)
 {
     (void)p;
@@ -1739,7 +1761,20 @@ static void client_event(void *user, enum vs_event e, int arg)
         for (int i = 0; i < a->ncontrols; i++)
             if (a->control[i].param == arg && vs_wave_is(a->control[i].widget)) vs_wave_redraw(a->control[i].widget);
         break;
-    case VS_EV_STATE: refresh_state(a); patch_changed(a); remember_patch(a); seq_patch(a); break;
+    case VS_EV_STATE: {
+        const int ub = vs_client_state(a->client)->user_bank;
+        const int was = user_bank;
+        user_bank = ub >= 0 ? 100 + ub : patch_bank + 1;
+        if (user_bank != was) refresh_bank(a);
+        gtk_widget_set_visible(a->user_bank_choice, ub >= 0);
+        if (ub >= 0 && gtk_drop_down_get_selected(GTK_DROP_DOWN(a->user_bank_choice)) != (guint)ub) {
+            a->filling = 1;
+            gtk_drop_down_set_selected(GTK_DROP_DOWN(a->user_bank_choice), (guint)ub);
+            a->filling = 0;
+        }
+        refresh_state(a); patch_changed(a); remember_patch(a); seq_patch(a);
+        break;
+    }
     case VS_EV_VALUES: refresh_values(a); remember_patch(a); if (vs_client_lcd(a->client)->known < 0) show_lcd(a); break;
     case VS_EV_BANK: refresh_bank(a); refresh_state(a); break;
     case VS_EV_ERROR: say(a, "The unit refused a request (command %d).", arg); break;
@@ -2174,6 +2209,14 @@ static void activate(GtkApplication *gtk, gpointer user)
     g_signal_connect(a->bank_choice, "notify::selected", G_CALLBACK(bank_changed), a);
     gtk_widget_set_visible(a->bank_choice, FALSE);
     gtk_box_append(GTK_BOX(bank), a->bank_choice);
+    static const char *const user_banks[] = { "User0", "User1", "User2", "User3", "User4", "User5", "User6", "User7",
+                                              "User8", "User9", NULL };
+    a->user_bank_choice = gtk_drop_down_new_from_strings(user_banks);
+    gtk_widget_set_tooltip_text(a->user_bank_choice, "User bank (MIDI bank 100-109): opens it on the unit, which saves "
+                                "the open one first");
+    g_signal_connect(a->user_bank_choice, "notify::selected", G_CALLBACK(user_bank_changed), a);
+    gtk_widget_set_visible(a->user_bank_choice, FALSE);
+    gtk_box_append(GTK_BOX(bank), a->user_bank_choice);
     a->list = gtk_list_box_new();
     gtk_list_box_set_activate_on_single_click(GTK_LIST_BOX(a->list), FALSE);
     g_signal_connect(a->list, "row-activated", G_CALLBACK(row_activated), a);
@@ -2214,7 +2257,7 @@ static void activate(GtkApplication *gtk, gpointer user)
     gtk_box_append(GTK_BOX(side), a->side_stack);
     a->file_side = file_sidebar(a);
     gtk_widget_set_vexpand(a->file_side, TRUE);
-    gtk_stack_add_titled(GTK_STACK(a->side_stack), a->file_side, "files", "Files");
+    gtk_stack_add_titled(GTK_STACK(a->side_stack), a->file_side, "files", "Sources");
     gtk_stack_add_titled(GTK_STACK(a->side_stack), bank, "patches", "Patches");
     a->message = gtk_label_new(a->message_text);
     gtk_widget_add_css_class(a->message, "message");

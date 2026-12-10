@@ -84,7 +84,7 @@ SRC_modarp := $(RT) $(MO)/engine.c $(MO)/params.c $(MO)/menu.c api/mm.c $(SDK_UI
 CFLAGS_modjv80 := $(INST_FLAGS) -I$(MJ) -DNO_START_LOAD -DBARE_CFG='"B:\\MODJV80.CFG"' -DINSTRUMENT_NAME='"MOD-JV80"' '-DINSTRUMENT_VERSION="$(VERSION_modjv80)"'
 SRC_modjv80 := $(RT) $(MJ)/engine.c $(MJ)/store.c $(MJ)/params.c $(MJ)/menu.c $(SDK_UI)
 CFLAGS_moddx7 := $(INST_FLAGS) -fwrapv -I$(MY) -DNO_START_LOAD -DBARE_CFG='"B:\\MODDX7.CFG"' -DINSTRUMENT_NAME='"MOD-DX7"' '-DINSTRUMENT_VERSION="$(VERSION_moddx7)"'
-SRC_moddx7 := $(RT) $(MY)/synth.c $(MY)/dx_core.c $(MY)/dx_tables.c $(MY)/carts.c $(MY)/factory.c $(MY)/params.c $(MY)/menu.c $(SDK_UI)
+SRC_moddx7 := $(RT) $(MY)/synth.c $(MY)/dx_core.c $(MY)/dx_tables.c $(MY)/carts.c $(MY)/params.c $(MY)/menu.c $(SDK_UI)
 CFLAGS_modsf2 := $(INST_FLAGS) -I$(MS) -DNO_START_LOAD -DBARE_CFG='"B:\\MODSF2.CFG"' -DINSTRUMENT_NAME='"MOD-SF2"' '-DINSTRUMENT_VERSION="$(VERSION_modsf2)"'
 SRC_modsf2 := $(RT) $(MS)/engine.c $(MS)/store.c $(MS)/sf2.c $(MS)/sfz.c $(MS)/params.c $(MS)/menu.c api/mm.c $(SDK_UI)
 CFLAGS_modwave := $(INST_FLAGS) -I$(MW) -I$(MX) -DMOD_WAVE -DBARE_CFG='"B:\\MODWAVE.CFG"' -DINSTRUMENT_NAME='"MOD-WAVE"' '-DINSTRUMENT_VERSION="$(VERSION_modwave)"'

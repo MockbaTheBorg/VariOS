@@ -87,17 +87,10 @@ void mm_params_init(void)
 
 #define REF_BYTES (MM_NAME + 2)                 /* the bank file's name, then the sound: combination flag, number */
 volatile uint8_t mm_user;
-char mm_uname[13];
+char mm_uname[VA_PATCH_NAME + 1];
 static uint8_t bank_image[VA_BANK_BYTES(NPARAM, REF_BYTES)];
 static uint8_t pending[NPARAM];                 /* the values to set once the patch's sound has loaded */
 static volatile uint8_t pending_on;
-
-static void factory_patch(int i, char *name, uint8_t *values, uint8_t *extra)
-{
-    (void)i; (void)values; (void)extra;
-    const char *n = "Init";
-    for (int k = 0; n[k]; k++) name[k] = n[k];
-}
 
 static void apply_patch(const uint8_t *v, const uint8_t *extra, int len)
 {
@@ -127,9 +120,18 @@ static int capture(uint8_t *extra)
     return REF_BYTES;
 }
 
+/* the Init sound: the sound playing now with every parameter at its default */
+static void init_patch(uint8_t *values, uint8_t *extra)
+{
+    (void)values;
+    if (capture(extra) < 0) for (int i = 0; i < REF_BYTES; i++) extra[i] = 0;
+}
+
+static int is_slot(void) { return mm_user; }
+
 static const struct va_patch_def patch_def = {
     "B:\\Mod-M1.bnk", mm_params, NPARAM, REF_BYTES, bank_image, mm_value, mm_uname, &mm_edited,
-    factory_patch, apply_patch, capture, 1,
+    0, apply_patch, capture, 1, 0, init_patch, is_slot,
 };
 
 /* Revert: one of our patches from the bank; a sound of the bank file as it comes, the parameters at their defaults
@@ -149,8 +151,8 @@ static void name_from_sound(void)
 {
     int i = 0;
     for (; i < 10 && mm_cur.name[i]; i++) mm_uname[i] = mm_cur.name[i];
-    for (; i < 12; i++) mm_uname[i] = ' ';
-    mm_uname[12] = 0;
+    while (i > 0 && mm_uname[i - 1] == ' ') i--;
+    for (; i <= VA_PATCH_NAME; i++) mm_uname[i] = 0;
 }
 
 void mm_patches_init(void) { va_patch_init(&patch_def); va_patch_on_revert(revert); name_from_sound(); }
@@ -184,7 +186,7 @@ static void l_name(int l, int i, char *out)
     for (const char *t = n[0] ? n + 2 : n; k < 14 && t[k]; k++) out[k] = t[k];
     out[k] = 0;
 }
-static int l_number(int l, int i, int *bank) { *bank = l; return l == L_COMBI ? i - mm_nprogs : i; }
+static int l_number(int l, int i, int *bank) { *bank = l == L_USER ? VA_USER_BANK_CC + va_patch_bank_open() : l; return l == L_COMBI ? i - mm_nprogs : i; }
 static const struct va_lists lists = { NLISTS, l_end, l_ok, l_current, l_play, l_name, l_number };
 
 static int s_count(void) { return mm_nbanks; }
@@ -221,7 +223,7 @@ static void load_read(int *cpu, int *voices, int *limit)
 static void panic(void) { mm_panic = 1; }
 
 /* menu categories (docs/ui.md); Panic, the resets, Load and About come from sdk/ui.c */
-static const struct va_item patch_items[] = { VA_PATCH_LOAD_SAVE_ITEMS };
+static const struct va_item patch_items[] = { VA_PATCH_ITEMS };
 static const struct va_item midi_items[] = {
     { "MIDI Ch",    chan_show,   chan_turn,   0,                  0 },
     { "Knob mode",  knob_show,   knob_turn,   0,                  0 },
@@ -247,21 +249,27 @@ static const struct va_ui_def ui = {
 };
 
 /* ---------- remote control (sdk/remote.c, runs in the MIDI task) ----------
- * Mod-M1 has no patch slots of its own: the PC program sees it as a file player, as Mod-SF2. The "folder" is
- * B:\M1\, its entries the SysEx banks, the "presets" the bank's programs, then its combinations. */
+ * The PC program sees Mod-M1 as a file player, as Mod-SF2: the "folder" is B:\M1\, its entries the SysEx banks, the
+ * "presets" the bank's programs, then its combinations; and our user banks (patch.c, no Factory bank). */
 
 static void r_current(char *name, int *slot)
 {
+    if (mm_user) {                               /* one of our patches: its name */
+        int i = 0;
+        for (; i < VSR_NAME_LEN && mm_uname[i]; i++) name[i] = mm_uname[i];
+        for (; i < VSR_NAME_LEN; i++) name[i] = ' ';
+        *slot = va_patch_slot;
+        return;
+    }
     int i = 0;
     for (; i < VSR_NAME_LEN && i < 10 && mm_cur.name[i]; i++) name[i] = mm_cur.name[i];
     for (; i < VSR_NAME_LEN; i++) name[i] = ' ';
-    *slot = VSR_CURRENT;
+    *slot = mm_user ? va_patch_slot : VSR_CURRENT;
 }
-static void r_none_name(const char *name) { (void)name; }
-static void r_none_load(int slot) { (void)slot; }
-static void r_none_get(int slot, char *name, uint8_t *values) { (void)slot; (void)name; (void)values; }
-static void r_none_put(int user, const char *name, const uint8_t *values) { (void)user; (void)name; (void)values; }
-static void r_none_store(int user, const char *name) { (void)user; (void)name; }
+static void r_rename(const char *name) { va_patch_rename(name); }
+static void r_load(int slot) { va_patch_load(slot); wake(); }
+static void r_put(int user, const char *name, const uint8_t *values) { va_patch_put(user, name, values); wake(); }
+static void r_store(int user, const char *name) { va_patch_rename(name); va_patch_store(user); wake(); }
 
 static void r_status(struct va_remote_status *s)
 {
@@ -316,8 +324,8 @@ static const struct va_remote_browser browser = {
 };
 
 static const struct va_remote_def remote = {
-    "MOD-M1", INSTRUMENT_VERSION, &ui, NPARAM, 0, 0,
-    r_none_get, r_current, r_none_name, r_none_load, r_none_put, r_none_store, r_status, &browser, 0, 0,
+    "MOD-M1", INSTRUMENT_VERSION, &ui, NPARAM, VA_NFACTORY, VA_NUSER,
+    va_patch_get, r_current, r_rename, r_load, r_put, r_store, r_status, &browser, 0, &va_patch_remote_patterns,
 };
 
 void mm_panel_init(void) { va_ui_init(&ui); va_remote_init(&remote); ready = 1; }

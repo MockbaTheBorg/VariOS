@@ -395,8 +395,8 @@ void instrument_midi(const uint8_t *m)
     case 0x80: note_off(m[1] & 127); break;
     case 0xB0: control(m[1] & 127, m[2] & 127); break;
     case 0xC0: {
-        if (bank_msb >= 126) {                  /* our patches: CC 0 = 126 factory, 127 user */
-            va_patch_program(bank_msb - 126, m[1] & 127);
+        if (bank_msb >= VA_USER_BANK_CC) {      /* our user banks: CC 0 = 100..109 */
+            va_patch_program(bank_msb, m[1] & 127);
             va_service_wake = 1;
             break;
         }

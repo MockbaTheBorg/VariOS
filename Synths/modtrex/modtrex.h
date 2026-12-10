@@ -186,7 +186,7 @@ extern volatile uint8_t tx_edited, tx_channel, tx_voices, tx_jump, tx_preview, t
 /* our user patches (sdk/patch.h, B:\BNK\Mod-TRex.bnk): a list entry (bank / PCG file) and one of its sounds, with
  * the parameters above; MIDI CC32 = 2 selects them */
 extern volatile uint8_t tx_user;        /* the sound playing is one of them (U:), else a sound of the entry (P: / C:) */
-extern char tx_uname[13];               /* its name */
+extern char tx_uname[17];                 /* its name */
 extern const struct va_param tx_params[NPARAM];
 extern const struct va_page tx_pages[NPAGES];
 void tx_set(int param, int value);

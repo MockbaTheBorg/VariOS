@@ -64,14 +64,13 @@ test-moddx7:
 	@if [ ! -d $(CARD)/SYX/DX7 ]; then echo "$@ skipped: no $(CARD)/SYX/DX7"; else \
 	  rm -rf build/test/moddx7 && mkdir -p build/test/moddx7 && mkdir build/test/moddx7/SYX && cp $(CARD)/SYX/DX7/*.syx build/test/moddx7/SYX/ && \
 	  $(call SYNTH_CC,moddx7) -o build/test_moddx7 test/test_moddx7.c lib/vs_client.c \
-	    $(addprefix ../Synths/moddx7/,synth.c dx_core.c dx_tables.c carts.c factory.c params.c menu.c) \
+	    $(addprefix ../Synths/moddx7/,synth.c dx_core.c dx_tables.c carts.c params.c menu.c) \
 	    $(SDK)/bank.c $(SDK)/patch.c $(SYNTH_UI) -lm && $(call RUN_IN,moddx7); fi
 
 GMSF2 ?= /usr/share/sounds/sf2/TimGM6mb.sf2
 test-modsf2:
 	@if [ ! -f $(GMSF2) ]; then echo "$@ skipped: no $(GMSF2)"; else \
 	  rm -rf build/test/modsf2 && mkdir -p build/test/modsf2 && cp $(GMSF2) build/test/modsf2/00.sf2 && \
-	  $(call FACTORY,SF2,build/test/modsf2) && \
 	  python3 -I test/make_sfz.py build/test/modsf2/SFZ && \
 	  $(call SYNTH_CC,modsf2) -o build/test_modsf2 test/test_modsf2.c lib/vs_client.c lib/vs_patchfile.c \
 	    $(addprefix ../Synths/modsf2/,engine.c store.c sf2.c sfz.c params.c menu.c) $(SDK)/mm.c $(SDK)/bank.c \
@@ -80,7 +79,6 @@ test-modsf2:
 test-modjv80:
 	@if [ ! -f "$(CARD)/ROM/JV/INT Internal.bin" ]; then echo "$@ skipped: no $(CARD)/ROM/JV"; else \
 	  rm -rf build/test/modjv80 && mkdir -p build/test/modjv80/ROM && ln -s $(CARD)/ROM/JV build/test/modjv80/ROM/JV && \
-	  $(call FACTORY,JV,build/test/modjv80) && \
 	  $(call SYNTH_CC,modjv80) -o build/test_modjv80 test/test_modjv80.c lib/vs_client.c lib/vs_patchfile.c \
 	    $(addprefix ../Synths/modjv80/,engine.c store.c params.c menu.c) $(SDK)/bank.c $(SDK)/patch.c $(SYNTH_UI) -lm && \
 	  $(call RUN_IN,modjv80); fi

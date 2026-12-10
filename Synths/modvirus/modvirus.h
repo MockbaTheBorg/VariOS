@@ -10,6 +10,7 @@
 
 #include <stdint.h>
 #include "ui.h"
+#include "patch.h"
 
 #define MV_DATA_FILE    "B:\\ROM\\VIRUS\\VIRUS.DAT"
 #define MV_PATCH        256
@@ -113,6 +114,7 @@ extern const struct va_param mv_params[NPARAM];
 extern const uint8_t mv_where[P_NPATCHBYTES];
 void mv_set(int param, int value);
 void mv_from_patch(void);               /* panel values follow the patch */
+extern volatile uint8_t mv_user;        /* the sound is one of our user patches (patch.c), not a factory patch */
 void mv_patch_byte(int index, int value);       /* CC / SysEx parameter change */
 void mv_panel_init(void);
 

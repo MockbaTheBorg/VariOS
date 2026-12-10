@@ -11,6 +11,7 @@
 #define VA_FX_NAMES
 #include "fxstd.h"
 #include "ui.h"
+#include "patch.h"
 
 #define MN_DATA_FILE    "B:\\ROM\\NORD\\NORD.DAT"
 #define MN_PATCH        66              /* a Nord Lead sound, as its SysEx dump carries it */
@@ -69,6 +70,7 @@ void mn_set(int param, int value);
 void mn_from_patch(void);               /* panel values follow the sound */
 void mn_patch_byte(int index, int value);       /* CC */
 void mn_panel_init(void);
+extern volatile uint8_t mn_user;        /* the sound is one of our user patches (patch.c), not a factory sound */
 
 /* ---------- engine -> panel ---------- */
 extern volatile uint32_t mn_cpu;

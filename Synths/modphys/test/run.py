@@ -163,7 +163,7 @@ def wind():
 
 
 def files():
-    """the banks on the card: user patches load, an older version's bank becomes User.bnk; damaged and random files do
+    """the banks on the card: user patches load, an older version's bank becomes User0.bnk; damaged and random files do
     no harm (sanitizers)"""
     random.seed(2)
     with tempfile.TemporaryDirectory() as card:
@@ -178,14 +178,14 @@ def files():
         table = b"".join(i.to_bytes(2, "little") for i in (7, 20, 74) + tuple(range(200, 237)))
         slot = bytes([1, 0, 0, 0]) + b"From a file " + bytes([100, 0, 55]) + bytes(37) + bytes(8 * 136)
         good = head + table + slot
-        old = os.path.join(card, "Mod-Phys.bnk")                         # of an older version: becomes User.bnk
-        path = os.path.join(card, "BNK", "PHYS", "User.bnk")
+        old = os.path.join(card, "Mod-Phys.bnk")                         # of an older version: becomes User0.bnk
+        path = os.path.join(card, "BNK", "PHYS", "User0.bnk")
         open(old, "wb").write(good)
         x, log = render(card, 128, "0 90 60 100\n", 100, exe=SAN, folder=card)
         check(x is not None and "From a file" in log, "bank file: " + log)
-        check(os.path.exists(path) and not os.path.exists(old), "older bank file moved to BNK/PHYS/User.bnk")
+        check(os.path.exists(path) and not os.path.exists(old), "older bank file moved to BNK/PHYS/User0.bnk")
         x, log = render(card, 128, "0 90 60 100\n", 100, exe=SAN, folder=card)
-        check(x is not None and "From a file" in log, "User.bnk: " + log)
+        check(x is not None and "From a file" in log, "User0.bnk: " + log)
         for case in range(200):
             d = bytearray(good)
             for _ in range(random.randint(1, 30)):

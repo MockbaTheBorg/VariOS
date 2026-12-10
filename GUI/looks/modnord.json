@@ -18,8 +18,7 @@
  "options": {
   "once": true,
   "no_sound_files": true,
-  "card_only": true,
-  "patch_bank": 0
+  "card_only": true
  },
  "sections": [
   {

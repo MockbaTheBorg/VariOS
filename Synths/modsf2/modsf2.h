@@ -81,7 +81,7 @@ extern volatile uint8_t ms_voices;      /* 4..48 */
 extern volatile uint8_t ms_jump;
 extern volatile uint8_t ms_preview, ms_panic;
 extern volatile uint8_t ms_edited;
-extern char ms_name[13];                /* of the current patch (sdk/patch.h) */
+extern char ms_name[17];                  /* of the current patch (sdk/patch.h) */
 extern volatile uint8_t ms_named;       /* the sound is that patch: the preset screen shows its name */
 
 /* ---------- engine -> panel ---------- */

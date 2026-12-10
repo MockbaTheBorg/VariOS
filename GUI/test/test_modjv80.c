@@ -146,7 +146,7 @@ static void check_patches(void)
 int main(void)
 {
     remove("MODJV80.cfg");
-    remove("BNK/JV/User.bnk");
+    remove("BNK/JV/User0.bnk");
     remove("MODJV80.USR");
     instrument_init();
     struct vs_io io = { send, event, 0 };
@@ -240,7 +240,7 @@ int main(void)
     run(6000);
     CHECK(mj_named && va_patch_slot == VA_NFACTORY + 11 && !strncmp(mj_edit.name, "My Strings", 10));
     CHECK(mj_cur.patch.t[1].cutoff == 33 && mj_cur.patch.t[1].coarse == -5 && mj_cur.patch.t[1].wave_number == 20);
-    vs_client_load(cl, 2);                              /* factory 3: the ninth internal patch */
+    vs_client_select(cl, 8);                            /* a patch of the bank file: the ninth */
     run(6000);
     CHECK(!mj_named && mj_bank == 0 && mj_patchno == 8 && mj_state == MJ_OK);
     vs_client_open(cl, 0);
@@ -268,6 +268,7 @@ int main(void)
     turn(-1);
     CHECK(lcd_shows(1, "Save patch"));
     press(VSR_KEY_ENTER);
+    turn(-20);                                          /* from the slot played last (U012) to the first */
     turn(4);
     CHECK(lcd_shows(1, "U005 (empty)"));
     press(VSR_KEY_ENTER);

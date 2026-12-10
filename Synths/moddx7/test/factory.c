@@ -1,5 +1,5 @@
-/* Mod-DX7 factory patches: our own DX7 voices, built from a short description. Integer code only (panel tasks).
- * Nothing of Yamaha's factory voices is in the program. */
+/* Mod-DX7 factory voices: our own DX7 voices, built from a short description, for test/mksyx.c (B:\SYX\DX7\Factory.syx); the
+ * program holds none. Nothing of Yamaha's factory voices is in here. */
 #include "moddx7.h"
 
 /* envelope shapes: rates 1-4, levels 1-4 */

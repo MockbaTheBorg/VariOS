@@ -139,22 +139,19 @@ int main(void)
     vs_client_select(cl, 7);
     run(2000);
     CHECK(ms_preset == 7 && !ms_named);
-    uint8_t cc0[3] = { 0xB0, 0, 127 }, pc3[3] = { 0xC0, 3, 0 }, off0[3] = { 0xB0, 0, 0 };
-    instrument_midi(cc0);                               /* CC 0 = 127: user patches */
+    uint8_t cc0[3] = { 0xB0, 0, 100 }, pc3[3] = { 0xC0, 3, 0 }, off0[3] = { 0xB0, 0, 0 };
+    instrument_midi(cc0);                               /* CC 0 = 100: the user bank User0 */
     instrument_midi(pc3);
     instrument_midi(off0);
     run(3000);
     CHECK(va_patch_slot == VA_NFACTORY + 3 && ms_preset == 40 && ms_value[P_CUTOFF] == 30 && ms_named);
-    cc0[2] = 126;                                       /* factory: GM Strings, program 48 */
-    pc3[1] = 8;
-    instrument_midi(cc0);
+    pc3[1] = 48;                                        /* CC 0 = 0: the soundfont's bank 0, program 48 */
     instrument_midi(pc3);
-    instrument_midi(off0);
     run(3000);
     {
         int bank, program;
         ms_preset_number(ms_preset, &bank, &program);
-        CHECK(va_patch_slot == 8 && bank == 0 && program == 48);
+        CHECK(!ms_named && bank == 0 && program == 48);
     }
     vs_client_select(cl, 40);
     run(2000);

@@ -110,9 +110,8 @@ void mj_request_revert(void);                   /* the chosen patch again, as st
 int mj_loading(void);
 
 /* patches of our bank (sdk/patch.h), kept in store.c */
-extern char mj_name[13];                /* the current patch's name */
+extern char mj_name[17];                  /* the current patch's name */
 extern volatile uint8_t mj_named;       /* the sound is a user patch, not the file's patch mj_patchno */
-void mj_factory_patch(int i, char *name, uint8_t *values, uint8_t *extra);
 void mj_apply_patch(const uint8_t *values, const uint8_t *extra, int extra_len);
 int mj_capture_patch(uint8_t *extra);
 void mj_rename(void);

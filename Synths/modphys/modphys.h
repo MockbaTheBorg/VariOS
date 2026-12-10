@@ -13,7 +13,7 @@
 #include "fxstd.h"
 
 #define MP_MAX_VOICES   24
-#define MP_NAME         13              /* patch name, including NUL */
+#define MP_NAME         17              /* patch name, including NUL (VA_PATCH_NAME + 1) */
 
 enum { X_PLUCK, X_HAMMER, X_BOW, X_REED, X_FLUTE, X_MALLET, X_ORGAN, X_COUNT };
 enum { S_BAR, S_MARIMBA, S_VIBES, S_BELL, S_GLASS, S_DRUM, S_PLATE, S_COUNT };

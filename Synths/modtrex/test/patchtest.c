@@ -69,9 +69,10 @@ int main(void)
 
     tx_request_program(0, 0, 2);
     settle();
-    midi(0xB0, 32, 2);                          /* MIDI: bank 2, program 3 = U004 */
+    midi(0xB0, 0, 100);                         /* MIDI: user bank 100 (User0), program 3 = U004 */
     midi(0xC0, 3, 0);
     CHECK(tx_entry == bank && tx_sound == sound && tx_user && tx_value[P_CUTOFF] == 90);
+    midi(0xB0, 0, 0);
     midi(0xB0, 32, 0);
     midi(0xC0, 7, 0);
     CHECK(!tx_user && tx_sound == 7);

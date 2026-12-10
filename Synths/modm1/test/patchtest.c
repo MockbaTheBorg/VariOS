@@ -75,9 +75,10 @@ int main(void)
 
     mm_request_program(0, 0, 2);
     settle();
-    midi(0xB0, 32, 2);                          /* MIDI: bank 2, program 3 = U004 */
+    midi(0xB0, 0, 100);                         /* MIDI: user bank 100 (User0), program 3 = U004 */
     midi(0xC0, 3, 0);
     CHECK(mm_bank == bank && mm_sound == sound && mm_user && mm_value[P_CUTOFF] == 90);
+    midi(0xB0, 0, 0);
     midi(0xB0, 32, 0);
     midi(0xC0, 7, 0);
     CHECK(!mm_user && mm_sound == 7);
@@ -99,7 +100,7 @@ int main(void)
     enc(1); tap(VA_KEY_ENTER); settle(); CHECKL(mm_sound == mm_nprogs && row_is(0, "001:000"));   /* combinations: the first */
     tap(VA_KEY_RIGHT); enc(1); tap(VA_KEY_ENTER); settle(); CHECKL(mm_sound == mm_nprogs + 1 && row_is(0, "001:001"));
     tap(VA_KEY_LEFT); enc(1); tap(VA_KEY_ENTER); settle();
-    CHECKL(mm_user && va_patch_slot == VA_NFACTORY + 3 && row_is(0, "002:003") && row_is(1, "My Combi"));
+    CHECKL(mm_user && va_patch_slot == VA_NFACTORY + 3 && row_is(0, "100:003") && row_is(1, "My Combi"));
     /* U004 plays a combination of bank COMBIS, which has no programs: the bank before is its combinations */
     CHECKL(mm_nprogs == 0);
     enc(-1); tap(VA_KEY_ENTER); settle(); CHECKL(!mm_user && mm_sound == 0 && row_is(0, "001:000"));

@@ -59,7 +59,7 @@ Plus+1 sounds, and so here: a bank made for an M1 with an MSC sample card plays 
 
 VALUE browses, ENTER loads. Pages: SOUND, PERFORM (cutoff, attack, release: 64 = as the sound), EFFECTS (reverb and
 chorus send, 64 = as the sound; multi-effect on / off), TUNING (volume, transpose, fine tune).
-MENU: `Bank`, `Prog/Combi` (jump between the two lists), `MIDI Ch`, `Voices` (4-48, default 32), `Knob mode`,
+MENU: `User bank`, `Load patch`, `Save patch`, `Rename`, `Revert`, `Delete`, `Init patch` (our user banks), `Bank`, `Prog/Combi` (jump between the two lists), `MIDI Ch`, `Voices` (4-48, default 32), `Knob mode`,
 `Save cfg` (`B:\MODM1.cfg`: channel, voices, knobs, bank and sound), `Panic`, `Load`, `About`.
 
 ## MIDI

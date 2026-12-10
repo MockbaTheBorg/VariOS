@@ -67,6 +67,7 @@ static void take(const uint8_t *p)
 void mv_select(int sound)
 {
     if (sound < 0 || sound >= MV_NPATCHES) return;
+    mv_user = 0;
     if (!mv_patches) { want = sound; return; }
     mv_sound = sound;
     take(mv_patches + (uint32_t)sound * MV_PATCH);
@@ -75,6 +76,7 @@ void mv_select(int sound)
 void mv_receive(const uint8_t *p)
 {
     if (!mv_patches) return;
+    mv_user = 0;
     mv_sound = -1;
     take(p);
 }

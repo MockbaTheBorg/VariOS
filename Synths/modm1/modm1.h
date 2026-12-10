@@ -126,7 +126,7 @@ extern volatile uint8_t mm_edited, mm_channel, mm_voices, mm_jump, mm_preview, m
 /* our user patches (sdk/patch.h, B:\BNK\Mod-M1.bnk): a bank file and one of its sounds, with the parameters above;
  * MIDI CC32 = 2 selects them */
 extern volatile uint8_t mm_user;        /* the sound playing is one of them (U:), else a sound of the bank (P: / C:) */
-extern char mm_uname[13];               /* its name */
+extern char mm_uname[17];                 /* its name */
 extern const struct va_param mm_params[NPARAM];
 extern const struct va_page mm_pages[NPAGES];
 void mm_set(int param, int value);
