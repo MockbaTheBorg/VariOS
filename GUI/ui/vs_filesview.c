@@ -33,7 +33,7 @@ struct view {
     char *line;                                 /* the worker's latest step, shown by the timer */
     guint timer;
     struct vs_plan *planned;                    /* waiting for "apply" */
-    int ticks, no_lcd, internal_on, internal_asking;
+    int ticks, no_lcd, internal_on;
 };
 
 static struct view *of(GtkWidget *w) { return g_object_get_data(G_OBJECT(w), "view"); }
@@ -636,30 +636,13 @@ static void drive_changed(GObject *o, GParamSpec *ps, gpointer user)
     go(v, "");
 }
 
-static void internal_answer(GObject *o, GAsyncResult *res, gpointer user)
-{
-    struct view *v = user;
-    v->internal_asking = 0;
-    if (gtk_alert_dialog_choose_finish(GTK_ALERT_DIALOG(o), res, 0) == 1) start(v, J_INTERNAL, 0, 0, 1, 0);
-    else gtk_check_button_set_active(GTK_CHECK_BUTTON(v->internal), FALSE);
-}
-
 static void internal_toggled(GtkCheckButton *b, gpointer user)
 {
     struct view *v = user;
-    int on = gtk_check_button_get_active(b);
-    if (on == v->internal_on || v->internal_asking) return;
-    if (!on) { start(v, J_INTERNAL, 0, 0, 0, 0); return; }
-    v->internal_asking = 1;
-    GtkAlertDialog *d = gtk_alert_dialog_new("Allow writing to the unit's internal flash?");
-    gtk_alert_dialog_set_detail(d, "Drive A: holds the unit's own programs and project (VA.prj). A wrong file or "
-                                   "a deleted one there can stop the unit from starting a program until it is "
-                                   "put back. This lasts until the unit restarts or you untick the box.");
-    const char *buttons[] = { "Cancel", "Allow writing", 0 };
-    gtk_alert_dialog_set_buttons(d, buttons);
-    gtk_alert_dialog_set_cancel_button(d, 0);
-    gtk_alert_dialog_choose(d, GTK_WINDOW(gtk_widget_get_root(v->box)), 0, internal_answer, v);
-    g_object_unref(d);
+    const int on = gtk_check_button_get_active(b);
+    if (on == v->internal_on) return;
+    if (v->busy || !v->files) { gtk_check_button_set_active(b, v->internal_on); return; }   /* cannot ask now: back as it was */
+    start(v, J_INTERNAL, 0, 0, on, 0);                                  /* the answer sets the box (job_done) */
 }
 
 /* the rows selected in a list, as entries */
