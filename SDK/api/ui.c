@@ -505,6 +505,9 @@ int va_unit_ready(void) __attribute__((weak));      /* the runtime: 0 until the 
 
 static int home_cursor_col(void) { return hfield == H_BANK ? 2 : hfield == H_PROG ? 6 : 15; }
 
+/* a sound loads: the synth says so, or the runtime still waits for what it starts with */
+static int sound_loading(void) { return (U->busy && U->busy()) || (va_unit_ready && !va_unit_ready()); }
+
 static void home(char row[2][16])
 {
     char name[VA_MARQUEE_MAX], shrt[VA_MARQUEE_MAX], lng[VA_MARQUEE_MAX];
@@ -538,8 +541,7 @@ static void home(char row[2][16])
     } else lng[0] = 0;
     const char *err = U->error ? U->error() : 0;
     if (!err && LS == &patch_lists && va_patch_error) err = va_patch_error();
-    int loading = (U->busy && U->busy()) || (va_unit_ready && !va_unit_ready());
-    if (loading && !hb_on && !hs_on) va_show_loading(row[1], va_load_percent);     /* until all is loaded */
+    if (sound_loading() && !hb_on && !hs_on) va_show_loading(row[1], va_load_percent);     /* until all is loaded */
     else if (hfield == H_SRC && SR) va_marquee(row[1], 16, lng);
     else if (err && err[0] && !browsing) va_marquee(row[1], 16, err);
     else if (have) { name[0] = 0; LS->name(l, i, name); va_marquee(row[1], 16, name); }
@@ -1375,6 +1377,12 @@ static void compose(char row[2][16], int *cmode, int *ccol, int *cline)
         if (mode == M_CONFIRM && it->confirm) put(row[1], 0, it->confirm, 16);
         else if (it->show) it->show(row[1], mode == M_DONE);
         if (title_on) for (int i = 0; i < 16; i++) row[0][i] = title[i];
+    }
+    /* every other screen too: its bottom row says so while a sound loads (Home's row already does) */
+    if (!(level == L_FRONT && view != V_KNOBS && !peek_on) && sound_loading()) {
+        clear16(row[1]);
+        va_show_loading(row[1], va_load_percent);
+        *cmode = VA_CURSOR_OFF;
     }
     if (panic_on && va_ms() - panic_ms < PANIC_MS) { clear16(row[1]); put(row[1], 0, "PANIC", 5); *cmode = VA_CURSOR_OFF; }
     else panic_on = 0;
