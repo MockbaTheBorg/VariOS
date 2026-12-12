@@ -2,7 +2,7 @@
  * touches files; panel and MIDI code only leave requests. Integer code only: no float, no libc, and no
  * division by a non-constant. The card file layout is described in Tools/rom/modxv3080/xvcard.py.
  *
- * Memory, from the bottom: tables of INT Internal.bin, tables of the current bank, waves of the current patch.
+ * Memory, from the bottom: tables of XV-5080.bin (the internal waves), tables of the current bank, waves of the current patch.
  * Only the waves the patch plays are read: a card file is 32 MB. */
 #include "ui.h"
 #include "modxv3080.h"
@@ -18,7 +18,7 @@
 #endif
 
 #define DIR_PATH    "B:\\ROM\\XV\\"
-#define INTERNAL    "INT Internal.bin"
+#define INTERNAL    "XV-5080.bin"         /* the internal waves, and the XV-5080 plugin's patches */
 #define HEADER      60
 #define SAMPLE_SIZE 24
 #define BLOCK       (1u << 20)
@@ -441,7 +441,7 @@ static int newer_request(void)
 }
 
 /* Wave `side` (0 left or mono, 1 right) of tone t: its multisample record, 0 = none. Wave group type 0 = the
- * internal waves of INT Internal, whatever the id (the XV-5080 plugin plays ids 1 and 2 alike); any other group
+ * internal waves of XV-5080.bin, whatever the id (the XV-5080 plugin plays ids 1 and 2 alike); any other group
  * comes from the chosen file, when it holds that group (an SRX card, type 1 or 2, with the plugin's id). */
 static const uint8_t *multisample(const struct xv_patch *p, int t, int side, const struct bank **b)
 {

@@ -23,8 +23,9 @@ Play over USB MIDI (port "VariOS MIDI").
 
 ## Banks
 
-`INT Internal` comes first: the XV-5080 plugin's list, PR-A to PR-H (896 patches, then 16 rhythm sets). Then by file
-name: `JV-1080` (the JV-1080 plugin's 512 patches and 8 rhythm sets, on the internal waves) and the SRX cards, each
+`XV-5080` comes first: the XV-5080 plugin's list, PR-A to PR-H (896 patches, then 16 rhythm sets). Its PR-A to PR-D
+are the JV-1080's patches, as on the XV-5080; the XV-3080 has the same presets. Its file also holds the internal waves
+every bank plays. Then by file name: `JV-1080` (the JV-1080 plugin's 512 patches and 8 rhythm sets, on the internal waves) and the SRX cards, each
 with the patches and rhythm sets its plugin lists, in the same order. A patch loads only the waves it
 plays: most need 1 to 4 MB; the largest pianos need more than the sample memory (40 MB) and then play their left
 waves only, or, if that is still too much, their first tones only.
@@ -69,7 +70,7 @@ and the bank file it came from. Settings: `B:\MODXV.CFG`.
 
 Notes, velocity, pitch bend (range from the patch), channel pressure, expression (11), volume (7), pan (10), sustain
 (64), all notes / sound off. Every controller can be a matrix control source; system controls 1-4 are CC 1, 2, 4
-and 11. Program Change selects the patch of the bank, CC0 the bank (`INT Internal` = 0, then the cards by file
+and 11. Program Change selects the patch of the bank, CC0 the bank (`XV-5080` = 0, then the cards by file
 name; 100..109 our user banks), CC32 = 1, 2, ... patches 129, 257 and up (by 128).
 
 ## PC program

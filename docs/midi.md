@@ -321,7 +321,7 @@ Switches and choices split 0-127 into equal zones.
 | CC 73 | attack |
 | CC 74 | cutoff |
 
-Patches: CC 0 picks the bank (`INT Internal` = 0, then the card files by name; 100-109 the user banks), CC 32 the
+Patches: CC 0 picks the bank (`XV-5080` = 0, then the card files by name; 100-109 the user banks), CC 32 the
 group of 128 (0 for patches 1-128, 1 for 129-256 and so on), then Program Change.
 
 ## Mod-DX7

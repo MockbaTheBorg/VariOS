@@ -9,7 +9,7 @@ Each plugin gives one file, holding the patches and rhythm sets the plugin lists
 
 | Plugin | File | Holds |
 |---|---|---|
-| XV-5080 | `INT Internal.bin` | the XV-3080 internal waves, 896 patches, 16 rhythm sets |
+| XV-5080 | `XV-5080.bin` | the XV-3080 internal waves, 896 patches, 16 rhythm sets |
 | JV-1080 | `JV-1080.bin` | 512 patches, 8 rhythm sets, for the internal waves |
 | SRX ... | `SRX <card>.bin` | the card's waves, its patches and rhythm sets |
 

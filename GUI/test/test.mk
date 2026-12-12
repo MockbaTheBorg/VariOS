@@ -84,7 +84,7 @@ test-modjv80:
 	  $(call RUN_IN,modjv80); fi
 
 test-modxv3080:
-	@if [ ! -f "$(CARD)/ROM/XV/INT Internal.bin" ]; then echo "$@ skipped: no $(CARD)/ROM/XV"; else \
+	@if [ ! -f "$(CARD)/ROM/XV/XV-5080.bin" ]; then echo "$@ skipped: no $(CARD)/ROM/XV"; else \
 	  rm -rf build/test/modxv3080 && mkdir -p build/test/modxv3080/ROM && ln -s $(CARD)/ROM/XV build/test/modxv3080/ROM/XV && \
 	  $(call SYNTH_CC,modxv3080) -o build/test_modxv3080 test/test_modxv3080.c lib/vs_client.c lib/vs_patchfile.c \
 	    $(addprefix ../Synths/modxv3080/,engine.c store.c params.c menu.c) $(SDK)/bank.c $(SDK)/patch.c $(SYNTH_UI) -lm && \

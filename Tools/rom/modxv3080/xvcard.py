@@ -6,11 +6,12 @@
 Give the XV-5080, JV-1080 or SRX plugins (the .vst3 in "Program Files/Roland/<name>/"). Each gives one file, with
 the patches and rhythm sets the plugin lists: its Koa banks, Patch/PR-*.bin next to the .vst3, in their order
 (empty slots left out):
-    XV-5080   "INT Internal.bin": the XV-3080 internal waves (INT) with the plugin's patches and rhythm sets
+    XV-5080   "XV-5080.bin": the XV-3080 internal waves with the plugin's patches and rhythm sets (its PR-A to PR-D are
+              the JV-1080's patches, as on the XV-5080)
     JV-1080   "JV-1080.bin", no waves of its own: patches and rhythm sets for the internal waves
     SRX       "SRX <card>.bin": the card's waves (resource SRX, and SRX2 on Dance Trax), its patches and rhythm sets
 Every plugin carries the XV-3080 internal waves (resource INTERNALA, the same image in all of them): without the
-XV-5080 plugin among the inputs, and no "INT Internal.bin" in the output yet, it is made from the first plugin, with
+XV-5080 plugin among the inputs, and no "XV-5080.bin" in the output yet, it is made from the first plugin, with
 the waves only (the synth then leaves it out of its bank list).
 
 File layout, little endian:
@@ -29,7 +30,7 @@ File layout, little endian:
              the key's own parameters and its four wave layers as tones (xvkoa.py makes them)
 
 A tone names its wave as the XV-5080 does, by wave group (type, id) and number: type 0 = the XV-3080 internal waves
-(multisample number - 1 of INT Internal), type 1 or 2 = an SRX card with the plugin's id (31 Orchestra .. 41
+(multisample number - 1 of XV-5080.bin), type 1 or 2 = an SRX card with the plugin's id (31 Orchestra .. 41
 Electric Piano; Dance Trax: 1/33 its SRX resource, 2/34 its SRX2), multisample number - 1 of that group in the
 card's file. The output holds Roland data: keep it private.
 """
@@ -51,6 +52,7 @@ HEADER = struct.Struct('<4s8H16s4IBBHI')
 SAMPLE = struct.Struct('<3I4B4H')
 BLOCK = 1 << 20
 NAMES = {'SRX ELECTRIC PIANO': 'SRX Electric Pno'}
+INTERNAL = 'XV-5080'                    # the file with the internal waves, first in the synth's bank list
 
 
 def check_sample(s, size):
@@ -194,13 +196,13 @@ def main():
         model, patches, rhythm = koa_patches(plugin, dec)
         what = f'{len(patches) - len(rhythm)} patches' + (f', {len(rhythm)} rhythm sets' if rhythm else '')
         srcs = {label: (plain, width) for label, plain, width, kind in cardextract.load_sources(plugin)}
-        int_file = os.path.join(a.output, 'INT Internal.bin')
+        int_file = os.path.join(a.output, INTERNAL + '.bin')
         if model == 'XV5080' or (not have_xv and not os.path.exists(int_file)):
             plain, width = srcs['INTERNALA']
             samples, multis, rate = tables('INTERNALA', plain, width)
             own = model == 'XV5080'
-            write(a.output, 'INT Internal', build([(0, 0, plain, samples, multis)], patches if own else [],
-                                                  rhythm if own else [], 'INT Internal', rate),
+            write(a.output, INTERNAL, build([(0, 0, plain, samples, multis)], patches if own else [],
+                                            rhythm if own else [], INTERNAL, rate),
                   (what if own else 'waves only') + f', {len(multis)} multisamples')
             if own:
                 continue

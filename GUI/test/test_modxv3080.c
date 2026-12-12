@@ -158,7 +158,7 @@ int main(void)
     CHECK(b != 0);
     if (!b) return 1;
     CHECK(!strcmp(b->dir, "B:\\ROM\\XV\\") && b->nentries == xv_nbanks && b->got_entries == b->nentries && b->nentries >= 1);
-    CHECK(!strcmp(b->entry[0].name, "INT Internal.bin") && !b->entry[0].is_dir);
+    CHECK(!strcmp(b->entry[0].name, "XV-5080.bin") && !b->entry[0].is_dir);
     CHECK(b->npresets == 896 + 16);             /* the patches, then the rhythm sets */
     check_patches();
     printf("handshake and lists: %d requests, longest %d bytes, %d banks, %d patches\n", sent, longest, b->nentries,

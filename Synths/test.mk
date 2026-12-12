@@ -94,7 +94,7 @@ test-modjv80:
 
 # every patch of every bank file in RomCard/ROM/XV: none may fail to load or give a non-finite sample
 test-modxv3080:
-	@$(call NEEDS,$(CARD)/ROM/XV/INT Internal.bin,$(IN) mkdir -p build/ROM && ln -sfn $(CARD)/ROM/XV build/ROM/XV && \
+	@$(call NEEDS,$(CARD)/ROM/XV/XV-5080.bin,$(IN) mkdir -p build/ROM && ln -sfn $(CARD)/ROM/XV build/ROM/XV && \
 	  $(call HOSTCC,) -o build/render test/render.c $(JVSRC) -lm && \
 	  $(call HOSTCC,) $(SAN) -o build/render_san test/render.c $(JVSRC) -lm && \
 	  cd build && VA_ROOT=. ./render --all | tail -2 && \
