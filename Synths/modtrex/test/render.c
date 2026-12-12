@@ -102,10 +102,17 @@ int main(int argc, char **argv)
     now_ms = 5000;                      /* past the boot delay: the panel code boots the loader */
     va_service();
     if (argc >= 2 && !strcmp(argv[1], "--all")) return all(argc > 2 ? atoi(argv[2]) : 0);
-    if (argc < 5) { fprintf(stderr, "usage: render entry sound out.wav blocks [--sends]\n"); return 2; }
-    int sends = argc > 5 && !strcmp(argv[5], "--sends");
+    if (argc < 5) { fprintf(stderr, "usage: render entry sound out.wav blocks [--sends] [--set BYTE VALUE]...\n"); return 2; }
+    int sends = 0;
+    for (int i = 5; i < argc; i++) if (!strcmp(argv[i], "--sends")) sends = 1;
     long blocks = atol(argv[4]);
     load(atoi(argv[1]), atoi(argv[2]));
+    for (int i = 5; i + 2 < argc; i++)          /* --set BYTE VALUE: edit timbre 0's program record */
+        if (!strcmp(argv[i], "--set")) {
+            int at = atoi(argv[i + 1]), val = atoi(argv[i + 2]);
+            if (at >= 0 && at < TX_PROG_SIZE) tx_cur.t[0].prog[at] = (uint8_t)val;
+            i += 2;
+        }
     char name[24];
     tx_sound_name(tx_sound, name);
     printf("load: state %d %s, entries %d, entry %d \"%s\" (%d programs, %d combis), sound %d \"%s\", %d timbres, cache %u KB\n",
@@ -122,6 +129,15 @@ int main(int argc, char **argv)
             printf(" mode %02x len %d\n", tx_cur.arp[a].pattern[AP_MODE], tx_cur.arp[a].pattern[AP_LENGTH]);
         }
     if (tx_state != TX_OK) return 1;
+    for (int o = 0; o < 2; o++) {                       /* timbre 0's multisamples: high and low */
+        const uint8_t *q = tx_cur.t[0].prog + (o ? PR_OSC2 : PR_OSC1);
+        for (int h = 0; h < 2; h++) {
+            const uint8_t *m = q + (h ? O_LO_MS : O_HI_MS);
+            int bank = q[h ? O_LO_BANK : O_HI_BANK], n = (m[0] & 0x3F) << 8 | m[1], r = tx_region_of(bank);
+            printf("osc %d %s: bank %d ms %d \"%.16s\" level %d switch %d\n", o + 1, h ? "low" : "high", bank, n,
+                   r >= 0 && n < tx_rom[r].nms ? tx_rom[r].ms[n].name : "?", q[h ? O_LO_LEVEL : O_HI_LEVEL], q[O_VEL_SW]);
+        }
+    }
 
     FILE *f = fopen(argv[3], "wb");
     uint32_t data = (uint32_t)blocks * 32 * 4;

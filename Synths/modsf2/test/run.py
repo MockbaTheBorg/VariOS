@@ -4,7 +4,9 @@ Everything runs the real loader and engine under ASan/UBSan (build/render_san)."
 import os, random, shutil, struct, subprocess, sys, wave
 import numpy as np
 
-CARD = "build/t"
+ROOT = "build/t"                # the card: Mod-SF2 browses SF2/ and SFZ/ only
+CARD = f"{ROOT}/SFZ"
+SF2DIR = f"{ROOT}/SF2"
 SF2 = "/usr/share/sounds/sf2/TimGM6mb.sf2"
 FAILED = []
 
@@ -39,7 +41,7 @@ def wav(path, data, bits=16, fmt=1, rate=44100, loop=None, root=None):
     open(path, "wb").write(b"RIFF" + struct.pack("<I", 4 + len(chunks)) + b"WAVE" + chunks)
 
 
-def render(name, events, blocks=700, root=CARD, preset=-1, extra=()):
+def render(name, events, blocks=700, root=ROOT, preset=-1, extra=()):
     out = "build/t.wav"
     if os.path.exists(out):
         os.remove(out)
@@ -75,8 +77,9 @@ def sfz(name, text):
 
 
 def make_files():
-    shutil.rmtree(CARD, ignore_errors=True)
+    shutil.rmtree(ROOT, ignore_errors=True)
     os.makedirs(CARD)
+    os.makedirs(SF2DIR)
     s = sine(100, 4000)                 # 441 Hz, 40 periods: loops cleanly
     wav(f"{CARD}/s/m16.wav", s)
     wav(f"{CARD}/s/m8.wav", s, bits=8)
@@ -159,7 +162,7 @@ def sfz_tests():
 
 
 def sf2_tests():
-    shutil.copy(SF2, f"{CARD}/gm.sf2")
+    shutil.copy(SF2, f"{SF2DIR}/gm.sf2")
     ev = ["0 90 60 100", "200 80 60 0"]
     r, a = render("gm.sf2", ev, preset=0)
     r2, b = render("gm.sf2", ev, preset=0, extra=["--noseek"])
@@ -195,11 +198,11 @@ def damaged(rounds):
         else:                           # chunk headers at the start
             for _ in range(3):
                 d[random.randrange(0, 200)] = random.randrange(256)
-        open(f"{CARD}/bad.sf2", "wb").write(d)
+        open(f"{SF2DIR}/bad.sf2", "wb").write(d)
         r, _ = render("bad.sf2", ["0 90 60 100", "1 90 36 127", "2 90 90 1"], preset=random.randrange(0, 30), blocks=80)
         if r.returncode not in (0, 1) or "ERROR" in r.stderr or "runtime error" in r.stderr:
             bad.append((n, kind, r.returncode, r.stderr[-1500:]))
-            shutil.copy(f"{CARD}/bad.sf2", f"build/bad{n}.sf2")
+            shutil.copy(f"{SF2DIR}/bad.sf2", f"build/bad{n}.sf2")
     check(f"{rounds} damaged SoundFonts: no crash", not bad, str(bad[:2]))
 
     texts = [open(os.path.join(CARD, f)).read() for f in ["include.sfz", "switch.sfz", "layers.sfz"]]

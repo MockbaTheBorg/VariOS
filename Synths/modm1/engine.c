@@ -17,7 +17,7 @@
 #define N            VA_BLOCK_FRAMES
 #define BLOCK_RATE   (VA_SAMPLE_RATE / N)
 #define OUT_SCALE    1073741824.0f       /* 2^30: soft clip keeps peaks at -6 dBFS */
-#define GAIN         0.4f                /* voice sum -> clipper */
+#define GAIN         1.0f                /* voice sum -> clipper: Korg's M1 plugin level (A/B of 100 combinations, 2026-12-12) */
 #define CPU_HIGH     (VA_BLOCK_TICKS * 8 / 10)
 #define LOAD_BLOCKS  689
 #define SILENT       1e-4f

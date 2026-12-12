@@ -18,7 +18,7 @@
 #define N            VA_BLOCK_FRAMES
 #define BLOCK_RATE   (VA_SAMPLE_RATE / N)
 #define OUT_SCALE    1073741824.0f       /* 2^30: soft clip keeps peaks at -6 dBFS */
-#define GAIN         0.35f               /* voice sum -> clipper */
+#define GAIN         0.58f               /* voice sum -> clipper: Korg's TRITON Extreme plugin level (2026-12-12) */
 #define CPU_HIGH     (VA_BLOCK_TICKS * 8 / 10)
 #define LOAD_BLOCKS  689
 #define PREVIEW_VEL  100
@@ -1229,9 +1229,12 @@ static inline float clip1(float x) { return x > 1.0f ? 1.0f : x < -1.0f ? -1.0f 
 /* the plugin's voice filter (sub_180143B90), samples in -1..1 (its +-32767): input x gain; low pass: four one-pole
  * stages y = u - (u - y) p, the first two outputs doubled, the resonance taken from the last (u = in - k y4); low +
  * high pass: two such low pass stages (doubled), then two one-pole high passes h = u - s, s = u - h pb. Pole, gain
- * and feedback move linearly over the block (the plugin: over its 768-sample tick) */
+ * and feedback move linearly over the block (the plugin: over its 768-sample tick). Every stage is clipped to -1..1,
+ * as the plugin's are; a low pass stage whose input is already within -1..1 needs no clip of its own: with the pole
+ * in 0..1 its output lies between its input and its last output. */
 static void filter(struct voice *v, float *x, int lphp, float pa, float pb, float gain, float fk)
 {
+    pa = clampf(pa, 0.0f, 1.0f);
     float a0 = v->pa < 0.0f ? pa : v->pa, b0 = v->pb < 0.0f ? pb : v->pb, g0 = v->pa < 0.0f ? gain : v->fgain;
     float k0 = v->pa < 0.0f ? fk : v->fk;
     float da = (pa - a0) * (1.0f / N), db_ = (pb - b0) * (1.0f / N), dg = (gain - g0) * (1.0f / N), dk = (fk - k0) * (1.0f / N);
@@ -1241,17 +1244,17 @@ static void filter(struct voice *v, float *x, int lphp, float pa, float pb, floa
         float u = x[i] * g0, w;
         if (!lphp) {
             u = clip1(u - k0 * y4);
-            y1 = clip1(u - (u - y1) * a0);
+            y1 = u - (u - y1) * a0;
             w = clip1(y1 + y1);
-            y2 = clip1(w - (w - y2) * a0);
+            y2 = w - (w - y2) * a0;
             w = clip1(y2 + y2);
-            y3 = clip1(w - (w - y3) * a0);
-            y4 = clip1(y3 - (y3 - y4) * a0);
+            y3 = w - (w - y3) * a0;
+            y4 = y3 - (y3 - y4) * a0;
             x[i] = y4;
         } else {
             y1 = clip1(u - (u - y1) * a0);
             w = clip1(y1 + y1);
-            y2 = clip1(w - (w - y2) * a0);
+            y2 = w - (w - y2) * a0;
             w = clip1(y2 + y2);
             float hp = clip1(w - h1);
             h1 = clip1(w - hp * b0);

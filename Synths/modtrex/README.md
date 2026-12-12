@@ -122,7 +122,12 @@ user's TRITON Extreme software into INT.bin's FLT1 block by `trexrom.py` (`filte
   only shortens; decay (decay and slope times) and release towards 99 / 90.
 - The amp EG's level modulation is also additive, as the plugin's; its times are still estimates.
 - Compared with the plugin (Bank A P002 Jazz/Rock Piano, C4 velocity 100): spectral centroid 429 / 425 / 358 Hz at
-  0-0.1 / 0.1-0.4 / 0.4-1 s, the plugin 445 / 443 / 380. Our output is about 12 dB quieter (not yet looked at).
+  0-0.1 / 0.1-0.4 / 0.4-1 s, the plugin 445 / 443 / 380.
+- Level (2026-12-12): Bank A P000 BD Grand Concert, the plugin with its effects, master EQ and ValveForce switched off
+  in its state (the only program its offline render plays), keys 36-84 at velocity 40, 100 and 127: ours was 4.4 dB
+  low on average (the earlier 12 dB included the EQ and ValveForce). The output gain is now 0.58: within ±3 dB at
+  every key and velocity. Below the velocity switch (the mf multisample) ours stays brighter than the plugin at
+  velocity 40 even with every filter modulation off (centroid 734 / 501 Hz at C4); not found yet.
 
 ## Estimates
 

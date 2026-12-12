@@ -1,5 +1,5 @@
 /* The PC library against Mod-DX7's firmware code, in one process: handshake, number-range parameters, the
- * folder and voice browser, editing an operator, saving the settings. Run in a folder that holds SYX/ with
+ * folder and voice browser, editing an operator, saving the settings. Run in a folder that holds SYX/DX7/ with
  * Dexed's banks. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -99,7 +99,7 @@ int main(void)
     const struct vs_browser *b = vs_client_browser(cl);
     CHECK(b != 0);
     if (!b) return 1;
-    CHECK(b->state == VSR_LOAD_OK && !strcmp(b->dir, "B:\\SYX\\") && b->npresets == 32 && b->got_presets == 32);
+    CHECK(b->state == VSR_LOAD_OK && !strcmp(b->dir, "B:\\SYX\\DX7\\") && b->npresets == 32 && b->got_presets == 32);
     printf("handshake and lists: %d requests, longest %d bytes\n", sent, longest);
 
     /* every parameter as the unit describes it; number ranges have no choice names but a highest value */

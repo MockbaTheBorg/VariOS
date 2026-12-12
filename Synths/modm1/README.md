@@ -9,6 +9,13 @@ available, so the sound is not compared with one: pitch and sample data are chec
 "Checks"), but some levels and the effects are estimates. Envelope and MG times, velocity, the amp level sum and
 the VDF come from the M1's own tables and Korg's M1 plugin's code (2026-12-04).**
 
+**Compared with Korg's M1 plugin (2026-12-12).** The plugin's 100 factory combinations against ours, C4 at
+velocity 100, plugin effects on, ours dry: pitch within a few cents, the spectral centroid close for most. The level
+was 8 dB low and the output gain was raised to match: the level gap now has a median of 0.0 dB, and half the
+combinations are within ±2.2 dB. Velocity 30, 64 and 127 track the plugin. Loud chords (eight notes at velocity 127)
+reach the soft clipper at -6 dBFS and stay 2-6 dB under the plugin, which goes up to 0 dBFS. A combination timbre's
+level is still a linear factor (an estimate).
+
 ## Files on the card
 
     B:\Mod-M1.APP

@@ -113,9 +113,10 @@ CPU guard lowers the limit when a block runs long, as in Mod-M1.
   AT+MW, mod wheel, MIDI 1 and 2, mod pedal.
 - **Filter.** Four one-pole low passes in a row (24 dB an octave, no resonance), as the plugin without the
   exciter (cutoff, key tracking, two modulations). The exciter is ignored.
-- **Pan.** A part output of 0-100 pans between buses A and B. C, D and C+D play at ¼, ¾ and centre. Output 104
-  (the patch's own buses) averages the positions of the oscillator's bus bits. Key and velocity pan modulation are
-  added on top.
+- **Pan** (measured on the plugin, 2026-12-12). A part output of 0-100 pans between buses A and B: left
+  sqrt(1 - p), right sqrt(p) (-3 dB in the centre). 101 (C) plays left only, 102 (D) both sides, 103 (C+D) right
+  only, all at the level of a hard pan. 104 (the patch's own buses) plays both sides at 1.707 times that level,
+  whatever the oscillator's bus bits. Key and velocity pan modulation move the 0-100 outputs only.
 - **Parts.** Key and velocity ranges, transpose, detune, level, delay (ms), sustain enable. Unison (retrigger or
   legato) plays mono: a new note cuts the part's old voices. Parts set to MIDI-only play nothing.
 
@@ -149,7 +150,18 @@ voice engine. It runs at 31.25 kHz. `wsrom.py` copies five of its tables into WS
 
 ## Estimates
 
-Effects (below), the pan law, the exciter, the mix point update rate and level curves of the parts.
+Effects (below), the exciter and the mix point update rate.
+
+## Compared with Korg's plugin (2026-12-12)
+
+The plugin's 50 RAM1 performances against ours, C4 at velocity 100, with the effects of the plugin's state switched
+off: the level gap has a median of -0.2 dB (quartiles -0.9 / +1.3), after the pan law above and the output gain
+(0.29). Measured with a test patch on both sides: the filter (cutoff 8-99) is the plugin's to the dB, the part level and
+oscillator level are linear, and ROM waves and coarse tuning play at the same pitch.
+
+Open: wave sequences step and crossfade sooner in the plugin. RAM1 "Will I Dream?" moves from its first step (60
+ticks) to the second at about 0.7 s at 120 BPM in the plugin, 2.2 s here. The plugin's sequence clock follows the
+host tempo, but not as 24 ticks a beat with the crossfade of the step that starts.
 
 ## Effects
 

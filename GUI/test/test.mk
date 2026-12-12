@@ -62,7 +62,7 @@ test-client:
 
 test-moddx7:
 	@if [ ! -d $(CARD)/SYX/DX7 ]; then echo "$@ skipped: no $(CARD)/SYX/DX7"; else \
-	  rm -rf build/test/moddx7 && mkdir -p build/test/moddx7 && mkdir build/test/moddx7/SYX && cp $(CARD)/SYX/DX7/*.syx build/test/moddx7/SYX/ && \
+	  rm -rf build/test/moddx7 && mkdir -p build/test/moddx7 && mkdir -p build/test/moddx7/SYX/DX7 && cp $(CARD)/SYX/DX7/*.syx build/test/moddx7/SYX/DX7/ && \
 	  $(call SYNTH_CC,moddx7) -o build/test_moddx7 test/test_moddx7.c lib/vs_client.c \
 	    $(addprefix ../Synths/moddx7/,synth.c dx_core.c dx_tables.c carts.c params.c menu.c) \
 	    $(SDK)/bank.c $(SDK)/patch.c $(SYNTH_UI) -lm && $(call RUN_IN,moddx7); fi
@@ -70,7 +70,7 @@ test-moddx7:
 GMSF2 ?= /usr/share/sounds/sf2/TimGM6mb.sf2
 test-modsf2:
 	@if [ ! -f $(GMSF2) ]; then echo "$@ skipped: no $(GMSF2)"; else \
-	  rm -rf build/test/modsf2 && mkdir -p build/test/modsf2 && cp $(GMSF2) build/test/modsf2/00.sf2 && \
+	  rm -rf build/test/modsf2 && mkdir -p build/test/modsf2/SF2 && cp $(GMSF2) build/test/modsf2/SF2/00.sf2 && \
 	  python3 -I test/make_sfz.py build/test/modsf2/SFZ && \
 	  $(call SYNTH_CC,modsf2) -o build/test_modsf2 test/test_modsf2.c lib/vs_client.c lib/vs_patchfile.c \
 	    $(addprefix ../Synths/modsf2/,engine.c store.c sf2.c sfz.c params.c menu.c) $(SDK)/mm.c $(SDK)/bank.c \
