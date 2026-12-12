@@ -18,7 +18,7 @@
 #define N            VA_BLOCK_FRAMES
 #define BLOCK_RATE   (VA_SAMPLE_RATE / N)
 #define OUT_SCALE    1073741824.0f       /* 2^30: soft clip keeps peaks at -6 dBFS */
-#define GAIN         0.35f               /* voice sum -> clipper */
+#define GAIN         0.58f               /* voice sum -> clipper: Korg's TRITON Extreme plugin level (2026-12-12) */
 #define CPU_HIGH     (VA_BLOCK_TICKS * 8 / 10)
 #define LOAD_BLOCKS  689
 #define PREVIEW_VEL  100
