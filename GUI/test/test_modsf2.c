@@ -1,6 +1,6 @@
 /* The PC library against Mod-SF2's firmware code, in one process: handshake, parameters (effects included),
  * the folder and preset browser, loading, saving the settings, lost messages. Run in a folder that holds
- * 00.sf2 (any General MIDI set) and SFZ/ with "Pluck Saw.sfz" and "Soft Saw.sfz". */
+ * SF2/00.sf2 (any General MIDI set) and SFZ/ with "Pluck Saw.sfz" and "Soft Saw.sfz". */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -102,9 +102,9 @@ int main(void)
     const struct vs_browser *b = vs_client_browser(cl);
     CHECK(b != 0);
     if (!b) return 1;
-    CHECK(b->state == VSR_LOAD_OK && !strcmp(b->file, "00.sf2") && !strcmp(b->dir, "B:\\"));
+    CHECK(b->state == VSR_LOAD_OK && !strcmp(b->file, "00.sf2") && !strcmp(b->dir, "B:\\SF2\\"));
     CHECK(b->npresets > 100 && b->got_presets == b->npresets && b->got_entries == b->nentries);
-    CHECK(entry("SFZ") >= 0 && b->entry[entry("SFZ")].is_dir && entry("00.sf2") >= 0);
+    CHECK(entry("..") == 0 && entry("00.sf2") > 0);
     for (int i = 0; i < b->npresets; i++) {
         char want[MS_PRESET_NAME];
         int bank, program;
@@ -195,7 +195,11 @@ int main(void)
     CHECK(ms_value[P_MF + 9] == 7);
     ms_set(P_MFTYPE, 0);
 
-    /* folders and SFZ */
+    /* folders and SFZ: the drive's top shows SF2 and SFZ only */
+    vs_client_open(cl, entry(".."));
+    run(2000);
+    CHECK(!strcmp(b->dir, "B:\\") && b->nentries == 2 && entry("SF2") >= 0 && entry("SFZ") >= 0 &&
+          b->entry[entry("SFZ")].is_dir);
     vs_client_open(cl, entry("SFZ"));
     run(2000);
     CHECK(!strcmp(b->dir, "B:\\SFZ\\") && entry("..") == 0 && entry("Soft Saw.sfz") > 0);
@@ -231,7 +235,10 @@ int main(void)
     drop_every = 7;
     vs_client_open(cl, entry(".."));
     run(900000);            /* the user patches read again too */
-    CHECK(vs_client_ready(cl) && !strcmp(b->dir, "B:\\") && b->got_entries == b->nentries && entry("00.sf2") >= 0);
+    CHECK(vs_client_ready(cl) && !strcmp(b->dir, "B:\\") && b->got_entries == b->nentries && entry("SF2") >= 0);
+    vs_client_open(cl, entry("SF2"));
+    run(900000);
+    CHECK(!strcmp(b->dir, "B:\\SF2\\") && b->got_entries == b->nentries && entry("00.sf2") >= 0);
     vs_client_open(cl, entry("00.sf2"));
     run(900000);
     CHECK(b->got_presets == b->npresets && b->npresets > 100 && b->state == VSR_LOAD_OK);
