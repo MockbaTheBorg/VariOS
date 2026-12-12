@@ -1,6 +1,7 @@
 /* PC harness: loads patches through the real loader and renders MIDI events to a WAV.
  *   VA_ROOT=<folder with ROM\XV\> render <bank> <patch> <out.wav> <blocks> [--sends] [--set P V]... < events
  *   VA_ROOT=<folder> render --all           plays every patch of every bank
+ *   VA_ROOT=<folder> render --scan [bank]   lists left-out waves and silent keys and velocities of every patch
  * events: <block> <status hex> <data1> <data2>
  * panel actions as events: ff <parameter> <value> sets a parameter (the numbers of modxv3080.h / params.c),
  * fe <slot> 0 writes the edit buffer to a user slot, fd <bank> <patch> loads (bank 100: a patch of our user bank
@@ -85,6 +86,58 @@ static int all(void)
     return errors != 0;
 }
 
+/* every patch of bank `only` (-1: all banks): the tones whose waves were left out and the keys and velocities
+ * that stay silent */
+static int scan(int only)
+{
+    int flagged = 0;
+    static const int vels[3] = { 30, 80, 127 };
+    for (int bank = 0; bank < xv_nbanks; bank++) {
+        if (only >= 0 && bank != only) continue;
+        xv_request_bank(bank);
+        xv_service();
+        for (int p = 0; p < xv_npatches; p++) {
+            xv_request_patch(p);
+            xv_service();
+            char name[13], line[600];
+            xv_patch_name(p, name);
+            int at = 0;
+            if (xv_state != XV_OK) { printf("error %s %d %s\n", xv_bank_name, p + 1, name); flagged++; continue; }
+            if (!xv_cur.keys)
+                for (int t = 0; t < 4; t++) {
+                    const struct xv_tone *tn = &xv_cur.patch.t[t];
+                    if (!xv_cur.patch.tmt.tone_switch[t]) continue;
+                    if (tn->wave_l && !xv_cur.wave[t][0].n) at += snprintf(line + at, sizeof line - at, " T%dL-dropped", t + 1);
+                    if (tn->wave_r && !xv_cur.wave[t][1].n) at += snprintf(line + at, sizeof line - at, " T%dR-dropped", t + 1);
+                }
+            int silent = 0, cells = 0;
+            for (int key = 21; key <= 108; key += 3)
+                for (int v = 0; v < 3; v++) {
+                    double peak = 0;
+                    va_bus_t bus;
+                    midi(0x90, key, vels[v]);
+                    for (int b = 0; b < 140; b++) {
+                        if (b == 100) midi(0x80, key, 0);
+                        if (block(bus, &peak)) return 1;
+                    }
+                    midi(0xB0, 120, 0);
+                    for (int b = 0; b < 4; b++) block(bus, &peak);
+                    cells++;
+                    if (peak < 0.0002) {
+                        silent++;
+                        if (at < 500) at += snprintf(line + at, sizeof line - at, " %d/%d", key, vels[v]);
+                    }
+                }
+            if (at) {
+                flagged++;
+                printf("%s %d %s: %d/%d silent:%s\n", xv_bank_name, p + 1, name, silent, cells, line);
+            }
+        }
+    }
+    printf("%d patches flagged\n", flagged);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     instrument_init();
@@ -92,6 +145,7 @@ int main(int argc, char **argv)
     now_ms = 5000;                      /* past the boot delay: the panel code boots the loader */
     va_service();
     if (argc >= 2 && !strcmp(argv[1], "--all")) return all();
+    if (argc >= 2 && !strcmp(argv[1], "--scan")) return scan(argc >= 3 ? atoi(argv[2]) : -1);
     if (argc < 5) { fprintf(stderr, "usage: render bank patch out.wav blocks\n"); return 2; }
     int bank = atoi(argv[1]), patch = atoi(argv[2]), sends = 0;
     long blocks = atol(argv[4]);

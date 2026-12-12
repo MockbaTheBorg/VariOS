@@ -61,7 +61,7 @@ struct voice {
     float gain;                         /* wave and patch level, velocity, TMT fades */
     float wave_gain;                    /* the part of gain that is the wave's own (its volume and gain setting) */
     float level_mul;                    /* bias: the tone level times this */
-    float vel_pitch, vel_tvf, cut_vel;  /* velocity scaling of the envelope depths, cutoff offset */
+    float vel_pitch, vel_tvf, cut_vel;  /* velocity scaling of the envelope depths, cutoff offset (steps) */
     float res_vel;                      /* resonance offset by velocity */
     float pan;                          /* 0..127 */
     float ic1, ic2;
@@ -494,7 +494,8 @@ static struct voice *start_wave(const struct xv_tone *t, const struct xv_wave *w
     int velc = clampi(vel + s64(c->velocity_offset), 1, 127);
     v->vel_pitch = velocity_step(s64(t->penv_velocity), 1, velc) * (1.0f / 127.0f);
     v->vel_tvf = velocity_step(s64(t->fenv_velocity), t->fenv_vel_curve, velc) * (1.0f / 127.0f);
-    v->cut_vel = velocity_step(s64(t->cutoff_velocity), t->cutoff_vel_curve, velc) - 127.0f;
+    v->cut_vel = t->cutoff_vel_curve ? (float)(s64(t->cutoff_velocity) *
+                 xv_velocity[clampi(t->cutoff_vel_curve - 1, 0, 6)][velc & 127]) * XV_CUT_VEL_STEPS : 0.0f;
     v->res_vel = velocity_step(s64(t->resonance_velocity), 1, velc) - 127.0f;   /* measured: linear, any curve */
     static const float wave_gain[4] = { 0.25f, 0.5f, 1.0f, 2.0f };         /* -6, 0, +6, +12 dB */
     v->wave_gain = (float)v->w->volume * (1.0f / 127.0f) * wave_gain[t->wave_gain & 3];
@@ -967,7 +968,7 @@ static int prepare(struct voice *v, const struct blockp *P, struct block *b)
         float res = clampf((float)t->resonance + P->reso + (float)s64(c->resonance_offset) + v->res_vel +
                            m.to[D_RESO] * XV_MOD_RESO, 0.0f, 127.0f);
         float follow = pct32(t->cutoff_keyfollow) * (float)(shifted(v->key) - XV_KF_REF) * XV_CUT_KEY_STEPS;
-        float steps = (float)t->cutoff + P->cutoff + (float)s64(c->cutoff_offset) + v->cut_vel * 0.5f +
+        float steps = (float)t->cutoff + P->cutoff + (float)s64(c->cutoff_offset) + v->cut_vel +
                       depth_f * XV_TVF_ENV_STEPS + follow;
         float w = XV_FC64 * (3.14159265f / VA_SAMPLE_RATE) *
                   fexp2((steps - 64.0f) * (1.0f / XV_FC_STEPS) + octaves);

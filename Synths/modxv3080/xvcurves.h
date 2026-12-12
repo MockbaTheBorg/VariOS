@@ -156,6 +156,9 @@ static const float XV_BOOST_OUT[4] = { 0.29f, 0.27f, 0.25f, 0.25f };      /* aft
 #define XV_LPF3_D       2.0f
 /* measured on the plugin: the filter envelope adds this many cutoff steps per step of depth * level / 127 */
 #define XV_TVF_ENV_STEPS 2.75f
+/* measured: cutoff velocity sense adds sense * curve(velocity) times this many steps, both signs: a positive sense
+ * opens the filter as the velocity rises, a negative one closes it */
+#define XV_CUT_VEL_STEPS (0.915f / 64.0f)
 /* measured: the key follows turn around key 60 of the octave-shifted keyboard (engine.c shifted()); at 100 % the
  * cutoff follows the key */
 #define XV_KF_REF       60
