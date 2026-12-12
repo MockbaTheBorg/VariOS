@@ -13,12 +13,13 @@ CFLAGS     := -m4-nofpu -ml -Os -ffreestanding -fno-pic -fno-pie -fno-builtin -f
               -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -Wextra -Wno-missing-field-initializers
 LDFLAGS    := -nostdlib -static -no-pie -T link.ld -Wl,--build-id=none -Wl,--no-warn-rwx-segments
 
-SYNTHS     := modphys modcz modmoog modarp modjv80 moddx7 modsf2 modwave modm1 modws modvs modtrex modvirus modnord modjp8000 usbaudio proxy
+SYNTHS     := modphys modcz modmoog modarp modjv80 modxv3080 moddx7 modsf2 modwave modm1 modws modvs modtrex modvirus modnord modjp8000 usbaudio proxy
 APP_modphys := Mod-Phys
 APP_modcz := Mod-CZ
 APP_modmoog := Mod-Moog
 APP_modarp := Mod-ARP
 APP_modjv80 := Mod-JV80
+APP_modxv3080 := Mod-XV3080
 APP_moddx7 := Mod-DX7
 APP_modsf2 := Mod-SF2
 APP_modwave := Mod-Wave
@@ -60,6 +61,7 @@ MP         := ../Synths/modphys
 MX         := ../Synths/modcz
 MO         := ../Synths/modarp
 MJ         := ../Synths/modjv80
+MXV        := ../Synths/modxv3080
 MY         := ../Synths/moddx7
 MS         := ../Synths/modsf2
 MD         := ../Synths/modmoog
@@ -83,6 +85,8 @@ CFLAGS_modarp := $(INST_FLAGS) -I$(MO) -I$(MX) -DBARE_CFG='"B:\\MODARP.CFG"' -DI
 SRC_modarp := $(RT) $(MO)/engine.c $(MO)/params.c $(MO)/menu.c api/mm.c $(SDK_UI)
 CFLAGS_modjv80 := $(INST_FLAGS) -I$(MJ) -DNO_START_LOAD -DBARE_CFG='"B:\\MODJV80.CFG"' -DINSTRUMENT_NAME='"MOD-JV80"' '-DINSTRUMENT_VERSION="$(VERSION_modjv80)"'
 SRC_modjv80 := $(RT) $(MJ)/engine.c $(MJ)/store.c $(MJ)/params.c $(MJ)/menu.c $(SDK_UI)
+CFLAGS_modxv3080 := $(INST_FLAGS) -I$(MXV) -DNO_START_LOAD -DBARE_CFG='"B:\\MODXV.CFG"' -DINSTRUMENT_NAME='"MOD-XV3080"' '-DINSTRUMENT_VERSION="$(VERSION_modxv3080)"'
+SRC_modxv3080 := $(RT) $(MXV)/engine.c $(MXV)/store.c $(MXV)/params.c $(MXV)/menu.c $(SDK_UI)
 CFLAGS_moddx7 := $(INST_FLAGS) -fwrapv -I$(MY) -DNO_START_LOAD -DBARE_CFG='"B:\\MODDX7.CFG"' -DINSTRUMENT_NAME='"MOD-DX7"' '-DINSTRUMENT_VERSION="$(VERSION_moddx7)"'
 SRC_moddx7 := $(RT) $(MY)/synth.c $(MY)/dx_core.c $(MY)/dx_tables.c $(MY)/carts.c $(MY)/params.c $(MY)/menu.c $(SDK_UI)
 CFLAGS_modsf2 := $(INST_FLAGS) -I$(MS) -DNO_START_LOAD -DBARE_CFG='"B:\\MODSF2.CFG"' -DINSTRUMENT_NAME='"MOD-SF2"' '-DINSTRUMENT_VERSION="$(VERSION_modsf2)"'

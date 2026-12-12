@@ -309,6 +309,21 @@ Switches and choices split 0-127 into equal zones.
 | CC 73 | attack |
 | CC 74 | cutoff |
 
+## Mod-XV3080
+
+| Id | Parameter |
+|---|---|
+| CC 14 | transpose |
+| CC 15 | tune |
+| CC 20 | volume |
+| CC 71 | reso |
+| CC 72 | release |
+| CC 73 | attack |
+| CC 74 | cutoff |
+
+Patches: CC 0 picks the bank (`XV-5080` = 0, then the card files by name; 100-109 the user banks), CC 32 the
+group of 128 (0 for patches 1-128, 1 for 129-256 and so on), then Program Change.
+
 ## Mod-DX7
 
 | Id | Parameter |

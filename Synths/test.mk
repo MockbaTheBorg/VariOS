@@ -11,7 +11,7 @@ MODCZ_SRC  ?= $(HOME)/Coding/VCV/MM_ModelX/src
 MODELV_SRC ?= $(HOME)/Coding/VCV/MM_ModelV/src
 DEXED      ?=
 CARD       := $(abspath ../RomCard)
-TESTED     := modarp modcz moddx7 modjv80 modm1 modmoog modphys modsf2 modtrex modvs modwave modws
+TESTED     := modarp modcz moddx7 modjv80 modm1 modmoog modphys modsf2 modtrex modvs modwave modws modxv3080
 
 test: $(TESTED:%=test-%)
 
@@ -91,6 +91,14 @@ test-modjv80:
 	$(IN) mkdir -p build/ROM && { [ ! -d $(CARD)/ROM/JV ] || ln -sfn $(CARD)/ROM/JV build/ROM/JV; } && \
 	$(call HOSTCC,) -o build/render test/render.c $(JVSRC) -lm && \
 	$(call HOSTCC,) $(SAN) -o build/render_san test/render.c $(JVSRC) -lm && python3 -B test/run.py
+
+# every patch of every bank file in RomCard/ROM/XV: none may fail to load or give a non-finite sample
+test-modxv3080:
+	@$(call NEEDS,$(CARD)/ROM/XV/XV-5080.bin,$(IN) mkdir -p build/ROM && ln -sfn $(CARD)/ROM/XV build/ROM/XV && \
+	  $(call HOSTCC,) -o build/render test/render.c $(JVSRC) -lm && \
+	  $(call HOSTCC,) $(SAN) -o build/render_san test/render.c $(JVSRC) -lm && \
+	  cd build && VA_ROOT=. ./render --all | tail -2 && \
+	  printf '0 90 60 100\n0 90 64 100\n200 80 60 0\n200 80 64 0\n' | VA_ROOT=. ./render_san 0 0 wav/int0.wav 400)
 
 # the banks of RomCard in the synth's build/, with test files in other dump formats beside them
 KORG = mkdir -p build/ROM build/SYX build/ptcard && rm -rf build/ptcard/* build/ROM/$(1) build/SYX/$(1) && \

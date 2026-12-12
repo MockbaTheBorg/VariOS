@@ -9,7 +9,7 @@ import wavdiff  # noqa: E402
 
 VEMU = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDK = os.path.join(os.path.dirname(VEMU), "SDK")
-SYNTHS = ["modcz", "modmoog", "modwave", "modarp", "moddx7", "modphys", "modjv80", "modsf2"]
+SYNTHS = ["modcz", "modmoog", "modwave", "modarp", "moddx7", "modphys", "modjv80", "modxv3080", "modsf2"]
 
 
 def sdk_var(name):
