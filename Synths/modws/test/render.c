@@ -87,8 +87,9 @@ int main(int argc, char **argv)
     now_ms = 5000;                      /* past the boot delay: the panel code boots the loader */
     va_service();
     if (argc >= 2 && !strcmp(argv[1], "--all")) return all();
-    if (argc < 5) { fprintf(stderr, "usage: render bank sound out.wav blocks [--sends]\n"); return 2; }
-    int sends = argc > 5 && !strcmp(argv[5], "--sends");
+    if (argc < 5) { fprintf(stderr, "usage: render bank sound out.wav blocks [--sends] [--set PART BYTE VALUE]...\n"); return 2; }
+    int sends = 0;
+    for (int i = 5; i < argc; i++) if (!strcmp(argv[i], "--sends")) sends = 1;
     long blocks = atol(argv[4]);
     const char *tempo = getenv("VA_TEMPO");             /* a set tempo, BPM (the menu's "Tempo") */
     if (tempo) {
@@ -97,6 +98,36 @@ int main(int argc, char **argv)
         va_tempo_load(rec, 3);
     }
     load(atoi(argv[1]), atoi(argv[2]));
+    for (int i = 5; i < argc; i++)          /* --set PART BYTE VALUE: edit the loaded patch */
+        if (!strcmp(argv[i], "--set") && i + 3 < argc) {
+            int part = atoi(argv[i + 1]), at = atoi(argv[i + 2]), val = atoi(argv[i + 3]);
+            if (part >= 0 && part < WS_PARTS && at >= 0 && at < WS_PATCH_SIZE) ws_cur.p[part].patch[at] = (uint8_t)val;
+            if (part == -1) ws_cur.nparts = (uint8_t)at;              /* --set -1 N 0: keep the first N parts */
+            if (part == -2) ws_cur.p[0].output = (uint8_t)at;         /* --set -2 OUTPUT 0: part 0's output */
+            if (part == -3) ws_cur.p[0].level = (uint8_t)at;          /* --set -3 LEVEL 0: part 0's level */
+            if (part == -4 && at < ws_cur.nparts) { ws_cur.p[0] = ws_cur.p[at]; ws_cur.nparts = 1; }  /* --set -4 K 0: part K alone */
+            i += 3;
+        }
+    if (getenv("WS_SEQDUMP")) {                         /* part 0's oscillator sequences: header and steps */
+        for (int o = 0; o < 4; o++) {
+            const uint8_t *q = ws_cur.p[0].patch + PA_OSC + O_SIZE * o, *sq = ws_cur.p[0].seq[o];
+            int w = q[O_WAVE] << 8 | q[O_WAVE + 1];
+            if (w >= 32 || !sq) continue;
+            const uint8_t *h = sq + 16 * w;
+            printf("osc %d seq %d:", o, w);
+            for (int i = 0; i < 16; i++) printf(" %d", h[i]);
+            printf("\n");
+            int st = h[SQ_LINK] << 8 | h[SQ_LINK + 1];
+            for (int n = 0; st > 0 && st < WS_NSTEP && n < 40; n++) {
+                const uint8_t *r = sq + WS_STEP_AT + 16 * st;
+                printf("  step %d wave %d hi %02x coarse %d fine %d xf %d dur %d level %d mod %d\n", st,
+                       ((r[ST_WAVE_HI] & 3) << 8 | r[ST_WAVE]) - 32, r[ST_WAVE_HI], (int8_t)r[ST_COARSE],
+                       (int8_t)r[ST_FINE], r[ST_XFADE] << 8 | r[ST_XFADE + 1], r[ST_DURATION] << 8 | r[ST_DURATION + 1],
+                       r[ST_LEVEL], r[ST_MOD_INDEX]);
+                st = r[ST_FLINK] << 8 | r[ST_FLINK + 1];
+            }
+        }
+    }
     char name[24];
     ws_sound_name(ws_sound, name);
     printf("load: state %d %s, banks %d, bank %d \"%s\" (%d perfs, %d patches), sound %d \"%s\"\n", ws_state,
@@ -109,6 +140,21 @@ int main(int argc, char **argv)
     printf("WS effects:");
     for (int i = 0; i < 21; i++) printf(" %d", ws_cur.fx[i]);
     printf("\n");
+    for (int k = 0; k < ws_cur.nparts; k++) {         /* the parts and their oscillators */
+        const struct ws_part *p = &ws_cur.p[k];
+        printf("part %d \"%.16s\" level %d keys %d-%d transpose %d detune %d waves %d:", k, (const char *)p->patch,
+               p->level, p->key_lo, p->key_hi, p->transpose, p->detune, p->patch[PA_NWAVES]);
+        printf(" mix x/y");
+        for (int m = 0; m < 5; m++) printf(" %d/%d", p->patch[PA_MIX_X + m], p->patch[PA_MIX_Y + m]);
+        printf(" rates %d %d %d %d,", p->patch[PA_MIX_RATE], p->patch[PA_MIX_RATE + 1], p->patch[PA_MIX_RATE + 2],
+               p->patch[PA_MIX_RATE + 3]);
+        for (int o = 0; o < 4; o++) {
+            const uint8_t *q = p->patch + PA_OSC + O_SIZE * o;
+            printf(" [coarse %d fine %d bank %d wave %d cutoff %d level %d]", (int8_t)q[O_COARSE], (int8_t)q[O_FINE],
+                   q[O_WAVE_BANK], q[O_WAVE] | q[O_WAVE + 1] << 8, q[O_CUTOFF], q[O_LEVEL]);
+        }
+        printf("\n");
+    }
     if (ws_state != WS_OK) return 1;
 
     FILE *f = fopen(argv[3], "wb");

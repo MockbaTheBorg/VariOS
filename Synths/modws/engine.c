@@ -19,7 +19,7 @@
 #define N            VA_BLOCK_FRAMES
 #define BLOCK_RATE   (VA_SAMPLE_RATE / N)
 #define OUT_SCALE    1073741824.0f       /* 2^30: soft clip keeps peaks at -6 dBFS */
-#define GAIN         0.4f                /* voice sum -> clipper */
+#define GAIN         0.29f               /* voice sum -> clipper: Korg's Wavestation plugin level (2026-12-12) */
 #define CPU_HIGH     (VA_BLOCK_TICKS * 8 / 10)
 #define LOAD_BLOCKS  689
 #define PREVIEW_VEL  100
@@ -73,7 +73,7 @@ struct voice {
     struct mixenv mix;
     float src[M_N];
     float flt[4];                       /* four one-pole low passes */
-    float gain, pan;
+    float gain, gl, gr;                 /* gain; left and right: the part's output (pan_gains) */
     float amp[4];
     uint32_t age;
 };
@@ -513,19 +513,22 @@ static void sources_block(struct voice *v)
     v->src[M_PEDAL] = pedal;
 }
 
-/* the bus routing of a part (output 0-100 pans A..B, 101 C, 102 D, 103 C+D) or of the oscillator (104): A left,
- * B right, C and D between (estimate: the SR's C / D outputs go to the main outputs here) */
-static float pan_of(const struct ws_part *pt, const uint8_t *o)
+/* the left and right gains of a part's output, as Korg's plugin plays them (measured 2026-12-12): 0-100 pans
+ * A..B, left sqrt(1 - p) and right sqrt(p) (-3 dB in the centre); 101 (C) left only, 102 (D) both, 103 (C+D) right
+ * only, all at the level of a hard pan; 104 (the patch's own buses) both at 1.707 that level, whatever the
+ * oscillator's bus bits. Key and velocity pan move the 0-100 outputs only. */
+static void pan_gains(struct voice *v, const struct ws_part *pt, float mod)
 {
-    if (pt->output <= 100) return (float)pt->output * 0.01f;
-    if (pt->output == 101) return 0.25f;
-    if (pt->output == 102) return 0.75f;
-    if (pt->output == 103) return 0.5f;
-    static const float at[4] = { 0.0f, 1.0f, 0.25f, 0.75f };
-    float sum = 0.0f;
-    int n = 0;
-    for (int b = 0; b < 4; b++) if (o[O_OUTPUT] >> b & 1) { sum += at[b]; n++; }
-    return n ? sum / (float)n : 0.5f;
+    switch (pt->output) {
+    case 101: v->gl = 1.0f; v->gr = 0.0f; return;
+    case 102: v->gl = v->gr = 1.0f; return;
+    case 103: v->gl = 0.0f; v->gr = 1.0f; return;
+    default:
+        if (pt->output > 100) { v->gl = v->gr = 1.7071068f; return; }
+    }
+    float p = clampf((float)pt->output * 0.01f + mod, 0.0f, 1.0f);
+    v->gl = __builtin_sqrtf(1.0f - p);
+    v->gr = __builtin_sqrtf(p);
 }
 
 static void start(const struct ws_part *pt, int osc, int key, int note, int vel, int delay)
@@ -575,8 +578,8 @@ static void start(const struct ws_part *pt, int osc, int key, int note, int vel,
     float vx = (float)vel * (1.0f / 127.0f);
     v->gain = (float)o[O_LEVEL] * (1.0f / 99.0f) * (float)pt->level * (1.0f / 99.0f) *
               vel_factor(s8(o[O_VEL_AEG_A]), vel);
-    v->pan = clampf(pan_of(pt, o) + s8(o[O_KEY_PAN]) * (1.0f / 127.0f) * (float)(note - 60) * (1.0f / 48.0f)
-                    + s8(o[O_VEL_PAN]) * (1.0f / 127.0f) * (vx - 0.5f), 0.0f, 1.0f);
+    pan_gains(v, pt, s8(o[O_KEY_PAN]) * (1.0f / 127.0f) * (float)(note - 60) * (1.0f / 48.0f)
+                     + s8(o[O_VEL_PAN]) * (1.0f / 127.0f) * (vx - 0.5f));
     for (int i = 0; i < 4; i++) v->flt[i] = 0.0f;
     for (int i = 0; i < 4; i++) v->amp[i] = 0.0f;
     v->age = ++age;
@@ -842,9 +845,8 @@ static void render_voice(struct voice *v, const struct blockp *P, float out[4][N
     float level = v->gain * mix_gain(v) * ae * (1.0f / 99.0f) * ch_volume * expression * am * am;
     int dead = !alive || v->aeg.stage >= 5 || (v->aeg.stage >= 3 && v->aeg.level < 0.01f);
     if (v->fading) level = 0.0f, dead = 1;
-    float pan = v->pan;
     float target[4] = {
-        level * (1.0f - pan * pan), level * (1.0f - (1.0f - pan) * (1.0f - pan)),
+        level * v->gl, level * v->gr,
         level * P->reverb, level * P->chorus,
     };
     if (v->aeg.tk[0] <= 0.0f && v->amp[0] == 0.0f && v->amp[1] == 0.0f)
