@@ -2,7 +2,7 @@
 # against them. Included by ../Makefile.
 #   make test           everything below
 #   make test-NAME      one of them: client, files, looks, seq, roland, vc2, os107, varios8, varios303, moddx7,
-#                       modsf2, modjv80, modvs
+#                       modsf2, modjv80, modxv3080, modvs
 #   make shot-NAME      screenshots into build/ (needs Xvfb): vc1, vc2, os107, varios8, varios303, proxy
 # Mod-DX7 uses RomCard/SYX/DX7, Mod-JV80 RomCard/ROM/JV, Mod-VS RomCard/ROM/VS, Mod-SF2 a General MIDI SoundFont
 # (GMSF2=FILE); a test whose files are missing is skipped.
@@ -11,7 +11,7 @@ CARD  := $(abspath ../RomCard)
 ASAN  := -fsanitize=address,undefined -g
 HOST  := $(SDK)/host
 GLIB_TESTS := roland vc2 os107 varios8 varios303
-TESTS := looks seq files client $(GLIB_TESTS) moddx7 modsf2 modjv80 modvs
+TESTS := looks seq files client $(GLIB_TESTS) moddx7 modsf2 modjv80 modxv3080 modvs
 test: $(TESTS:%=test-%)
 
 build/test_looks: test/test_looks.c ui/vs_look.c $(HEADERS)
@@ -82,6 +82,13 @@ test-modjv80:
 	  $(call SYNTH_CC,modjv80) -o build/test_modjv80 test/test_modjv80.c lib/vs_client.c lib/vs_patchfile.c \
 	    $(addprefix ../Synths/modjv80/,engine.c store.c params.c menu.c) $(SDK)/bank.c $(SDK)/patch.c $(SYNTH_UI) -lm && \
 	  $(call RUN_IN,modjv80); fi
+
+test-modxv3080:
+	@if [ ! -f "$(CARD)/ROM/XV/INT Internal.bin" ]; then echo "$@ skipped: no $(CARD)/ROM/XV"; else \
+	  rm -rf build/test/modxv3080 && mkdir -p build/test/modxv3080/ROM && ln -s $(CARD)/ROM/XV build/test/modxv3080/ROM/XV && \
+	  $(call SYNTH_CC,modxv3080) -o build/test_modxv3080 test/test_modxv3080.c lib/vs_client.c lib/vs_patchfile.c \
+	    $(addprefix ../Synths/modxv3080/,engine.c store.c params.c menu.c) $(SDK)/bank.c $(SDK)/patch.c $(SYNTH_UI) -lm && \
+	  $(call RUN_IN,modxv3080); fi
 
 test-modvs:
 	@if [ ! -f $(CARD)/ROM/VS/VS.bin ]; then echo "$@ skipped: no $(CARD)/ROM/VS"; else \

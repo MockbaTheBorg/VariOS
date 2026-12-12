@@ -9,6 +9,7 @@ Run the commands from the project folder. Most tools need Python 3 and `numpy`.
 | Synth | Folder | You provide | Result in `RomCard/` |
 |---|---|---|---|
 | Mod-JV80 | [modjv80](modjv80/README.md) | JV-880 ROM dumps, SR-JV80 / SO card dumps | `ROM/JV/` |
+| Mod-XV3080 | [modxv3080](modxv3080/README.md) | Roland Cloud's XV-5080 plugin, SRX card images | `ROM/XV/` |
 | Mod-M1 | [modm1](modm1/README.md) | M1 ROM dumps; optionally Korg's M1 software | `ROM/M1/`, `SYX/M1/` |
 | Mod-TRex | [modtrex](modtrex/README.md) | Korg's TRITON Extreme software | `ROM/TRITON/`, `PCG/TRITON/` |
 | Mod-VS | [modvs](modvs/README.md) | the V-Synth 2.00 system update | `ROM/VS/` |
