@@ -99,6 +99,15 @@ int main(int argc, char **argv)
     printf("mfx values:");
     for (int i = 0; i < 10; i++) printf(" %d", host_mfx.value[i]);
     printf("\n");
+    printf("timbres:");
+    for (int i = 0; i < mm_cur.ntimbres; i++)
+        printf(" [level %d keys %d-%d vel %d-%d ch %d \"%.10s\" mode %d vdf %d/%d/%d/%d vda %d/%d]", mm_cur.t[i].level,
+               mm_cur.t[i].key_low, mm_cur.t[i].key_high, mm_cur.t[i].vel_low, mm_cur.t[i].vel_high, mm_cur.t[i].channel,
+               (const char *)mm_cur.t[i].prog, mm_cur.t[i].prog[M_MODE], mm_cur.t[i].prog[M_OSC_BLOCK1 + O_F_CUTOFF],
+               mm_cur.t[i].prog[M_OSC_BLOCK1 + O_F_EG_INT], (int8_t)mm_cur.t[i].prog[M_OSC_BLOCK1 + O_F_VEL_INT],
+               mm_cur.t[i].prog[M_OSC_BLOCK1 + O_F_SUSTAIN], mm_cur.t[i].prog[M_OSC_BLOCK1 + O_A_LEVEL],
+               (int8_t)mm_cur.t[i].prog[M_OSC_BLOCK1 + O_A_VEL]);
+    printf("\n");
     printf("M1 effects:");
     for (int i = 0; i < 25; i++) printf(" %d", mm_cur.fx[i]);
     printf("\n");
