@@ -39,13 +39,14 @@ def packed(name, alg):
 
 
 shutil.rmtree(CARD, ignore_errors=True)
-os.makedirs(os.path.join(CARD, "SYX"))
+DX7 = os.path.join(CARD, "SYX", "DX7")       # Mod-DX7's folder: the browser stays in it
+os.makedirs(DX7)
 BUILTIN = os.path.join(HERE, "..", "..", "RomCard", "SYX", "DX7")   # the banks that come with Dexed
 for n in os.listdir(BUILTIN):
     if n.startswith(("Dexed_", "SynprezFM_")):
-        shutil.copy(os.path.join(BUILTIN, n), os.path.join(CARD, "SYX"))
-banks = sorted(n for n in os.listdir(os.path.join(CARD, "SYX")) if n.lower().endswith(".syx"))
-FACTORY = os.path.join(HERE, "..", "build", "Factory.syx")     # our test voices (test.mk), not on the card
+        shutil.copy(os.path.join(BUILTIN, n), DX7)
+banks = sorted(n for n in os.listdir(DX7) if n.lower().endswith(".syx"))
+FACTORY = os.path.join(HERE, "build", "Factory.syx")     # our test voices (test.mk), not on the card
 
 # every voice of every bank sounds and stays finite
 out = run("boot\n" + "".join("load %s\nsweep\n" % b for b in banks))
@@ -100,8 +101,6 @@ check("settings of the old format: defaults", "info" in out and "voice 10/32" no
 os.remove(os.path.join(CARD, "MODDX7.cfg"))
 
 # one file with two banks, a single-voice dump, bare packed voices, rubbish
-DX7 = os.path.join(CARD, "SYX", "DX7")       # the folder Mod-DX7 opens first
-os.makedirs(DX7, exist_ok=True)
 two = dump([packed("A%02d" % i, i) for i in range(32)]) + dump([packed("B%02d" % i, i) for i in range(32)])
 open(os.path.join(DX7, "two.syx"), "wb").write(two)
 single = bytearray(155)
@@ -130,14 +129,14 @@ open(msg, "wb").write(single)
 p = os.path.join(CARD, "param.bin")
 open(p, "wb").write(bytes([0xf0, 0x43, 0x10, 0x01, 134 - 128, 17, 0xf7]))
 out = run("boot\nsysex %s\ninfo\nsysex %s\ninfo\nsysex %s\ninfo\nplay 60 100 200\n" %
-          (msg, p, os.path.join(CARD, "SYX", "Dexed_01.syx")))
+          (msg, p, os.path.join(DX7, "Dexed_01.syx")))
 info = [l for l in out.splitlines() if l.startswith("info")]
 check("SysEx: single voice", '"SINGLE ONE" alg 5' in info[0], out)
 check("SysEx: parameter change (algorithm 18)", '"SINGLE ONE" alg 18' in info[1], out)
 check("SysEx: 32 voices", "file MIDI voice 1/32" in info[2], out)
 
 # store to SYX/DX7/USER.syx and read it back; a foreign USER.syx is left alone
-user = os.path.join(CARD, "SYX", "DX7", "USER.syx")
+user = os.path.join(DX7, "USER.syx")
 out = run("boot\nload two.syx\nvoice 40\nstore 2\ninfo\n")
 data = open(user, "rb").read() if os.path.exists(user) else b""
 check("store: a valid 32-voice dump",

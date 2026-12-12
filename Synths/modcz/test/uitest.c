@@ -176,7 +176,7 @@ int main(void)
     knob(1, 64); knob(2, 64); knob(3, 64);                 /* boot positions: nothing may change */
     CHECK(!va_lcd_owned && mx_value[P_CUTOFF] == 124);
     idle(2500); show("boot: Home");
-    CHECK(va_lcd_owned && row_is(0, "000:000    User0") && row_is(1, "Init"));   /* the open user bank at the right */
+    CHECK(va_lcd_owned && row_is(0, "000:000  Factory") && row_is(1, "Init"));   /* where the sound comes from, at the right */
     CHECK(cursor_mode == VA_CURSOR_LINE && cursor_row == 0 && cursor_col == 6);      /* under bbb */
     CHECK(va_host_led[VA_LED_MENU] == 0);
 
@@ -194,7 +194,7 @@ int main(void)
     enc(1); CHECK(row_is(0, "000:001"));
     tap(VA_KEY_LEFT); CHECK(cursor_col == 2);               /* stops at aaa */
     tap(VA_KEY_RIGHT); CHECK(cursor_col == 6);
-    tap(VA_KEY_RIGHT); CHECK(cursor_col > 6 && row_is(1, "User0"));       /* the user banks: the open one below */
+    tap(VA_KEY_RIGHT); CHECK(cursor_col > 6 && row_is(1, "Factory"));     /* Factory, User0-User9: the current one below */
     tap(VA_KEY_RIGHT); CHECK(cursor_col > 6);                              /* the last field */
     tap(VA_KEY_LEFT); CHECK(cursor_col == 6);
 

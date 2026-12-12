@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include "varios.h"
 #include "loader.h"
 
@@ -42,7 +43,8 @@ int main(int argc, char **argv)
     }
     instrument_init();
     if (interrupt_left) ms_set_progress_hook(interrupt);
-    ms_request_dir("B:\\");
+    int n = (int)strlen(argv[1]);                  /* the browser stays in X:\SF2\ and X:\SFZ\ */
+    ms_request_dir(n > 4 && !strcasecmp(argv[1] + n - 4, ".sf2") ? "B:\\SF2\\" : "B:\\SFZ\\");
     ms_service();
     int entry = -1;
     for (int i = 0; i < ms_nentries; i++) if (!strcmp(ms_entries[i].name, argv[1])) entry = i;
